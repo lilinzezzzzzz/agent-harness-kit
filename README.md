@@ -143,7 +143,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 执行统一同步脚本后，按提示选择要同步的内容类型。选择 `config` 时，
 脚本会继续要求选择目标 assistant（`codex` 或 `opencode`）；选择 `skills` 时，
-会先选择目标 assistant，再选择兼容的技能：
+脚本会提示选择目标和要同步的技能。
 
 ```bash
 ./sync-agents.sh
@@ -167,8 +167,9 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   的默认根目录可分别通过 `CODEX_ROOT`、`WORKBUDDY_ROOT`、`OPENCODE_ROOT`、
   `ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
   `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，对应默认安装路径
-- **skills 流程**: 先选择目标 assistant，再选择一个兼容的 skill 或 `all`。
-  `all` 同步该目标支持的全部技能。分组与安装路径见 [Skills README](skills/README.md#同步)
+- **skills 流程**中，所有目标的菜单都提供通用技能，Codex 的菜单还提供 Codex 专用技能。
+  可选择单个技能，或选择 `all` 同步所选目标支持的全部技能。分组与安装路径见
+  [技能同步说明](skills/README.md#同步)。
 - **目标选择**: rules 和 skills 支持 `codex`、`workbuddy`、`opencode`、
   `zcode`、`qoder-cn` 或 `dsh`
 - **DeepSeek Harness 默认安装的加载方式**: harness 只会自动注入用户全局
@@ -204,7 +205,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   Codex 根目录的 `config.toml`，同时备份原文件并保留本机专属配置
 - 选择 `config` -> `opencode`：把 `configs/opencode/opencode.jsonc` 同步到
   `OPENCODE_ROOT/opencode.jsonc`
-- 选择 `skills`：先选择目标，再把选中的兼容技能同步到目标的 `skills/`
+- 选择 `skills` 后，从所选目标的菜单中选定一个技能，将其同步到该目标的 `skills/`。
 - 选择 `skills` -> `qoder-cn` -> `all`（数字菜单 `2` -> `5` -> `1`），将
   `skills/_shared` 和 Qoder CN 支持的全部技能同步到 `~/.qoder-cn/skills/`
 - 选择 `rules` -> `dsh`（数字菜单 `1` -> `6`）：把 `rules/baseline.md` 同步为

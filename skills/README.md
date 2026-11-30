@@ -58,15 +58,15 @@ skills/
 显示的数字选择，`all` 表示所选目标支持的全部技能。支持的目标及根目录环境变量见
 [Rules 的同步说明](../rules/README.md#同步)。
 
-所有目标都从 `skills/general/` 发现通用技能。选择 Codex 时，[同步脚本](../sync-agents.sh)
-还会扫描 `skills/codex/`。每个分组下含有 `SKILL.md` 的直接子目录对应一个可选技能。
+[同步脚本](../sync-agents.sh)为所有目标列出 `skills/general/` 下的通用技能，为 Codex 额外列出
+`skills/codex/` 下的 Codex 专用技能。每个分组下含有 `SKILL.md` 的直接子目录对应一个可选技能。
 
 所有技能均安装到目标的 `skills/<skill-name>/`。例如，
 `skills/codex/rename-worktree-chat/` 安装到 `~/.codex/skills/rename-worktree-chat/`，
 可原位更新现有安装。`general/` 和 `codex/` 中的技能名必须唯一，避免指向同一安装路径。
 
-每次同步先替换目标的 `skills/_shared/`，再替换选中技能的整个目录。同步范围
-之外的目录由目标自行管理，包括历史安装的不兼容技能。收窄技能的目标范围后，
+每次同步先替换目标的 `skills/_shared/`，再替换选中技能的整个目录。同步范围之外的目录
+由目标自行管理，例如其他目标上历史安装的 Codex 专用技能。收窄技能的目标范围后，
 在受影响的目标上核对旧副本，保留所需的本地改动，再清理旧目录。
 
 ### 从旧技能名迁移
