@@ -10,7 +10,7 @@ Use this skill to draft the requested PR or MR title, description, or both from 
 ## Core Rules
 
 1. Require an explicit base branch or base ref. If the user does not specify one, ask first instead of inferring.
-2. Load and follow [../_shared/git-remote-base-resolution.md](../_shared/git-remote-base-resolution.md) before diffing against any base branch or base ref.
+2. Before diffing against any base branch or base ref, load and follow `../../_shared/git-remote-base-resolution.md` in the repository or `../_shared/git-remote-base-resolution.md` after installation.
 3. Base the title and description on the real change set. Use commit messages only as secondary evidence.
 4. Prefer concise change framing over long business narration. Lead with the dominant change set, and include only the technical detail needed for precision, review, or release awareness.
 5. State the exact base ref used whenever it matters, especially when the user names a branch such as `dev`, `main`, or `master` without clarifying whether they mean local or remote-tracking.

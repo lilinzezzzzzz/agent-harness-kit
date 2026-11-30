@@ -44,11 +44,10 @@ code-agent-workbench/
 │       ├── database/         # 数据库访问与 Schema/迁移
 │       └── ai/               # AI 应用与 RAG
 ├── skills/
-│   ├── api-endpoint-analyzer/
-│   ├── code-changes-review/
-│   ├── commit-helper/
-│   ├── create-pr-or-mr/
-│   └── rebase-as-new-branch/
+│   ├── _shared/              # 多个技能共用的规则
+│   ├── codex/                # 仅同步到 Codex 的技能
+│   ├── general/              # 通用技能
+│   └── README.md
 └── README.md
 ```
 
@@ -113,10 +112,11 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 ### Skill 目录约定
 
-当前 `skills/` 目录采用统一结构，便于同步、复用和持续演进：
+技能目录采用统一结构。通用技能位于 `skills/general/<skill-name>/`，Codex 专用技能位于
+`skills/codex/<skill-name>/`。同步后统一平铺到目标的 `skills/<skill-name>/`。
 
 ```text
-skills/<skill-name>/
+<skill-name>/
 ├── SKILL.md                  # 触发描述、核心工作流、边界规则
 ├── agents/
 │   └── openai.yaml           # UI 展示名、短描述、默认 prompt
@@ -132,8 +132,8 @@ skills/<skill-name>/
 - `scripts/` 只放 skill 专属、值得复用的执行逻辑，避免把复杂 shell
   直接塞进说明文档
 - skill 命名与目录名保持一致，避免同步或调用时混淆
-- `sync-agents.sh` 会自动发现包含 `SKILL.md` 的一级 skill 目录，
-  无需手动维护 skill 列表
+- `sync-agents.sh` 为所有目标扫描 `skills/general/`，为 Codex 额外扫描
+  `skills/codex/`。分组下包含 `SKILL.md` 的直接子目录会出现在技能菜单中。
 
 ---
 
@@ -168,7 +168,7 @@ skills/<skill-name>/
   `ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
   `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，对应默认安装路径
 - **skills 流程**: 先选择目标 assistant，再选择一个兼容的 skill 或 `all`。
-  `all` 同步该目标支持的全部技能。目标限制见 [Skills README](skills/README.md#同步)
+  `all` 同步该目标支持的全部技能。分组与安装路径见 [Skills README](skills/README.md#同步)
 - **目标选择**: rules 和 skills 支持 `codex`、`workbuddy`、`opencode`、
   `zcode`、`qoder-cn` 或 `dsh`
 - **DeepSeek Harness 默认安装的加载方式**: harness 只会自动注入用户全局

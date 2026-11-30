@@ -7,7 +7,7 @@ description: Recreate the current git branch on top of an explicitly provided ba
 
 Rebuild the current branch on top of an explicitly specified base branch while preserving the branch's own commits. A new versioned branch (`A` → `A-v2`, `A-v2` → `A-v3`) is created so the original source branch stays intact and recoverable.
 
-For base ref resolution, freshness, and downgrade reporting, load and follow [../_shared/git-remote-base-resolution.md](../_shared/git-remote-base-resolution.md).
+For base ref resolution, freshness, and downgrade reporting, load and follow `../../_shared/git-remote-base-resolution.md` in the repository or `../_shared/git-remote-base-resolution.md` after installation.
 
 ## Workflow
 
@@ -91,5 +91,4 @@ Report the approved plan and base freshness fields, observed execution and verif
 
 ## References
 
-- [../_shared/git-remote-base-resolution.md](../_shared/git-remote-base-resolution.md) — shared base-ref resolution, freshness, and reporting rules.
 - [references/base-ref-resolution.md](./references/base-ref-resolution.md) — restack-specific confirmation and reporting rules.

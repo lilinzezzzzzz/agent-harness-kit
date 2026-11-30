@@ -9,8 +9,9 @@ SOURCE_CODEX_CONFIG_FILE="$SCRIPT_DIR/configs/codex/config.toml"
 CODEX_CONFIG_MERGE_SCRIPT="$SCRIPT_DIR/scripts/merge_codex_config.py"
 SOURCE_OPENCODE_CONFIG_FILE="$SCRIPT_DIR/configs/opencode/opencode.jsonc"
 SOURCE_SKILLS_DIR="$SCRIPT_DIR/skills"
+SOURCE_GENERAL_SKILLS_DIR="$SOURCE_SKILLS_DIR/general"
+SOURCE_CODEX_SKILLS_DIR="$SOURCE_SKILLS_DIR/codex"
 SOURCE_SHARED_SKILLS_DIR="$SOURCE_SKILLS_DIR/_shared"
-SOURCE_SKILL_TARGETS_FILE="$SOURCE_SKILLS_DIR/targets.conf"
 SKILL_TARGETS=(codex workbuddy opencode zcode qoder-cn dsh)
 CODEX_ROOT="${CODEX_ROOT:-$HOME/.codex}"
 WORKBUDDY_ROOT="${WORKBUDDY_ROOT:-$HOME/.workbuddy}"
@@ -333,51 +334,30 @@ resolve_skill_target_root() {
 discover_compatible_skills() {
     local selected_target="$1"
     local skill_name=""
-    local target_list=""
-    local allowed_target=""
-    local restricted_skills=" "
-    local allowed_skills=" "
-    local -a allowed_targets=()
+    local -a skill_roots=("$SOURCE_GENERAL_SKILLS_DIR")
     local skill_directories=""
     local skill_dir=""
 
-    require_file "$SOURCE_SKILL_TARGETS_FILE" "Skill target restrictions file"
-    while read -r skill_name target_list || [[ -n "$skill_name" ]]; do
-        if [[ -z "$skill_name" || "$skill_name" == \#* ]]; then
+    require_dir "$SOURCE_GENERAL_SKILLS_DIR" "General skills source directory"
+    if [[ "$selected_target" == "codex" && -d "$SOURCE_CODEX_SKILLS_DIR" ]]; then
+        skill_roots+=("$SOURCE_CODEX_SKILLS_DIR")
+    fi
+
+    skill_directories="$(find "${skill_roots[@]}" -mindepth 1 -maxdepth 1 -type d)" || return 1
+    # Keep the old menu order by sorting on the skill name while carrying its source path.
+    while IFS= read -r skill_dir; do
+        if [[ ! -f "$skill_dir/SKILL.md" ]]; then
             continue
         fi
-        if [[ ! "$skill_name" =~ ^[a-z0-9][a-z0-9-]*$ ||
-            ! -f "$SOURCE_SKILLS_DIR/$skill_name/SKILL.md" ||
-            -L "$SOURCE_SKILLS_DIR/$skill_name" ]]; then
-            echo "Unknown skill in $SOURCE_SKILL_TARGETS_FILE: $skill_name" >&2
-            return 1
-        fi
-        if [[ -z "$target_list" || "$restricted_skills" == *" $skill_name "* ]]; then
-            echo "Expected one nonempty target list for $skill_name in $SOURCE_SKILL_TARGETS_FILE" >&2
-            return 1
-        fi
-
-        restricted_skills+="$skill_name "
-        read -r -a allowed_targets <<< "$target_list"
-        for allowed_target in "${allowed_targets[@]}"; do
-            if [[ " ${SKILL_TARGETS[*]} " != *" $allowed_target "* ]]; then
-                echo "Unknown target for $skill_name in $SOURCE_SKILL_TARGETS_FILE: $allowed_target" >&2
-                return 1
-            fi
-            if [[ "$allowed_target" == "$selected_target" ]]; then
-                allowed_skills+="$skill_name "
-            fi
-        done
-    done < "$SOURCE_SKILL_TARGETS_FILE" || return 1
-
-    skill_directories="$(find "$SOURCE_SKILLS_DIR" -mindepth 1 -maxdepth 1 -type d | sort)" || return 1
-    while IFS= read -r skill_dir; do
         skill_name="${skill_dir##*/}"
-        if [[ -f "$skill_dir/SKILL.md" && ( "$restricted_skills" != *" $skill_name "* ||
-            "$allowed_skills" == *" $skill_name "* ) ]]; then
-            printf '%s\n' "$skill_dir"
+        if [[ "${skill_dir%/*}" == "$SOURCE_CODEX_SKILLS_DIR" &&
+            -f "$SOURCE_GENERAL_SKILLS_DIR/$skill_name/SKILL.md" &&
+            ! -L "$SOURCE_GENERAL_SKILLS_DIR/$skill_name" ]]; then
+            echo "Duplicate skill name across skills/general/ and skills/codex/: $skill_name" >&2
+            return 1
         fi
-    done <<< "$skill_directories"
+        printf '%s\t%s\n' "$skill_name" "$skill_dir"
+    done <<< "$skill_directories" | sort -t $'\t' -k1,1 | cut -f2-
 }
 
 choose_skill() {
@@ -404,8 +384,12 @@ choose_skill() {
                 return 0
                 ;;
             *)
-                printf '%s\n' "$SOURCE_SKILLS_DIR/$selected_name"
-                return 0
+                for skill_dir in "$@"; do
+                    if [[ "${skill_dir##*/}" == "$selected_name" ]]; then
+                        printf '%s\n' "$skill_dir"
+                        return 0
+                    fi
+                done
                 ;;
         esac
     done

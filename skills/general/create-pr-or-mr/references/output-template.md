@@ -55,4 +55,4 @@ Use this version when the user asks for a shorter description.
 
 - Always include the exact base ref near the top.
 - Report the actual ref kind and resolved commit SHA. Fetch status describes freshness; it does not determine whether a commit SHA can be recorded. For an approved cached-ref downgrade, explicitly state that the ref may not match the latest remote branch.
-- Use [../../_shared/git-remote-base-resolution.md](../../_shared/git-remote-base-resolution.md) for resolution, freshness, downgrade, and reporting rules.
+- For resolution, freshness, downgrade, and reporting, use `../../../_shared/git-remote-base-resolution.md` in the repository or `../../_shared/git-remote-base-resolution.md` after installation.

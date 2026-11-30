@@ -1,6 +1,6 @@
 # Base Ref Resolution
 
-Use this guide when planning, confirming, or reporting a restack. For shared base ref resolution, freshness, and downgrade rules, read [../../_shared/git-remote-base-resolution.md](../../_shared/git-remote-base-resolution.md).
+Use this guide when planning, confirming, or reporting a restack. For shared base ref resolution, freshness, and downgrade rules, read `../../../_shared/git-remote-base-resolution.md` in the repository or `../../_shared/git-remote-base-resolution.md` after installation.
 
 ## Confirmation and Reporting
 

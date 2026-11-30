@@ -10,6 +10,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
+REQUIRED_SHARED_SKILL_REFERENCES = {
+    "codex/create-project-worktree/SKILL.md": (
+        "git-remote-base-resolution.md",
+        "worktree-chat-title.md",
+    ),
+    "codex/rename-worktree-chat/SKILL.md": ("worktree-chat-title.md",),
+    "general/code-changes-review/SKILL.md": (
+        "git-remote-base-resolution.md",
+        "code-quality-review-checklist.md",
+    ),
+    "general/code-quality-review/SKILL.md": ("code-quality-review-checklist.md",),
+    "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
+    "general/create-pr-or-mr/SKILL.md": ("git-remote-base-resolution.md",),
+    "general/create-pr-or-mr/references/output-template.md": (
+        "git-remote-base-resolution.md",
+    ),
+    "general/rebase-as-new-branch/SKILL.md": ("git-remote-base-resolution.md",),
+    "general/rebase-as-new-branch/references/base-ref-resolution.md": (
+        "git-remote-base-resolution.md",
+    ),
+}
 
 
 class SyncAgentRulesTest(unittest.TestCase):
@@ -50,6 +71,43 @@ class SyncAgentRulesTest(unittest.TestCase):
                 self.assertEqual(
                     target_entry.read_bytes(), source_entry.read_bytes()
                 )
+
+    def assert_shared_skill_references(
+        self,
+        source_skill: Path,
+        installed_skill: Path,
+    ) -> None:
+        source_skills = source_skill.parents[1]
+        source_shared = source_skills / "_shared"
+        installed_shared = installed_skill.parent / "_shared"
+        skill_prefix = source_skill.relative_to(source_skills).as_posix() + "/"
+        required_docs = {
+            source_skills / document: filenames
+            for document, filenames in REQUIRED_SHARED_SKILL_REFERENCES.items()
+            if document.startswith(skill_prefix)
+        }
+        for source_doc in sorted(set(source_skill.rglob("*.md")) | required_docs.keys()):
+            installed_doc = installed_skill / source_doc.relative_to(source_skill)
+            references = re.findall(
+                r"(?:\.\./)+_shared/[^\s`()]+\.md",
+                source_doc.read_text(encoding="utf-8"),
+            )
+            filenames = set(required_docs.get(source_doc, ()))
+            filenames.update(reference.split("_shared/", 1)[1] for reference in references)
+            for filename in sorted(filenames):
+                with self.subTest(document=source_doc, reference=filename):
+                    source_path = os.path.relpath(
+                        source_shared / filename, source_doc.parent
+                    )
+                    installed_path = os.path.relpath(
+                        installed_shared / filename, installed_doc.parent
+                    )
+                    self.assertIn(source_path, references)
+                    self.assertIn(installed_path, references)
+                    self.assertEqual(
+                        (source_doc.parent / source_path).read_bytes(),
+                        (installed_doc.parent / installed_path).read_bytes(),
+                    )
 
     def assert_agents_file(self, target_root: Path) -> None:
         contents = (target_root / "AGENTS.md").read_bytes()
@@ -406,7 +464,7 @@ class SyncAgentRulesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("WORKBUDDY_ROOT cannot be empty.", result.stderr)
 
-    def test_reports_empty_skill_directory_before_sync(self) -> None:
+    def test_ignores_ungrouped_skills_before_sync(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory).resolve()
             script = directory / "sync-agents.sh"
@@ -415,7 +473,9 @@ class SyncAgentRulesTest(unittest.TestCase):
                 (directory / name).symlink_to(ROOT / name, target_is_directory=True)
             skills = directory / "skills"
             (skills / "_shared").mkdir(parents=True)
-            (skills / "targets.conf").touch()
+            (skills / "general").mkdir()
+            (skills / "ungrouped").mkdir()
+            (skills / "ungrouped" / "SKILL.md").touch()
             target = directory / "target"
 
             result = subprocess.run(
@@ -435,16 +495,19 @@ class SyncAgentRulesTest(unittest.TestCase):
 
     def test_syncs_only_the_skill_selected_by_menu_number(self) -> None:
         source_skills = ROOT / "skills"
-        skills = sorted(
-            path for path in source_skills.iterdir()
-            if path.is_dir() and (path / "SKILL.md").is_file()
+        skills = [entry.parent for entry in source_skills.glob("codex/*/SKILL.md")]
+        skills.extend(
+            entry.parent for entry in source_skills.glob("general/*/SKILL.md")
         )
+        # The former flat layout sorted sibling paths, so numbering followed skill names.
+        skills.sort(key=lambda skill: skill.name)
         self.assertTrue(skills)
         for menu_number, skill in enumerate(skills, start=2):
             with self.subTest(skill=skill.name), tempfile.TemporaryDirectory() as temporary_directory:
                 target = Path(temporary_directory) / "assistant root"
                 environment = os.environ.copy()
                 environment["CODEX_ROOT"] = str(target)
+                environment["LC_ALL"] = "C"
 
                 result = subprocess.run(
                     ["bash", str(SYNC_SCRIPT)],
@@ -483,9 +546,8 @@ class SyncAgentRulesTest(unittest.TestCase):
             for number, option in enumerate([*targets, "exit"], start=1)
         )
         source_skills = ROOT / "skills"
-        skill_directories = [
-            path for path in source_skills.iterdir()
-            if path.is_dir() and (path / "SKILL.md").is_file()
+        general_directories = [
+            entry.parent for entry in (source_skills / "general").glob("*/SKILL.md")
         ]
         codex_only = {
             "cleanup-project-worktree",
@@ -493,6 +555,11 @@ class SyncAgentRulesTest(unittest.TestCase):
             "rename-worktree-chat",
             "worktree-environment-setup",
         }
+        codex_directories = [
+            entry.parent for entry in (source_skills / "codex").glob("*/SKILL.md")
+        ]
+        self.assertTrue(codex_only.issubset(path.name for path in codex_directories))
+        self.assertTrue(codex_only.isdisjoint(path.name for path in general_directories))
 
         for menu_number, target in enumerate(targets, start=1):
             with (
@@ -527,24 +594,27 @@ class SyncAgentRulesTest(unittest.TestCase):
                     {target},
                 )
                 target_skills = target_roots[target] / "skills"
-                compatible = [
-                    path for path in skill_directories
-                    if target == "codex" or path.name not in codex_only
-                ]
-                expected = [source_skills / "_shared", *compatible]
+                compatible = list(general_directories)
+                if target == "codex":
+                    compatible.extend(codex_directories)
                 self.assertEqual(
                     {path.name for path in target_skills.iterdir()},
-                    {path.name for path in expected},
+                    {"_shared", *(path.name for path in compatible)},
                 )
                 for skill in codex_only:
                     if target == "codex":
                         self.assertIn(skill, result.stderr)
                     else:
                         self.assertNotIn(skill, result.stderr)
-                for path in expected:
-                    self.assert_directory_equal(path, target_skills / path.name)
+                self.assert_directory_equal(
+                    source_skills / "_shared", target_skills / "_shared"
+                )
+                for source_skill in compatible:
+                    installed_skill = target_skills / source_skill.name
+                    self.assert_directory_equal(source_skill, installed_skill)
+                    self.assert_shared_skill_references(source_skill, installed_skill)
 
-    def test_skill_target_allowlist_accepts_multiple_targets(self) -> None:
+    def test_rejects_duplicate_codex_skill_before_sync(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)
             script = directory / "sync-agents.sh"
@@ -553,40 +623,11 @@ class SyncAgentRulesTest(unittest.TestCase):
                 (directory / name).symlink_to(ROOT / name, target_is_directory=True)
             skills = directory / "skills"
             (skills / "_shared").mkdir(parents=True)
-            (skills / "example-skill").mkdir()
-            (skills / "example-skill" / "SKILL.md").touch()
-            policy = skills / "targets.conf"
-            policy.write_text("example-skill codex opencode\n", encoding="utf-8")
-            cases = (
-                (1, "CODEX_ROOT", True),
-                (2, "WORKBUDDY_ROOT", False),
-                (3, "OPENCODE_ROOT", True),
-            )
-            for menu_number, variable, allowed in cases:
-                with self.subTest(variable=variable):
-                    target = directory / variable
-                    result = subprocess.run(
-                        ["/bin/bash", str(script)],
-                        input=f"skills\n{menu_number}\n1\n",
-                        text=True,
-                        capture_output=True,
-                        env={**os.environ, variable: str(target)},
-                        timeout=10,
-                    )
-                    self.assertEqual(
-                        result.returncode, 0 if allowed else 1, result.stderr
-                    )
-                    if allowed:
-                        installed_skill = target / "skills" / "example-skill" / "SKILL.md"
-                        self.assertTrue(installed_skill.is_file())
-                    else:
-                        self.assertIn(
-                            "No compatible skills found for workbuddy", result.stderr
-                        )
-                        self.assertFalse(target.exists())
-
-            policy.write_text("example-skill codex typo\n", encoding="utf-8")
-            target = directory / "invalid-target"
+            for parent in (skills / "general", skills / "codex"):
+                skill = parent / "duplicate"
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").touch()
+            target = directory / "target"
 
             result = subprocess.run(
                 ["/bin/bash", str(script)],
@@ -596,9 +637,11 @@ class SyncAgentRulesTest(unittest.TestCase):
                 env={**os.environ, "CODEX_ROOT": str(target)},
                 timeout=10,
             )
+
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn(
-                f"Unknown target for example-skill in {policy}: typo", result.stderr
+                "Duplicate skill name across skills/general/ and skills/codex/: duplicate",
+                result.stderr,
             )
             self.assertFalse(target.exists())
 

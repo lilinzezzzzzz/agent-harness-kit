@@ -58,7 +58,7 @@ Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默�
    - If nothing is staged, check whether the user supplied a diff or explicit range. Use that evidence for a message-only request.
    - If committing is requested and staging is already authorized for a clear scope, inspect the relevant unstaged or untracked content, stage only the authorized changes, and re-inspect the final staged diff. Do not pause merely because nothing was initially staged.
    - If nothing is staged and staging is not authorized, explain the prerequisite without choosing files to stage. Complete any message preparation supported by the designated scope.
-   - If the user provides a base branch or base ref for context, load [../_shared/git-remote-base-resolution.md](../_shared/git-remote-base-resolution.md) and follow its resolution, freshness, and reporting rules before using it.
+   - If the user provides a base branch or base ref for context, load `../../_shared/git-remote-base-resolution.md` in the repository or `../_shared/git-remote-base-resolution.md` after installation. Follow its resolution, freshness, and reporting rules before using the base.
 
 3. Classify the change.
    - Load [references/commit-type-selection.md](./references/commit-type-selection.md).

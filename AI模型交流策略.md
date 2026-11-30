@@ -34,7 +34,7 @@ README.md 面向人类、AGENTS.md 面向 coding agent
 
 ### 代码质量检查
 
-开发收尾的审查深度按任务需要选择。只需检查本次改动的代码质量时，可以直接用 [`$code-quality-review`](skills/code-quality-review/SKILL.md) 给出具体建议，或按明确要求做最小等价整理。
+开发收尾的审查深度按任务需要选择。只需检查本次改动的代码质量时，可以直接用 [`$code-quality-review`](skills/general/code-quality-review/SKILL.md) 给出具体建议，或按明确要求做最小等价整理。
 
 ```text
 请审查这些代码，以正确性和兼容性为前提，重点检查复杂度、可读性、可维护性和简洁性，找出增加理解与修改成本的问题，并结合具体代码给出最小、可执行的改进建议。
