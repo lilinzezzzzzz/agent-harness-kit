@@ -488,6 +488,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             if path.is_dir() and (path / "SKILL.md").is_file()
         ]
         codex_only = {
+            "cleanup-project-worktree",
             "create-project-worktree",
             "rename-worktree-chat",
             "worktree-environment-setup",
