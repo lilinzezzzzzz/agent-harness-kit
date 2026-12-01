@@ -38,10 +38,10 @@ git rev-parse --verify --short HEAD
 
 ## 读取同一仓库的工作树登记
 
-确认 Git 仓库后，在同一个查询目录运行一次 `git worktree list --porcelain -z`。用 NUL 分隔字段，以空字段分隔记录。复用这份列表识别当前 worktree 类型并列出同仓库其他登记。保留完整路径，比较路径身份时处理符号链接，不按空格或换行切割字段。
+确认 Git 仓库后，从同一个查询目录按共享工作树列表规则查询一次，复用结果识别当前 worktree 类型并展示同仓库登记。共享规则路径相对于本 `SKILL.md`，仓库中用 `../../_shared/git-worktree-list.md`，平铺安装后用 `../_shared/git-worktree-list.md`。
 
-- 已知当前 worktree 根目录时，用完整路径唯一匹配登记。匹配列表首条记录且该记录并非 `bare` 时，当前 worktree 为主工作树；匹配后续记录时标为 linked worktree。匹配失败时保留已确认的当前根目录，类型标注“未确认”，列表标题用“仓库登记的工作树（当前项未确认）”。
-- 排除已匹配的当前项和 `bare` 记录后，按 Git 返回顺序报告其他 worktree 的绝对路径及分支。首条记录为主工作树时加以标明。每条分支取 `branch refs/heads/...` 中的完整分支名。`detached` 项标为 `detached HEAD`，有有效 `HEAD` OID 时附短 commit ID。分支无法确认时注明原因。保留登记中的 `locked` 和 `prunable` 标记。
+- 按共享规则匹配当前 worktree，标为主工作树或 linked worktree。匹配失败时保留已确认的当前根目录，类型标注“未确认”，列表标题用“仓库登记的工作树（当前项未确认）”。
+- “其他工作树”列表排除已匹配的当前项和 `bare` 记录。列表条目按共享格式展示。
 - 查询位置明确没有当前 checkout 时，可用“仓库登记的工作树”列出该仓库的 checkout。查询成功且没有可列出的登记时写“无”。查询失败时标注“未确认”并说明原因。非 Git 目录的列表为“不适用”。
 
 ## 读取当前 worktree 的 Git 状态
@@ -85,8 +85,7 @@ git --no-optional-locks status --porcelain=v1 --untracked-files=normal --ignore-
 
 - **其他工作树**
 
-  - `<绝对路径>`（主工作树），分支 `<分支名>`
-  - `<绝对路径>`，分支 `<分支名>`
+  1. <按共享格式展示的工作树条目>
 ```
 
 统计使用 Git 状态下的子列表，避免将四类计数塞进同一行。工作树干净时只写
