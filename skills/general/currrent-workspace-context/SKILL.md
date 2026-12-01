@@ -1,6 +1,6 @@
 ---
 name: currrent-workspace-context
-description: 只读查询当前 agent 对话的工作目录、Git worktree 路径、分支和工作树状态。用于“当前工作区在哪”“现在在哪个目录 / worktree / 分支”“当前 worktree 有未提交改动吗”等上下文查询；不负责切换分支、创建 worktree 或处理改动。
+description: 只读查询当前会话的工作目录、Git worktree、分支和改动状态，默认列出同一仓库的其他 worktree 及对应分支。适用于工作区定位、查看项目工作树和确认当前改动。
 ---
 
 # Current Workspace Context
@@ -29,15 +29,20 @@ git rev-parse --is-bare-repository
 git rev-parse --show-toplevel
 git symbolic-ref --quiet --short HEAD
 git rev-parse --verify --short HEAD
-git worktree list --porcelain
 ```
 
 - `--show-toplevel` 给出当前 worktree 根目录；当前工作目录可能只是它的子目录，两者应分别报告。
-- 用根目录匹配 `worktree list` 中的完整 `worktree` 路径，不能按目录名、分支名或输出顺序猜当前条目。路径有符号链接时比较规范化路径；有引号或转义时正确解码，必要时读取 `--porcelain -z`，不要按空格切割路径。
-- 匹配的首条记录若不是 `bare`，表示主工作树；其他匹配记录为 linked worktree。列表查询失败或无法匹配时，仍报告已确认的根目录，类型标注“未确认”。不要把 `.git/worktrees/...` 管理目录当作工作树根目录。
 - symbolic ref 成功时使用返回的分支名。若 HEAD 尚无提交，保留分支名并注明“尚无提交”。只有 symbolic ref 表明 HEAD 不是符号引用、且 HEAD commit 可以解析时，才报告 `detached HEAD` 和短 commit ID；不要把 `HEAD` 当成分支名。
-- 明确的“not a git repository”表示非 Git 目录，worktree 和分支为“不适用”。bare repository 没有工作树，应报告“裸仓库，无工作树”，需要时可用 `git rev-parse --absolute-git-dir` 补充仓库位置。
+- 明确的“not a git repository”表示非 Git 目录，worktree 和分支为“不适用”。查询位置为 bare repository 时报告“裸仓库，无当前 checkout”，需要时可用 `git rev-parse --absolute-git-dir` 补充仓库位置。
 - 若处于 Git 管理目录内但不在工作树中，明确说明这一状态，不把管理目录当成工作目录对应的 worktree。权限错误、Git 不可用或其他失败应注明原因，不等同于非 Git 目录。
+
+## 读取同一仓库的工作树登记
+
+确认 Git 仓库后，在同一个查询目录运行一次 `git worktree list --porcelain -z`。用 NUL 分隔字段，以空字段分隔记录。复用这份列表识别当前 worktree 类型并列出同仓库其他登记。保留完整路径，比较路径身份时处理符号链接，不按空格或换行切割字段。
+
+- 已知当前 worktree 根目录时，用完整路径唯一匹配登记。匹配列表首条记录且该记录并非 `bare` 时，当前 worktree 为主工作树；匹配后续记录时标为 linked worktree。匹配失败时保留已确认的当前根目录，类型标注“未确认”，列表标题用“仓库登记的工作树（当前项未确认）”。
+- 排除已匹配的当前项和 `bare` 记录后，按 Git 返回顺序报告其他 worktree 的绝对路径及分支。首条记录为主工作树时加以标明。每条分支取 `branch refs/heads/...` 中的完整分支名。`detached` 项标为 `detached HEAD`，有有效 `HEAD` OID 时附短 commit ID。分支无法确认时注明原因。保留登记中的 `locked` 和 `prunable` 标记。
+- 查询位置明确没有当前 checkout 时，可用“仓库登记的工作树”列出该仓库的 checkout。查询成功且没有可列出的登记时写“无”。查询失败时标注“未确认”并说明原因。非 Git 目录的列表为“不适用”。
 
 ## 读取当前 worktree 的 Git 状态
 
@@ -55,7 +60,7 @@ git --no-optional-locks status --porcelain=v1 --untracked-files=normal --ignore-
 
 ## 输出
 
-默认只输出当前目标及状态摘要。有改动时最多展示 5 条状态与路径，冲突优先；更多条目注明已省略，不读取 diff 内容。用户要求列出全部 worktree 时，才根据同一次查询的列表展开并标记当前项，不自动检查其他 worktree 的改动。默认不查询远端信息或扫描仓库内容。
+默认输出当前目标、当前工作树状态及“其他工作树”列表。用户明确要求在名单中列出全部 worktree 时，用同一份登记列表展开并标记当前项。其他 worktree 的状态只报告登记标记。有改动时最多展示当前工作树的 5 条状态与路径，冲突优先；更多条目注明已省略，不读取 diff 内容。默认不查询远端信息或扫描仓库内容。
 
 使用 Markdown 列表输出，每个字段独占一个列表项，字段之间留空行。不要把多个
 字段写成仅靠单个换行分隔的普通段落：渲染器可能把这些换行折叠为空格，导致
@@ -77,6 +82,11 @@ git --no-optional-locks status --porcelain=v1 --untracked-files=normal --ignore-
   - 未暂存：N 项
   - 未跟踪：N 项
   - 冲突：N 项
+
+- **其他工作树**
+
+  - `<绝对路径>`（主工作树），分支 `<分支名>`
+  - `<绝对路径>`，分支 `<分支名>`
 ```
 
 统计使用 Git 状态下的子列表，避免将四类计数塞进同一行。工作树干净时只写
