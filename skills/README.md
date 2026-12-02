@@ -8,7 +8,7 @@
 | Skill | 适用场景 |
 | --- | --- |
 | [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 分析 API 契约、调用链、业务分支、副作用和错误行为 |
-| [cleanup-project-worktree](codex/cleanup-project-worktree/SKILL.md) | 从任意会话只读列出项目全部工作树及分支，等用户选定后默认清理所选工作树和对应本地分支。远端源分支、聊天和独立项目入口分别需要明确授权 |
+| [cleanup-project-worktree](codex/cleanup-project-worktree/SKILL.md) | 从任意会话只读列出项目全部工作树及分支。用户选定普通 Git 工作树后，用 `git worktree remove` 移除 checkout 及其登记，默认清理对应的本地分支和已确认的远端源分支（如存在）。托管工作树仅列出，聊天和独立项目入口分别授权 |
 | [code-changes-review](general/code-changes-review/SKILL.md) | 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支 |
 | [code-quality-review](general/code-quality-review/SKILL.md) | 定向代码质量检查或开发收尾，可覆盖本次全部改动，按请求给建议或做最小等价整理 |
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
