@@ -1,5 +1,7 @@
 # Agent Harness Kit
 
+[![MIT 许可证](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+
 > 面向多个 AI 助手的个人 harness 工具包，统一管理和同步规则、技能与配置。
 
 以 `AGENTS.md` 作为协作基线，按任务加载工程规则与技能。规则和技能可同步到
