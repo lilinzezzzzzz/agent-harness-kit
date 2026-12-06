@@ -2,7 +2,7 @@
   "name": "Protect main — owner control",
   "target": "branch",
   "source_type": "Repository",
-  "source": "lilinzezzzzzz/code-agent-workbench",
+  "source": "lilinzezzzzzz/agent-harness-kit",
   "enforcement": "active",
   "conditions": {
     "ref_name": {

@@ -3,7 +3,7 @@ revision = 3
 requires-python = ">=3.11"
 
 [[package]]
-name = "code-agent-workbench"
+name = "agent-harness-kit"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

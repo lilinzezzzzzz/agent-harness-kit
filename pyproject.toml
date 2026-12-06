@@ -1,5 +1,5 @@
 [project]
-name = "code-agent-workbench"
+name = "agent-harness-kit"
 version = "0.1.0"
 description = "个人 AI coding agent 配置、规则与同步工具"
 requires-python = ">=3.11"

@@ -105,8 +105,8 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 ### GitHub rulesets
 
-`.github/rulesets/` 保存 GitHub repository ruleset 导出文件，便于在新仓库中手动导入或通过 GitHub API 同步。当前维护的 `Git-Flow-Branch-Naming.json`
-会保护 `main` 和 `dev`，禁止删除和 non-fast-forward 更新，并要求通过 pull request 修改。
+[GitHub Rulesets](.github/rulesets/README.md) 记录仓库的规则集和导入方式。
+当前的 `Protect-main-owner-control.json` 保护 `main`，并要求其他用户的 pull request 获得 Code Owner 批准。
 
 ### Skill 目录约定
 
