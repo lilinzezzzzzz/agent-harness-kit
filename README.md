@@ -1,12 +1,10 @@
-# Code Agent Workbench
+# Agent Harness Kit
 
-> 个人 AI assistant rules、skills 与同步工具，支持 Codex、WorkBuddy、
-> DeepSeek Harness 和 AGENTS.md 工作流，聚焦渐进式披露与 harness engineering
+> 面向多个 AI 助手的个人 harness 工具包，统一管理和同步规则、技能与配置。
 
-一套可复用的个人级 AI assistant 配置工作台，包含编码规范、Git 工作流、
-AGENTS 指令、按需加载的 references 与 skills。同一份内容可以服务于
-Codex、WorkBuddy、DeepSeek Harness 以及其他支持类似机制的开发工具，用 rules
-驱动可维护的 assistant harness。
+以 `AGENTS.md` 作为协作基线，按任务加载工程规则与技能。规则和技能可同步到
+Codex、WorkBuddy、OpenCode、ZCode、Qoder CN 和 DeepSeek Harness，
+其中 Codex 和 OpenCode 还支持工具配置同步。
 
 目录文档：[Rules](rules/README.md) · [Skills](skills/README.md) ·
 [Configs](configs/README.md)。
@@ -16,7 +14,7 @@ Codex、WorkBuddy、DeepSeek Harness 以及其他支持类似机制的开发工�
 ## 📋 目录结构
 
 ```text
-code-agent-workbench/
+agent-harness-kit/
 ├── .github/
 │   └── rulesets/             # GitHub repository ruleset exports
 ├── pyproject.toml             # uv 项目与 Python 版本约束
