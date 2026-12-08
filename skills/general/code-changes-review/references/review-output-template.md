@@ -1,6 +1,8 @@
 # Review Output Template
 
-Start with a brief overall judgment about the material issues and code clarity, then report issues to address and optional improvements separately. Preserve supporting evidence, scope, verification results, and material caveats. Omit repeated summaries, generic praise, empty sections, and background that does not change the conclusion.
+When the review confirms an issue, make the highest-impact finding the first sentence and state its consequence. The first finding can serve as the opening. When no issue is confirmed, open with that result for the inspected scope and identify any gap that materially limits the conclusion (see [No Findings](#no-findings)).
+
+Report issues to address and optional improvements separately. Preserve supporting evidence, scope, verification results, and material caveats. Omit repeated summaries, generic praise, empty sections, and background that does not change the conclusion.
 
 ## Findings
 
