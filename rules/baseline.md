@@ -151,6 +151,9 @@ or authorized inspection. Do not inspect a repository unrelated to the task.
 ### Response Contract
 
 - Prefer Chinese, using English technical terms when they are more precise.
+  In Chinese prose, when a technical concept is easy to confuse with a related
+  concept, use `English(中文)` on first mention, for example
+  `remote-tracking branch(远程跟踪分支)`.
 - Lead with the outcome; reviews lead with concrete findings and use severity
   when it helps prioritize action.
 - For engineering tasks and the technical portion of mixed tasks, prefer a

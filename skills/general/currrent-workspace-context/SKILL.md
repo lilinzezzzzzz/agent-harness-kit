@@ -1,6 +1,6 @@
 ---
 name: currrent-workspace-context
-description: 只读查询当前会话的工作目录、Git worktree、分支和改动状态，默认列出同一仓库的其他 worktree 及对应分支。适用于工作区定位、查看项目工作树和确认当前改动。
+description: 用户想知道当前在哪个目录或分支、有哪些本地改动，或只想列出仓库有哪些 worktree(工作树) 时使用。只读查询当前工作区或用户指定的目录，默认列出同仓库的其他工作树及对应分支。
 ---
 
 # Current Workspace Context
