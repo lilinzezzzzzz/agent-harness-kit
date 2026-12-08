@@ -11,6 +11,7 @@
 | [cleanup-project-worktree](codex/cleanup-project-worktree/SKILL.md) | 从任意会话只读列出项目全部工作树及分支。用户选定普通 Git 工作树后，用 `git worktree remove` 移除 checkout 及其登记，默认清理对应的本地分支和已确认的远端源分支（如存在）。托管工作树仅列出，聊天和独立项目入口分别授权 |
 | [code-changes-review](general/code-changes-review/SKILL.md) | 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支 |
 | [code-quality-review](general/code-quality-review/SKILL.md) | 定向代码质量检查或开发收尾，可覆盖本次全部改动，按请求给建议或做最小等价整理 |
+| [commit-and-merge-pr](general/commit-and-merge-pr/SKILL.md) | 提交改动并向用户选定的目标分支提 PR，仅在明确授权后合并 |
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
 | [create-pr-or-mr](general/create-pr-or-mr/SKILL.md) | 根据用户指定 base 和真实 diff 起草 PR/MR 标题与描述 |
 | [create-project-worktree](codex/create-project-worktree/SKILL.md) | 基于用户选择的起始 ref 新建并附加 Codex 托管工作树，更新聊天标签并按项目环境初始化 |
