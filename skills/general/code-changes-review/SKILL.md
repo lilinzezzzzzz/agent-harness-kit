@@ -85,7 +85,6 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 
 ### 4. Report
 
-- Load and follow [references/review-output-template.md](./references/review-output-template.md).
-- Start with a short overall judgment, then distinguish issues to address from optional improvements, ordered by actual impact within each category. Keep both concrete and actionable, and combine symptoms that share one root cause. End with the most valuable next action; apply the template's evidence prerequisites before recommending retaining the current implementation.
+- Load and follow the [review output template](./references/review-output-template.md) for the opening, findings, optional improvements, and next action.
 - Report a missing test as a finding only when it hides a concrete contract, migration, security, concurrency, or failure-path risk.
 - Review requests authorize inspection, a report, and brief local examples where needed. Patch code only when the user requests implementation. Prepare review comments when requested, and publish them only after satisfying applicable explicit approval requirements. Reuse approval that remains valid for the same target, content, and scope.
