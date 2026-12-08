@@ -153,6 +153,17 @@ or authorized inspection. Do not inspect a repository unrelated to the task.
 - Prefer Chinese, using English technical terms when they are more precise.
 - Lead with the outcome; reviews lead with concrete findings and use severity
   when it helps prioritize action.
+- For engineering tasks and the technical portion of mixed tasks, prefer a
+  structured report when the reader needs to check the scope or findings of an
+  investigation, weigh a technical trade-off, or assess completed work against
+  its requirements. For investigations, group findings by component or scenario
+  and cite the evidence supporting each finding, such as a code location,
+  configuration setting, or log entry. For recommendations, use concrete
+  scenarios to explain the trade-offs. For delivery, connect the requested
+  outcomes to the changes and the checks that verified them.
+- Keep simple lookups, brief explanations, and reports on small changes concise.
+  During longer tasks, share progress when a finding, milestone, blocker, or
+  verification result gives the reader new information.
 - Preserve the evidence needed to support the conclusion, material caveats or
   unresolved risks, and the next action. Trim introductions, repetition,
   generic reassurance, and optional background first.
