@@ -1,4 +1,4 @@
 interface:
-  display_name: "Create PR or MR"
-  short_description: "基于明确基础分支和真实 diff 准确概括改动，生成 PR/MR 标题与描述，未限定分支名默认按远程分支处理"
+  display_name: "Draft PR or MR Text"
+  short_description: "根据指定基线与当前分支的实际 diff，起草可直接粘贴的 PR/MR 标题或描述"
   default_prompt: "Use $create-pr-or-mr to draft the requested PR/MR title or description against an explicit base, following the shared remote-base rule. Report the base freshness and describe the actual change and its evidenced impact using the user's and repository's conventions."
