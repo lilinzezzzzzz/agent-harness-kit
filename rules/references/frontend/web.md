@@ -1,9 +1,11 @@
 # Frontend Web Rules
 
 Use these rules for browser interfaces and their behavior, including HTML/CSS,
-components, client state, and browser rendering. Follow the project's framework,
-design system, and browser support policy. JavaScript and TypeScript code also
-uses `languages/javascript-typescript.md`; plain HTML/CSS changes do not load
+components, client state, and browser rendering. Reuse the project's framework,
+design system, and browser support policy while enforcing the state,
+accessibility, and security floors below even when neighboring UI code cuts
+corners. JavaScript and TypeScript code also uses
+`languages/javascript-typescript.md`; plain HTML/CSS changes do not load
 language rules merely because the project contains scripts.
 
 ## Project Structure And Component Boundaries
@@ -45,54 +47,38 @@ language rules merely because the project contains scripts.
 
 ## Forms And Interaction
 
-- Use semantic controls with labels, instructions, and actionable validation
-  feedback. Preserve input on recoverable failure and move or announce errors
-  in a way users can discover.
-- Support keyboard use, logical focus order, visible focus, and appropriate
-  focus management for dialogs and navigation. Prefer native semantics and
-  established accessible primitives; adding ARIA alone does not implement
-  keyboard behavior. See the
-  [W3C form labeling guide](https://www.w3.org/WAI/tutorials/forms/labels/).
-- Keep controls and navigation honest: a visible action must perform its
-  stated function or clearly communicate its unavailable state. Use project
-  confirmation patterns for destructive product actions, scaled to impact.
-- Do not rely solely on color, hover, animation, or pointer input to convey
-  essential information or expose required actions. Respect reduced-motion
-  preferences when adding motion.
+- Use semantic controls with associated labels, instructions, and discoverable
+  validation errors while preserving recoverable user input.
+- Support logical focus order, visible focus, keyboard operation, and dialog/nav
+  focus management with native semantics or accessible primitives (ARIA alone
+  does not add keyboard behavior). Keep controls and navigation honest (a
+  visible action must perform its stated function or clearly show its
+  unavailable state, with confirmation for destructive product actions scaled
+  to impact). Do not rely solely on color, hover, motion, or pointer input, and
+  respect `prefers-reduced-motion`.
 
 ## Layout, Styling, And Compatibility
 
-- Follow existing spacing, typography, colors, and component states with scoped
-  selectors and design variables; avoid global overrides or specificity
-  escalation for local fixes.
-- Support relevant narrow and wide viewports, long text, empty states,
-  validation errors, and zoom without hiding essential content or introducing
-  overflow to fit one screenshot.
-- Select features and fallbacks from project browser/device targets, checking
-  official documentation for version-sensitive APIs ([MDN Baseline](https://developer.mozilla.org/en-US/docs/Glossary/Baseline/Compatibility)
-  summarizes support without replacing project targets or device/accessibility
-  testing). Resolve material support gaps first rather than targeting only the
-  newest browser or adding unspecified legacy polyfills.
+- Reuse scoped selectors and design tokens; avoid global overrides or
+  specificity escalation for local fixes. Support narrow/wide viewports, long
+  text, empty/error states, and zoom without clipping or overflow.
+- Match project browser/device targets (verifying version-sensitive APIs in
+  official docs rather than assuming the newest browser or adding unrequested
+  legacy polyfills).
 
 ## Browser Security And Privacy
 
-- Treat browser code, public environment variables, source maps, and bundled
-  assets as user-accessible. Keep secrets and tamper-resistant authorization or
-  shared-state invariants on a trusted server; browser checks and hidden
-  controls do not enforce access rights.
-- Render untrusted content as text by default. When rich HTML is required,
-  use the established sanitization boundary; do not bypass escaping or trust
-  raw HTML merely because it came from an API or model.
+- Treat browser code, public env vars, source maps, and bundles as
+  user-accessible: enforce secrets, tamper-resistant authorization, and shared
+  invariants on a trusted server rather than via client checks or hidden UI.
+- Render untrusted data (including API or model output) as text by default,
+  using the established sanitization boundary when rich HTML is required.
 - Follow the application's session design. Do not introduce authentication
-  tokens or session identifiers in localStorage or sessionStorage. Account
-  for JavaScript access, cookie protections, and CSRF in the chosen design;
-  existing auth changes require compatibility and access-control review rather
-  than an incidental migration. See the
-  [OWASP HTML5 security guide](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html)
-  and [session management guide](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
-- Avoid sensitive values in URLs, analytics, console output, and client-side
-  persistence. Treat cross-window messages and redirects as trust boundaries
-  when used, validating origins and allowed destinations.
+  tokens or session identifiers in `localStorage` or `sessionStorage`; account
+  for JS access, cookie protections, and CSRF, and review compatibility and
+  access control before changing existing auth.
+- Keep sensitive values out of URLs, analytics, logs, and client storage, and
+  validate origins/destinations across `postMessage` and redirect boundaries.
 
 ## Performance And Verification
 

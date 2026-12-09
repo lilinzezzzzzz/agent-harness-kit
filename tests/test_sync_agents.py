@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
+    "antigravity/rename-worktree-chat/SKILL.md": ("git-worktree-list.md",),
     "codex/create-project-worktree/SKILL.md": (
         "git-remote-base-resolution.md",
         "worktree-chat-title.md",
@@ -53,6 +54,74 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
             for reference in cross_references:
                 self.assertIn(reference, actual, f"{path}: {reference}")
+
+    def test_rule_titles_and_markdown_links_are_consistent(self) -> None:
+        rules_dir = ROOT / "rules"
+        references_dir = rules_dir / "references"
+        prompts_text = (
+            rules_dir / "reference-loading-test-prompts.md"
+        ).read_text(encoding="utf-8")
+        mapped_entries = re.findall(
+            r"^([a-z0-9-]+/[a-z0-9-]+\.md)\s+# (.+)$",
+            prompts_text,
+            re.MULTILINE,
+        )
+        actual_references = {
+            path.relative_to(references_dir).as_posix()
+            for path in references_dir.rglob("*.md")
+        }
+        self.assertEqual(len(mapped_entries), len(dict(mapped_entries)))
+        self.assertEqual(set(dict(mapped_entries)), actual_references)
+        for relative_path, expected_title in mapped_entries:
+            heading_line = (
+                references_dir / relative_path
+            ).read_text(encoding="utf-8").splitlines()[0]
+            self.assertEqual(
+                heading_line,
+                f"# {expected_title}",
+                relative_path,
+            )
+
+        for markdown_file in sorted(rules_dir.rglob("*.md")):
+            stripped = re.sub(
+                r"^(`{3,}|~{3,}).*?^\1",
+                "",
+                markdown_file.read_text(encoding="utf-8"),
+                flags=re.MULTILINE | re.DOTALL,
+            )
+            for raw_target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", stripped):
+                if raw_target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                target_part, _, anchor = raw_target.partition("#")
+                target_path = (
+                    (markdown_file.parent / target_part).resolve()
+                    if target_part
+                    else markdown_file.resolve()
+                )
+                self.assertTrue(
+                    target_path.exists(),
+                    f"{markdown_file}: missing link target {raw_target}",
+                )
+                if anchor:
+                    target_text = target_path.read_text(encoding="utf-8")
+                    headings = re.findall(
+                        r"^#{1,6}\s+(.+)$",
+                        target_text,
+                        re.MULTILINE,
+                    )
+                    slugs = {
+                        re.sub(
+                            r"[^\w\u4e00-\u9fff -]",
+                            "",
+                            heading.strip().lower(),
+                        ).replace(" ", "-")
+                        for heading in headings
+                    }
+                    self.assertIn(
+                        anchor,
+                        slugs,
+                        f"{markdown_file}: missing anchor #{anchor} in {target_path}",
+                    )
 
     def assert_directory_equal(self, source: Path, target: Path) -> None:
         source_entries = sorted(
@@ -109,7 +178,11 @@ class SyncAgentRulesTest(unittest.TestCase):
                         (installed_doc.parent / installed_path).read_bytes(),
                     )
 
-    def assert_agents_file(self, target_root: Path) -> None:
+    def assert_agents_file(
+        self,
+        target_root: Path,
+        references_subpath: str = "references",
+    ) -> None:
         contents = (target_root / "AGENTS.md").read_bytes()
         metadata, separator, body = contents.partition(b"\n\n")
         self.assertEqual(separator, b"\n\n")
@@ -124,7 +197,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             dict(entries),
             {
                 "Instruction file": str(absolute_root / "AGENTS.md"),
-                "Reference root": f"{absolute_root / 'references'}/",
+                "Reference root": f"{absolute_root / references_subpath}/",
             },
         )
         self.assertEqual(body, (ROOT / "rules" / "baseline.md").read_bytes())
@@ -301,7 +374,8 @@ class SyncAgentRulesTest(unittest.TestCase):
         for variable, selection in targets:
             with self.subTest(target=variable), tempfile.TemporaryDirectory() as temporary_directory:
                 target = Path(temporary_directory) / (".dsh" if selection == "4" else "assistant root")
-                references = target / "references"
+                references_subpath = "skills/_references" if selection == "2" else "references"
+                references = target / references_subpath
                 obsolete = references / "obsolete"
                 obsolete.mkdir(parents=True)
                 (obsolete / "nested.md").write_text("obsolete", encoding="utf-8")
@@ -336,7 +410,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_directory_equal(ROOT / "rules" / "references", references)
-                self.assert_agents_file(target)
+                self.assert_agents_file(target, references_subpath=references_subpath)
                 self.assertEqual(skill.read_text(encoding="utf-8"), "personal skill")
                 self.assertEqual(config.read_text(encoding="utf-8"), "# personal config")
 
@@ -408,10 +482,14 @@ class SyncAgentRulesTest(unittest.TestCase):
                 "2) antigravity -> AGENTS.md + references",
                 result.stderr,
             )
-            self.assert_agents_file(antigravity_root)
+            self.assert_agents_file(
+                antigravity_root, references_subpath="skills/_references"
+            )
             self.assertFalse((antigravity_root / "plugin.json").exists())
+            self.assertFalse((antigravity_root / "references").exists())
             self.assert_directory_equal(
-                ROOT / "rules" / "references", antigravity_root / "references"
+                ROOT / "rules" / "references",
+                antigravity_root / "skills" / "_references",
             )
             self.assertLessEqual(
                 (antigravity_root / "AGENTS.md").stat().st_size,
@@ -438,13 +516,17 @@ class SyncAgentRulesTest(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             target = directory / ".gemini" / "config"
-            self.assert_agents_file(target)
+            self.assert_agents_file(target, references_subpath="skills/_references")
             self.assert_directory_equal(
-                ROOT / "rules" / "references", target / "references"
+                ROOT / "rules" / "references", target / "skills" / "_references"
             )
             self.assertEqual(
                 sorted(path.name for path in target.iterdir()),
-                ["AGENTS.md", "references"],
+                ["AGENTS.md", "skills"],
+            )
+            self.assertEqual(
+                sorted(path.name for path in (target / "skills").iterdir()),
+                ["_references"],
             )
 
     def test_antigravity_rules_alias_agy(self) -> None:
@@ -464,7 +546,45 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assert_agents_file(target)
+            self.assert_agents_file(target, references_subpath="skills/_references")
+
+    def test_antigravity_skills_sync_preserves_rules_references(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            target = Path(temporary_directory) / "config"
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(target)
+
+            rules_result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="1\n2\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+            self.assertEqual(rules_result.returncode, 0, rules_result.stderr)
+
+            skills_result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="2\n2\n1\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+            self.assertEqual(skills_result.returncode, 0, skills_result.stderr)
+
+            self.assert_directory_equal(
+                ROOT / "rules" / "references", target / "skills" / "_references"
+            )
+            self.assertTrue(
+                (target / "skills" / "rename-worktree-chat" / "SKILL.md").is_file()
+            )
+            self.assertFalse(
+                (target / "skills" / "_references" / "SKILL.md").exists()
+            )
 
     def test_rejects_blank_antigravity_root(self) -> None:
         environment = os.environ.copy()
@@ -657,14 +777,20 @@ class SyncAgentRulesTest(unittest.TestCase):
         codex_only = {
             "cleanup-project-worktree",
             "create-project-worktree",
-            "rename-worktree-chat",
             "worktree-environment-setup",
         }
         codex_directories = [
             entry.parent for entry in (source_skills / "codex").glob("*/SKILL.md")
         ]
+        antigravity_directories = [
+            entry.parent
+            for entry in (source_skills / "antigravity").glob("*/SKILL.md")
+        ]
         self.assertTrue(codex_only.issubset(path.name for path in codex_directories))
         self.assertTrue(codex_only.isdisjoint(path.name for path in general_directories))
+        self.assertIn("rename-worktree-chat", {p.name for p in codex_directories})
+        self.assertIn("rename-worktree-chat", {p.name for p in antigravity_directories})
+        self.assertNotIn("rename-worktree-chat", {p.name for p in general_directories})
 
         for menu_number, target in enumerate(targets, start=1):
             with (
@@ -702,6 +828,8 @@ class SyncAgentRulesTest(unittest.TestCase):
                 compatible = list(general_directories)
                 if target == "codex":
                     compatible.extend(codex_directories)
+                elif target == "antigravity":
+                    compatible.extend(antigravity_directories)
                 self.assertEqual(
                     {path.name for path in target_skills.iterdir()},
                     {"_shared", *(path.name for path in compatible)},
@@ -711,6 +839,10 @@ class SyncAgentRulesTest(unittest.TestCase):
                         self.assertIn(skill, result.stderr)
                     else:
                         self.assertNotIn(skill, result.stderr)
+                if target in {"codex", "antigravity"}:
+                    self.assertIn("rename-worktree-chat", result.stderr)
+                else:
+                    self.assertNotIn("rename-worktree-chat", result.stderr)
                 self.assert_directory_equal(
                     source_skills / "_shared", target_skills / "_shared"
                 )
@@ -718,6 +850,78 @@ class SyncAgentRulesTest(unittest.TestCase):
                     installed_skill = target_skills / source_skill.name
                     self.assert_directory_equal(source_skill, installed_skill)
                     self.assert_shared_skill_references(source_skill, installed_skill)
+
+    def test_syncs_single_antigravity_skill_by_menu_number(self) -> None:
+        source_skills = ROOT / "skills"
+        skills = [entry.parent for entry in source_skills.glob("antigravity/*/SKILL.md")]
+        skills.extend(
+            entry.parent for entry in source_skills.glob("general/*/SKILL.md")
+        )
+        skills.sort(key=lambda skill: skill.name)
+        target_skill = source_skills / "antigravity" / "rename-worktree-chat"
+        menu_number = skills.index(target_skill) + 2
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            target = Path(temporary_directory) / "antigravity root"
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(target)
+            environment["LC_ALL"] = "C"
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input=f"2\n2\n{menu_number}\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+                timeout=10,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"{menu_number}) rename-worktree-chat", result.stderr)
+            target_skills = target / "skills"
+            self.assertEqual(
+                sorted(path.name for path in target_skills.iterdir()),
+                ["_shared", "rename-worktree-chat"],
+            )
+            self.assert_directory_equal(
+                target_skill, target_skills / "rename-worktree-chat"
+            )
+            self.assert_directory_equal(
+                source_skills / "_shared", target_skills / "_shared"
+            )
+
+    def test_rejects_duplicate_antigravity_skill_before_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            script = directory / "sync-agents.sh"
+            script.write_bytes(SYNC_SCRIPT.read_bytes())
+            for name in ("rules", "configs"):
+                (directory / name).symlink_to(ROOT / name, target_is_directory=True)
+            skills = directory / "skills"
+            (skills / "_shared").mkdir(parents=True)
+            for parent in (skills / "general", skills / "antigravity"):
+                skill = parent / "duplicate"
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").touch()
+            target = directory / "target"
+
+            result = subprocess.run(
+                ["/bin/bash", str(script)],
+                input="skills\n2\n1\n",
+                text=True,
+                capture_output=True,
+                env={**os.environ, "ANTIGRAVITY_ROOT": str(target)},
+                timeout=10,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn(
+                "Duplicate skill name across skills/general/ and skills/antigravity/: duplicate",
+                result.stderr,
+            )
+            self.assertFalse(target.exists())
 
     def test_rejects_duplicate_codex_skill_before_sync(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

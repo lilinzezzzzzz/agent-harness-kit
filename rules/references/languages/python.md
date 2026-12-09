@@ -1,7 +1,8 @@
 # Python Rules
 
-Follow the repository's Python version, environment, dependency, framework,
-typing, and test conventions, subject to the explicit rules below.
+Respect the repository's Python version, environment, dependency tool, core
+framework, and test runner, while enforcing the explicit quality, typing,
+formatting, and error-handling rules below even when existing code is lax.
 
 Use [PEP 8](https://peps.python.org/pep-0008/) for style details not specified
 here. Explicit formatting rules take precedence over repository formatter
@@ -9,58 +10,40 @@ settings for generated code.
 
 ## Environment And Dependencies
 
-- Use the repository's supported Python versions and pinning mechanism. For
-  greenfield work, use Python 3.11 or newer, pin it in project configuration,
-  and prefer `uv` with `pyproject.toml`.
-- Use the repository's environment and dependency tool. When it uses `uv`,
-  prefer `uv run ...` over bare `python`, `pip`, `pytest`, `ruff`, or
-  type-checker commands.
-- In `uv` projects, use `uv sync` to materialize the environment,
-  `uv add`/`uv remove` for dependencies, and `uv lock` when only lock metadata
-  requires refresh. Inspect `pyproject.toml` and `uv.lock` for unrelated churn.
-- Avoid unrelated upgrades. Verify package, API, and version details from
-  installed metadata or current primary documentation when they matter.
+- Use the repository's Python version, pinning, and environment tool; avoid
+  unrelated upgrades and verify version-sensitive package details from
+  installed metadata or primary docs. For greenfield work, target Python 3.11+
+  with `uv` and `pyproject.toml`.
+- In `uv` projects, run tools via `uv run ...` (not bare `python`/`pip`/`pytest`/`ruff`),
+  manage environments and packages with `uv sync`, `uv add`/`uv remove`, and
+  `uv lock`, and inspect `pyproject.toml` and `uv.lock` for unrelated churn.
 
 ## Types And Data Models
 
-- Default to meaningful, precise type annotations in new or materially changed
-  function and method signatures and data-model fields, including known
-  container element and key/value types. Annotate other attributes and locals
-  only when this clarifies intent beyond type inference.
-- Use `Any` deliberately for dynamic values or when a more precise type adds
-  little value, not merely to fill annotation slots. Validate or narrow it when
-  runtime correctness, security, persistence, or a public contract depends on
-  the value.
-- For nullable annotations in Python 3.10+ code, write `T | None`. Do not
-  introduce `typing.Optional`, `Optional[T]`, or `Union[T, None]`; preserve
-  them only when required by an established Python <3.10 compatibility
-  constraint or when an out-of-scope legacy file must remain stylistically
-  consistent.
-- Use built-in generics, and on Python 3.9+ import collection ABCs (including
-  `Callable`) from `collections.abc` rather than `typing` (keep `typing` for
-  `Any`, `Literal`, `Protocol`, and `TypedDict`, or older-version compatibility).
-  For inputs, choose the weakest `collections.abc` contract supporting the
-  required operations (`Iterable`, `Sized`, `Container`, `Collection`,
-  `Sequence`, `Mapping`, `Set`, or `Mutable*`), using `list`/`dict`/`set` when
-  concrete behavior or ownership is part of the contract. Require a stronger
-  contract than `Iterable[T]` or materialize explicitly for repeated traversal
-  or storage. See the
-  [collection ABC definitions](https://docs.python.org/3/library/collections.abc.html#collections-abstract-base-classes).
-- Annotate `@contextmanager` generators with `Generator[T, None, None]` and
-  `@asynccontextmanager` generators with `AsyncGenerator[T, None]` (from
-  `collections.abc` on 3.9+, spelling out type parameters for Python 3.11–3.12),
-  not deprecated `Iterator`/`AsyncIterator` overloads. Use
-  `AbstractContextManager[T]` or `AbstractAsyncContextManager[T]` from
-  `contextlib` for ordinary factories returning a context manager, and keep
-  `Iterator`/`AsyncIterator` for normal iteration.
-- Use `TypedDict` for a mapping-shaped contract, `dataclass` for a plain data
-  carrier, and Pydantic v2 models for validated I/O. Do not use a runtime model
-  for a local internal record without validation needs.
-- Use `Enum`/`StrEnum` when values need runtime identity, shared behavior,
-  validation, or stable wire/persistence semantics. Use `Literal` for narrow
-  type-only choices, overloads, and discriminated tags.
-- Make optionality, ownership, mutability, units, time zones, and serialization
-  behavior explicit at boundaries.
+- Annotate new or materially changed signatures and data-model fields precisely
+  (including container element/key/value types); annotate locals only when
+  type inference is unclear. Use `Any` deliberately for genuinely dynamic
+  values and validate or narrow it at correctness, security, persistence, or
+  public-contract boundaries.
+- On Python 3.10+, write `T | None` rather than `Optional` or `Union[T, None]`,
+  preserving legacy forms only for `<3.10` compatibility or out-of-scope
+  stylistic consistency.
+- Use built-in generics and import collection ABCs (including `Callable`) from
+  `collections.abc` on 3.9+ (keeping `typing` for `Any`, `Literal`, `Protocol`,
+  `TypedDict`, or legacy compatibility). Accept the weakest `collections.abc`
+  input contract needed (using `list`/`dict`/`set` when concrete mutation or
+  ownership is part of the contract), and require stronger than `Iterable[T]`
+  or materialize explicitly before repeated traversal or storage.
+- Annotate `@contextmanager` with `Generator[T, None, None]` and
+  `@asynccontextmanager` with `AsyncGenerator[T, None]` (from
+  `collections.abc` on 3.9+, spelling out type parameters on 3.11–3.12), not
+  `Iterator`/`AsyncIterator`. Use `contextlib.AbstractContextManager[T]` or
+  `AbstractAsyncContextManager[T]` for factories returning context managers.
+- Choose `TypedDict` for mapping contracts, `dataclass` for plain internal
+  records, Pydantic v2 for validated I/O, `Enum`/`StrEnum` for runtime or
+  persisted identity, and `Literal` for narrow type-only tags or overloads.
+  Make optionality, ownership, mutability, units, time zones, and serialization
+  explicit at boundaries.
 - Narrow every optional value before passing it to a non-optional boundary. If
   several optional variables describe one valid state, guard all values used by
   that state together; do not rely on an earlier assignment or another
@@ -81,42 +64,38 @@ settings for generated code.
   (recursively for nested expressions, but never in comprehensions or generator
   expressions), and align the closing delimiter on its own line (keeping
   `-> ReturnType:` after `)`). Do not vertically align under the first item.
-- Follow PEP 8 naming (`snake_case`, `CapWords`, `UPPER_SNAKE_CASE`), operator
-  spacing, and blank-line conventions while preserving names required by
-  existing public contracts or external schemas.
+- Enforce PEP 8 naming (`snake_case`, `CapWords`, `UPPER_SNAKE_CASE`), operator
+  spacing, and blank-line conventions on new or touched symbols even if
+  surrounding code is inconsistent, preserving names required by existing
+  public contracts or external schemas.
 
 ## Design And Imports
 
 - Prefer simple module functions and concrete classes. Introduce a small,
-  consumer-owned `Protocol` for multiple implementations or a boundary test
-  seam, and `ABC` only when nominal inheritance or shared implementation is
-  required. Inherit a `Protocol` explicitly when it lives in a neutral layer
-  without creating a cycle; keep structural conformance across ownership
-  boundaries.
-- Keep explicit imports at module level (grouped as standard library,
-  third-party, local) without wildcards. Use a local import only for a proven
-  cycle, optional dependency, startup-cost boundary, or framework registration
-  constraint, keeping the reason clear.
+  consumer-owned `Protocol` for multiple implementations or a test seam (and
+  `ABC` only for nominal inheritance or shared implementation); inherit a
+  neutral-layer `Protocol` explicitly when acyclic, keeping structural
+  conformance across ownership boundaries.
+- Keep explicit module-level imports (standard library, third-party, local)
+  without wildcards; use local imports only for a clear cycle, optional
+  dependency, startup-cost, or framework-registration constraint.
 - Prefer keyword arguments when they clarify call sites while preserving public
   call compatibility. Never use mutable parameter defaults: default to `None`
-  (or a sentinel when `None` is valid) and allocate inside the function, or use
+  (or a sentinel when `None` is valid) and allocate inside, or use
   `field(default_factory=...)` on dataclasses.
-- Introduce a parameter object only when values form a cohesive concept shared
-  across call sites, not merely to reduce argument count or shorten a call.
+- Introduce a parameter object only for a cohesive concept shared across call
+  sites, not merely to shorten argument lists.
 
 ## Errors, Resources, And Async
 
-- Raise built-in exceptions for programming and value-contract errors. Use a
-  small domain exception hierarchy only when callers need stable business
-  handling; do not use exception strings as programmatic error codes.
-- Catch the specific exceptions the operation can handle. When translating
-  an exception, use `raise DomainError(...) from exc` to preserve its cause
-  and add context at ownership boundaries. Catch `Exception` only at a
-  boundary that must handle otherwise unexpected failures and explicitly
-  propagates or reports failure; do not merely log and continue or return a
-  false success. Do not use bare `except:`.
-- Manage files, streams, clients, sessions, transactions, tasks, and temporary
-  resources with context managers or explicit lifecycle ownership.
+- Use built-in exceptions for programming/value-contract errors and a small
+  domain hierarchy only when callers branch programmatically (never string
+  matching). Catch specific recoverable exceptions, chain translations with
+  `raise DomainError(...) from exc`, and catch `Exception` only at top-level
+  boundaries that propagate or report failure—never use bare `except:` or
+  merely log-and-continue / return false success.
+- Manage I/O, sessions, transactions, tasks, and temporary resources with
+  context managers or explicit lifecycle ownership.
 - In projects that support async coroutines, prefer AnyIO for structured
   concurrency and task groups, HTTPX for HTTP clients, and
   `anyio.to_thread.run_sync` for unavoidable blocking I/O in async paths.
@@ -142,12 +121,12 @@ settings for generated code.
 
 ## Documentation And Verification
 
-- Document public contracts and non-obvious invariants; comments should explain
-  why, ownership, and edge behavior rather than syntax, defaulting to Chinese
-  when the repository establishes no prose language. Follow
-  [PEP 257](https://peps.python.org/pep-0257/) for docstrings, covering
-  parameter/return semantics, side effects, and raised exceptions not apparent
-  from the signature without repeating types or obvious names.
+- Document public contracts and non-obvious invariants (defaulting to Chinese
+  prose when the repository establishes no language): comments should explain
+  why, ownership, and edge behavior rather than syntax, and
+  [PEP 257](https://peps.python.org/pep-0257/) docstrings should cover
+  non-obvious semantics, side effects, and raised exceptions without repeating
+  types or obvious names.
 - Use the repository's test, lint, and type-check setup (preferring pytest and
   Ruff plus a type checker for greenfield work), mocking only at external I/O
   or ownership boundaries, and select checks per `workflow/verification.md`.

@@ -7,17 +7,13 @@ current step.
 
 ## Fields And Constraints
 
-- Model domain invariants explicitly with appropriate types, nullability,
-  defaults, checks, and uniqueness. Keep application validation aligned with
-  the persisted contract.
-- Choose string length, text capacity, binary storage, character set, and
-  collation from real value bounds and comparison semantics. Do not copy
-  dialect-specific types or collation names across engines.
-- Store money and other exact quantities as fixed-precision decimal. Derive
-  precision, scale, units, intermediate range, and rounding from the domain;
-  do not use approximate floats.
-- Define time zone, precision, and clock semantics for timestamps; distinguish
-  business time from creation/update audit time.
+- Model domain invariants explicitly with types, nullability, defaults, checks,
+  and uniqueness aligned with application validation. Size string/text/binary
+  types, charsets, and collations from real bounds and comparison semantics
+  without copying dialect-specific names across engines.
+- Store money and exact quantities as fixed-precision decimal (deriving
+  precision, scale, units, range, and rounding from the domain—never floats),
+  and define timestamp time zone, precision, and business-versus-audit meaning.
 
 ## Denormalization And Redundant Fields
 

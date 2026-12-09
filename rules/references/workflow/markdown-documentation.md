@@ -52,36 +52,24 @@ concerns that do not apply.
 | `1.` | Order, dependency, priority, or later reference by step number matters | The items happen to be actions |
 | `-` | Items are peers and reordering them does not change meaning | The section contains multiple lines |
 
-- Mark an item `[x]` only when repository state, command output, or observed
-  runtime evidence supports completion. Keep partial work `[ ]` and describe
-  completed and remaining portions, or split it when each part is independently
-  useful to track.
-- Write each checkbox as one verifiable outcome. Do not combine unrelated
-  actions whose completion can diverge.
-- Keep one list meaning at each nesting level. Nest conditions, explanations,
-  commands, and evidence under the item they qualify; use a nested checkbox
-  only for an independently maintained state.
-- Keep ordered-list numbers sequential when readers may cite step numbers, and
-  renumber them after inserting, removing, or reordering steps.
+- Write each checkbox as one verifiable outcome (never combining unrelated
+  actions whose completion can diverge). Mark `[x]` only when supported by
+  repository, command, or runtime evidence, keeping partial items `[ ]` with
+  completed/remaining detail (or split into independent verifiable checkboxes).
+  Keep one list meaning per nesting level, and renumber sequential steps when
+  readers may cite step numbers.
 
 ## Make Evidence And Examples Usable
 
-- Prefer exact repository-relative paths, symbols, configuration keys, API
-  fields, commands, and observable outcomes over vague descriptions. Validate
-  links and heading anchors after moving or renaming content.
-- Add a language identifier to fenced code blocks. State whether an example is
-  runnable, illustrative, or pseudocode when readers could reasonably confuse
-  them.
-- For runnable commands, include material prerequisites, working directory or
-  profile, and expected success signal. Do not include real credentials,
-  personal data, or sensitive internal payloads in examples or output.
-- Use tables for repeated-field mappings or comparisons. Use diagrams only when
-  visual structure clarifies relationships, sequence, ownership, or state
-  changes better than prose; state each diagram's purpose, keep names,
-  boundaries, directions, and current-versus-target status aligned with the
-  text, and explain omitted failure paths or transaction boundaries in prose.
-- Use one term for one concept and explain non-obvious abbreviations on first
-  use. Preserve exact identifiers when translation would reduce precision.
+- Use exact repository-relative paths, symbols, config keys, API fields,
+  commands, and observable signals, validating links/anchors after moves. Tag
+  fenced code blocks with a language (noting runnable vs illustrative/pseudocode
+  when ambiguous), include prerequisites/cwd/expected signals for runnable
+  commands without sensitive payloads, and use one term per concept (explaining
+  non-obvious abbreviations on first use and preserving exact identifiers).
+- Use tables for structured comparisons and diagrams only when clearer than
+  prose, keeping names, boundaries, current-vs-target status, and omitted
+  failure/transaction notes aligned with the text.
 
 ## Keep Documents Consistent
 

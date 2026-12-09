@@ -18,7 +18,8 @@ planning is not a separate approval gate for already authorized work.
    establish. Keep the plan proportional to risk and update it when scope
    changes.
 3. **Implement when authorized**: for change requests, make cohesive edits
-   that follow repository patterns, avoiding speculative abstractions and broad
+   that respect repository architecture and compatibility contracts without
+   copying local anti-patterns, avoiding speculative abstractions and broad
    formatting while keeping affected contracts and supporting artifacts aligned.
 4. **Verify**: run the smallest check capable of falsifying the changed
    behavior, then broaden according to blast radius. Verify the observable

@@ -13,8 +13,12 @@ when the whole repository has been read.
    Include narrower child instructions when a parent-rule change would affect
    them.
 3. Find the source of truth with `rg`/`rg --files`, then read the target code,
-   immediate callers and callees, representative tests, and the config or
-   schema that constrains behavior. Do not infer behavior from names alone.
+   immediate callers and callees, representative tests, and the config,
+   lockfile, or schema that constrains behavior. Do not infer behavior from
+   names alone. When installed dependency versions are newer than deprecated
+   APIs still used in older files, verify current APIs from installed metadata
+   or primary docs and avoid spreading deprecated usage within compatibility
+   bounds.
 4. Trace the smallest complete path from input or caller to output, side
    effect, persistence, or external dependency. For bugs, compare the failing
    path with the expected contract and closest regression test.

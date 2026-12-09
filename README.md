@@ -45,6 +45,7 @@ agent-harness-kit/
 │       └── ai/               # AI 应用与 RAG
 ├── skills/
 │   ├── _shared/              # 多个技能共用的规则
+│   ├── antigravity/          # 仅同步到 Antigravity 的技能
 │   ├── codex/                # 仅同步到 Codex 的技能
 │   ├── general/              # 通用技能
 │   └── README.md
@@ -59,7 +60,7 @@ agent-harness-kit/
 
 规则源文件。同步 rules 时，脚本将安装元数据与 `rules/baseline.md` 原正文组合为
 目标根目录的 `AGENTS.md`，`rules/references/` 下的规则文件会同步到对应根目录的
-`references/`，供渐进式披露读取。Codex、WorkBuddy 的默认根目录分别为 `~/.codex` 和
+`references/`（Antigravity 为 `skills/_references/`），供渐进式披露读取。Codex、WorkBuddy 的默认根目录分别为 `~/.codex` 和
 `~/.workbuddy`；DeepSeek Harness 的默认根目录是 `~/.dsh`，即用户全局
 `AGENTS.md` 所在位置；Antigravity 的默认根目录是 `~/.gemini/config`（用户级全局配置目录）。当前 references 覆盖执行流程、
 代码库发现、Git 工作流、Python、Go、JavaScript/TypeScript、前端 Web、AI 应用、
@@ -69,7 +70,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **适用范围**: Codex、WorkBuddy、DeepSeek Harness、Antigravity 和其他支持 `AGENTS.md`
   规则注入的工具
 - **角色定位**: 跨项目安全基线、执行边界和渐进式规则路由
-- **项目优先**: 项目内约定优先于全局技术偏好，避免跨仓库机械套用
+- **兼容与底线分离**: 运行时、工具链、框架栈与对外公开契约从项目现状出发避免机械套用；代码质量、类型安全、错误处理与个人强约定不向低水平项目的既有坏习惯妥协
 - **授权边界**: 只读任务允许安全检查但不实施；变更任务直接完成范围内本地修改
   和非破坏性验证；外部、破坏性、高成本或扩张范围的动作需要确认
 - **规则质量**: 强规则必须有明确作用域、触发条件和可验证结果
@@ -113,7 +114,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 ### Skill 目录约定
 
 技能目录采用统一结构。通用技能位于 `skills/general/<skill-name>/`，Codex 专用技能位于
-`skills/codex/<skill-name>/`。同步后统一平铺到目标的 `skills/<skill-name>/`。
+`skills/codex/<skill-name>/`，Antigravity 专用技能位于 `skills/antigravity/<skill-name>/`。同步后统一平铺到目标的 `skills/<skill-name>/`。
 
 ```text
 <skill-name>/
@@ -133,7 +134,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   直接塞进说明文档
 - skill 命名与目录名保持一致，避免同步或调用时混淆
 - `sync-agents.sh` 为所有目标扫描 `skills/general/`，为 Codex 额外扫描
-  `skills/codex/`。分组下包含 `SKILL.md` 的直接子目录会出现在技能菜单中。
+  `skills/codex/`，为 Antigravity 额外扫描 `skills/antigravity/`。分组下包含 `SKILL.md` 的直接子目录会出现在技能菜单中。
 
 ---
 
@@ -168,14 +169,16 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `WORKBUDDY_ROOT`、`ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
   `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，Antigravity 默认同步到
   `~/.gemini/config`
-- **skills 流程**中，所有目标的菜单都提供通用技能，Codex 的菜单还提供 Codex 专用技能。
+- **skills 流程**中，所有目标的菜单都提供通用技能，Codex 和 Antigravity 的菜单还分别提供各自专属技能。
   可选择单个技能，或选择 `all` 同步所选目标支持的全部技能。分组与安装路径见
   [技能同步说明](skills/README.md#同步)。
 - **目标选择**: rules 和 skills 按顺序提供 `codex`、`antigravity`、`opencode`、`dsh`、
   `workbuddy`、`zcode`、`qoder-cn`
 - **Antigravity 用户级全局配置**: Antigravity 默认同步到 `~/.gemini/config/`，
-  `AGENTS.md` 作为用户级全局规则在所有项目生效，`references/` 按需读取，`skills/`
-  作为全局技能被扫描；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复注入
+  `AGENTS.md` 作为用户级全局规则在所有项目生效，`references/` 镜像到
+  `skills/_references/` 按需读取（避免 `~/.gemini/config/references/` 被硬编码保护边界
+  拦截 `read_file`；不含 `SKILL.md`，不注册为技能），`skills/` 作为全局技能被扫描；
+  如历史同步曾留下 `~/.gemini/config/references/`，重新同步后可手动删除；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复注入
 - **DeepSeek Harness 默认安装的加载方式**: harness 只会自动注入用户全局
   `~/.dsh/AGENTS.md`（即本脚本写入的 `AGENTS.md`），`references/` 与
   `skills/` 不会被自动加载，而是在任务中按 `AGENTS.md` 的路由和 `SKILL.md`
@@ -221,9 +224,9 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   Harness 会按 skill 目录扫描并在匹配任务中按需加载
 - 选择 `rules` -> `antigravity`（数字菜单 `1` -> `2`）：把 `rules/baseline.md`
   同步为 `~/.gemini/config/AGENTS.md`，并将 `rules/references/` 镜像同步到
-  `~/.gemini/config/references/`
+  `~/.gemini/config/skills/_references/`
 - 选择 `skills` -> `antigravity` -> `all`（数字菜单 `2` -> `2` -> `1`）：将
-  `skills/_shared` 和通用技能同步到 `~/.gemini/config/skills/`
+  `skills/_shared`、通用技能与 Antigravity 专用技能同步到 `~/.gemini/config/skills/`
 
 当前已维护的 skill 更适合以下场景：
 
