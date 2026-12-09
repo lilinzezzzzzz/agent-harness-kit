@@ -55,6 +55,74 @@ class SyncAgentRulesTest(unittest.TestCase):
             for reference in cross_references:
                 self.assertIn(reference, actual, f"{path}: {reference}")
 
+    def test_rule_titles_and_markdown_links_are_consistent(self) -> None:
+        rules_dir = ROOT / "rules"
+        references_dir = rules_dir / "references"
+        prompts_text = (
+            rules_dir / "reference-loading-test-prompts.md"
+        ).read_text(encoding="utf-8")
+        mapped_entries = re.findall(
+            r"^([a-z0-9-]+/[a-z0-9-]+\.md)\s+# (.+)$",
+            prompts_text,
+            re.MULTILINE,
+        )
+        actual_references = {
+            path.relative_to(references_dir).as_posix()
+            for path in references_dir.rglob("*.md")
+        }
+        self.assertEqual(len(mapped_entries), len(dict(mapped_entries)))
+        self.assertEqual(set(dict(mapped_entries)), actual_references)
+        for relative_path, expected_title in mapped_entries:
+            heading_line = (
+                references_dir / relative_path
+            ).read_text(encoding="utf-8").splitlines()[0]
+            self.assertEqual(
+                heading_line,
+                f"# {expected_title}",
+                relative_path,
+            )
+
+        for markdown_file in sorted(rules_dir.rglob("*.md")):
+            stripped = re.sub(
+                r"^(`{3,}|~{3,}).*?^\1",
+                "",
+                markdown_file.read_text(encoding="utf-8"),
+                flags=re.MULTILINE | re.DOTALL,
+            )
+            for raw_target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", stripped):
+                if raw_target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                target_part, _, anchor = raw_target.partition("#")
+                target_path = (
+                    (markdown_file.parent / target_part).resolve()
+                    if target_part
+                    else markdown_file.resolve()
+                )
+                self.assertTrue(
+                    target_path.exists(),
+                    f"{markdown_file}: missing link target {raw_target}",
+                )
+                if anchor:
+                    target_text = target_path.read_text(encoding="utf-8")
+                    headings = re.findall(
+                        r"^#{1,6}\s+(.+)$",
+                        target_text,
+                        re.MULTILINE,
+                    )
+                    slugs = {
+                        re.sub(
+                            r"[^\w\u4e00-\u9fff -]",
+                            "",
+                            heading.strip().lower(),
+                        ).replace(" ", "-")
+                        for heading in headings
+                    }
+                    self.assertIn(
+                        anchor,
+                        slugs,
+                        f"{markdown_file}: missing anchor #{anchor} in {target_path}",
+                    )
+
     def assert_directory_equal(self, source: Path, target: Path) -> None:
         source_entries = sorted(
             path.relative_to(source) for path in source.rglob("*")

@@ -21,63 +21,45 @@ server-only or script work does not load that reference automatically.
   for nvm; if nvm is unavailable or unsuitable, use a project-compatible
   mechanism or compliant runtime, or report the missing version prerequisite
   rather than forcing tool installs or shell changes.
-- Follow existing language, formatter, compiler, and lint conventions. Do not
-  migrate JavaScript to TypeScript, change ESM/CommonJS boundaries, upgrade
-  broad dependency sets, or weaken checks to finish a local task. In a new
-  project, select settings for the actual runtime and scope.
-- Prefer platform capabilities and existing dependencies. Add packages for a
-  concrete need, considering runtime support, maintenance, security, transitive
-  dependencies, and browser bundle cost where applicable. Update dependency
-  metadata with the project package manager and inspect its diff.
-- Respect package exports and server/browser boundaries. Keep server-only
-  implementations, secrets, and browser-incompatible runtime dependencies out
-  of client bundles. Framework-supported imports that compile to remote-call
-  references are allowed; for these imports, verify the emitted client
-  artifacts and server execution boundary using the framework build and its
-  documented semantics. See the
-  [React Server Function import example](https://react.dev/reference/rsc/server-functions#importing-a-server-function-into-a-client-component).
-  Avoid surprising I/O and mutable global state during module initialization.
+- Respect existing language mode (JS versus TS), module boundaries
+  (ESM/CommonJS), compiler/lint tooling, and dependency sets without
+  unrequested migrations, broad upgrades, or weakened checks—while enforcing
+  the type, boundary, and async safety rules below even if neighboring code is
+  lax. Prefer platform capabilities and existing packages; assess runtime
+  support, maintenance, security, transitive cost, and bundle impact before
+  adding dependencies via the project package manager.
+- Respect package exports and server/browser boundaries, keeping server-only
+  code, secrets, and incompatible dependencies out of client bundles.
+  Framework-supported imports that compile to remote-call references are
+  allowed when verified against framework docs, server execution boundaries,
+  and emitted client artifacts (e.g., React Server Functions). Avoid module-init
+  I/O and mutable global state.
 
 ## Types And Data Boundaries
 
-- Use types to describe valid states and public contracts. Prefer simple unions
-  and explicit narrowing ([TypeScript narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html))
-  over complex generic machinery; use discriminated unions when they make state
-  transitions safer and clearer.
-- Treat untrusted external values as `unknown` until parsed or validated at the
-  owning boundary; annotations, [type assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions),
-  and generated client types do not validate network responses, stored data,
-  environment values, or user input at runtime. Reuse existing validators
-  rather than adding a schema library or re-validating trusted internal values.
-- Avoid introducing `any`, non-null assertions, broad casts, or suppression
-  comments to hide errors. Narrow nullable values and handle missing branches.
-  A necessary interop exception should be narrow, justified, and contained at
-  its boundary rather than spreading unchecked types throughout the call path.
-- Preserve distinctions among absent, `undefined`, `null`, empty, zero, and
-  false according to the contract. Do not reject valid values through truthiness
-  checks or silently change omitted fields into explicit updates.
-- Keep serialization explicit where it matters: dates and time zones, large
-  identifiers beyond safe integer precision, decimal values, and values JSON
-  cannot represent. Preserve the wire contract rather than silently coercing
-  values to make a type fit.
+- Model valid states and public contracts with simple/discriminated unions and
+  explicit narrowing rather than heavy generic machinery.
+- Parse or validate untrusted external values (`unknown`) at the owning
+  boundary—type annotations, assertions, and generated client types provide no
+  runtime validation. Reuse project validators without re-validating trusted
+  internal data, and keep any unavoidable interop cast narrow and justified at
+  the boundary rather than introducing `any`, non-null assertions, or
+  suppressions.
+- Preserve contract distinctions among absent, `undefined`, `null`, empty, `0`,
+  and `false` (avoiding truthiness filtering or turning omitted fields into
+  explicit updates), and keep wire serialization explicit for dates/time zones,
+  >53-bit integers, decimals, and non-JSON values.
 
 ## Async Work, Errors, And Ownership
 
-- Await or return promises when their result or failure belongs to the caller.
-  Intentional background work needs an owner and rejection handling; avoid
-  floating promises and async callbacks passed to APIs that ignore promises.
-- Handle expected failures at the layer that can recover or present them.
-  Preserve error causes and distinguish cancellation from operational failure;
-  do not turn a failed operation into an empty successful result.
-- Give timers, listeners, subscriptions, streams, and requests a lifecycle
-  owner and cleanup path. Propagate cancellation when supported. Cancelling a
-  client request does not prove the server stopped or rolled back a write.
-- Choose sequential or concurrent execution from dependencies and side
-  effects. Bound fan-out for large inputs; promise aggregation does not by
-  itself cancel sibling work or make multiple writes atomic.
-- Keep mutation and identity ownership clear. Avoid mutating shared inputs or
-  framework-owned state; copy at necessary ownership boundaries rather than
-  deep-cloning every value or retaining stale mutable references.
+- Await or return caller-owned promises; give background tasks, timers,
+  listeners, streams, and requests an explicit owner, rejection handling, and
+  cleanup/cancellation path (noting that cancelling a client request does not
+  prove server rollback).
+- Preserve error causes, distinguish cancellation from operational failure, and
+  never mask failures as empty successes. Bound concurrent fan-out (promise
+  aggregation neither cancels siblings nor makes writes atomic) and copy only
+  at mutation ownership boundaries.
 
 ## Verification And Documentation
 

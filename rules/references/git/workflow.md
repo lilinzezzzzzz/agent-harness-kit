@@ -20,56 +20,35 @@ must remain within the user's requested workflow.
 
 ## Branches And Refs
 
-- Follow repository naming and base-branch conventions. If none exists, use a
-  concise semantic prefix such as `feature/`, `bugfix/`, `hotfix/`, `docs/`,
-  `refactor/`, `test/`, `ci/`, `chore/`, or `release/`.
-- Name branches for the task's dominant intent. When naming from existing
-  changes, inspect the real diff; when preparing work that has not started,
-  use the requested task rather than inventing changes or requiring a diff.
-- Use `docs/`, `test/`, `ci/`, or `refactor/` only when that concern describes
-  the main purpose, not merely because related files are touched. In particular,
-  `refactor/` implies preserved behavior; feature or fix work with supporting
-  documentation or tests should retain the feature or fix prefix.
-- Before creating a branch, validate its name and check for existing refs.
-  Reuse only a branch that belongs to the intended task; otherwise choose a
-  distinct name when the user has not fixed it. Do not reset or overwrite an
-  existing branch merely to make creation succeed.
-- Determine the repository's default branch only when the requested workflow
-  depends on it. Use explicit user input, repository configuration or
-  documentation, or the selected remote's symbolic HEAD; never assume `main`
-  or `master`. If ambiguity would change the comparison or operation target,
-  report the candidates and ask which ref to use. Missing default-branch
-  information does not block work whose required refs are already explicit.
-  Preserve workflow-specific requirements for a user-provided base.
-- Resolve ambiguous base names before computing diffs or changing history. For
-  PR review, drafting, and restacking, an unqualified `main`, `master`, or
-  `dev` normally means the up-to-date remote-tracking ref; report the resolved
-  ref instead of silently relying on a stale local branch.
+- Follow repository naming and base conventions; otherwise use a semantic
+  prefix (`feature/`, `bugfix/`, `hotfix/`, `docs/`, `refactor/`, `test/`,
+  `ci/`, `chore/`, `release/`) matching the task's dominant intent (inspecting
+  the real diff for existing changes, or naming from the requested task before
+  work starts; reserve `refactor/` for behavior-preserving changes and keep
+  feature/fix prefixes when docs or tests are supporting work).
+- Validate new branch names against existing refs, reusing only a branch owned
+  by the current task without resetting or overwriting unrelated branches.
+- Resolve the default branch only when needed, from user input, repository
+  config/docs, or remote symbolic HEAD—never assume `main` or `master`, and ask
+  when ambiguity alters the target. For PR review, drafting, or restacking,
+  resolve unqualified base names (`main`, `master`, `dev`) to up-to-date
+  remote-tracking refs and report the resolved ref.
 
 ## Fetch, Pull, And Upstreams
 
-- Do not automatically inherit tracking of the base branch when creating a
-  task branch. Set upstream from an established publication or tracking target,
-  not merely a matching branch name. If that target is not established, leave
-  upstream unset; configuring it does not authorize a push.
-- Before fetch, verify the selected remote and required refs. Fetch only when
-  fresh remote evidence matters and existing tool/network permissions and task
-  scope allow it. Missing current-branch upstream or default-branch information
-  does not block fetching an explicitly identified remote/ref. Preserve any
-  explicit network approval requirement.
-- Do not imply a local remote-tracking ref is current without a fetch or other
+- Do not inherit base-branch tracking on a new task branch; set upstream only
+  from an established publication/tracking target (configuring upstream does
+  not authorize push).
+- Fetch only when fresh remote evidence matters and permissions/scope allow
+  (missing current upstream or default branch does not block fetching an
+  explicit remote/ref); never imply a local tracking ref is current without
   evidence.
-- Before integrating fetched changes, inspect the current branch, workspace,
-  upstream, and divergence, and follow the authorized history strategy. Do not
-  pull from an inferred remote or while detached from a branch without an
-  explicit plan.
-- Prefer fetch followed by an explicit fast-forward, rebase, or merge so the
-  history strategy is visible. Use `pull --ff-only` when the local branch should
-  contain no unique commits; if branches diverged, follow repository policy or
-  obtain the user's choice between rebase and merge.
-- Inspect and preserve a dirty workspace before pull. Do not enable autostash,
-  create a stash, discard changes, or choose a conflict strategy on the user's
-  behalf merely to make pull succeed.
+- Before integrating fetched changes, inspect branch, dirty workspace,
+  upstream, and divergence; prefer `fetch` plus explicit fast-forward
+  (`pull --ff-only` when no local commits exist), rebase, or merge per policy
+  or user choice—never pull from an inferred remote, while detached without a
+  plan, or by autostashing/stashing/discarding/resolving conflicts on the
+  user's behalf.
 
 ## Cherry-Pick
 

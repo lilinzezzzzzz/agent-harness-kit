@@ -15,8 +15,9 @@ repository convention justifies it.
    relevant to shared, concurrent, persistence, auth, dependency, or
    cross-service changes. These categories are not a mandatory checklist.
    Complete explicitly required repository checks.
-4. Use repository commands, environments, fixtures, and helpers. Do not add a
-   new test framework merely to validate a small change.
+4. Reuse the repository's test runner, environments, and sound fixtures without
+   copying weak or flaky habits from neighboring tests. Do not add a new test
+   framework merely to validate a small change.
 5. Once selected checks pass, broaden or repeat them only for new changes,
    failures, or identified unresolved risks; otherwise proceed to completion.
 
@@ -28,11 +29,14 @@ repository convention justifies it.
   smallest in-scope way to enforce it using a project-standard type, schema,
   static check, or regression test. Verify that a new check catches a known bad
   case and accepts a valid case.
-- Cover meaningful success, failure, boundary, and state-transition cases;
-  avoid duplicating implementation details in assertions. Do not add tests
-  that merely mirror the implementation or duplicate adequate existing evidence.
+- Cover meaningful success, failure, boundary, and state-transition contracts
+  rather than smoke-only status codes, implementation details, or tests that
+  merely mirror the implementation or duplicate adequate existing evidence.
+  Never weaken, skip, or delete a valid contract assertion merely to make
+  checks pass.
 - Keep tests deterministic, isolated, and safe to repeat. Control time,
-  randomness, concurrency, and external I/O with project-standard mechanisms.
+  randomness, concurrency, and external I/O with project-standard mechanisms
+  rather than sleep-based waits or order-dependent shared state.
 - Mock at ownership or external-system boundaries. Do not mock the behavior
   under test or claim integration coverage from fully mocked collaborators.
 - Never run destructive tests against production or shared data. Verify the

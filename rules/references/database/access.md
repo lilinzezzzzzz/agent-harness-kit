@@ -7,32 +7,22 @@ behavior or making workload-dependent claims.
 
 ## Query Shape And Performance
 
-- Read only the columns and rows needed by the contract. Bound user-facing and
-  large-data reads with pagination, limits, or streaming; define a maximum page
-  size and reject or cap unsafe input.
-- For list, existence, and locking queries, prefer an explicit projection over
-  loading an entire ORM entity. Inspect mapped types and generated SQL for
-  unnecessary JSON, TEXT, BLOB, or other wide payloads, including implicit
-  eager loads. When full entities are needed, verify from the contract and
-  check that deferred access does not introduce N+1 queries; document non-obvious
-  reasons.
-- Avoid N+1 queries and database calls inside per-item loops when a set-based,
-  batched, preloaded, or bulk operation preserves semantics. If batching would
-  break ordering, locking, error isolation, or memory limits, document the
-  reason and bound the loop.
-- Add ordering only when required by correctness, stable API behavior,
-  pagination, or user-visible semantics. Include a unique tie-breaker for
-  deterministic `LIMIT` or pagination; never rely on natural row order. Inspect
-  implicit ORM/helper ordering; do not add a universal timestamp sort or switch
-  sort columns as a memory fix without a matching contract and plan evidence.
-- Treat deep offset pagination as a workload-dependent review signal. Prefer
-  cursor/keyset pagination for hot or large changing datasets when clients can
-  accept its navigation and consistency semantics.
-- Inspect generated SQL. For material performance changes, use the target
-  database's query plan and representative cardinalities; do not infer index
-  use or improvement from ORM code alone.
-- Account for connection-pool occupancy, query timeout, cancellation, result
-  materialization, and memory—not only database execution time.
+- Project only columns and rows required by the contract (especially for list,
+  existence, and locking queries, avoiding unneeded JSON/TEXT/BLOB or implicit
+  eager loads) and bound large/user-facing reads with capped pagination,
+  limits, or streaming. Verify when full entities are required and guard
+  deferred access against N+1 queries.
+- Replace per-item query loops with set-based, batched, or preloaded queries
+  when semantics hold; if ordering, locking, error isolation, or memory bounds
+  prevent batching, document why and bound the loop.
+- Order only when required by the contract or pagination, adding a unique
+  tie-breaker for deterministic `LIMIT`/pagination (never relying on natural
+  order or changing/adding timestamp sorts as an unverified memory fix). Prefer
+  cursor/keyset over deep offset pagination on hot or large changing datasets
+  when navigation semantics allow.
+- Inspect generated SQL and target-engine query plans with representative
+  cardinalities rather than inferring index use from ORM code, accounting for
+  pool occupancy, timeouts, cancellation, materialization, and memory.
 
 ## Query Memory And Temporary Storage
 
@@ -89,23 +79,15 @@ behavior or making workload-dependent claims.
 
 ## Joins And Application-Side Assembly
 
-- Follow the repository's established data-access strategy. When no convention
-  exists, prefer bounded set-based queries and keyed application assembly when
-  it improves ownership or service boundaries without harming correctness or
-  resource use; do not prohibit a database join mechanically.
-- Fetch each dataset with set-based queries such as bounded `IN` batches or
-  equivalent bulk lookups. Select only required columns and never replace one
-  database join with per-row queries or another N+1 pattern.
-- Use keyed maps or grouped collections instead of nested O(n*m) scans. Define
-  duplicate-key, missing-reference, one-to-many, ordering, and partial-data
-  behavior explicitly so the in-memory result matches the business contract.
-- Estimate row count, payload size, and peak memory before materializing data.
-  Chunk, page, or stream bounded groups when needed; do not load an unbounded
-  dataset into memory for application-side joining.
-- Choose a database join when it better preserves consistency, ordering,
-  filtering, aggregation, memory bounds, or observed performance. For material
-  paths, compare representative query plans and application-side resource use
-  rather than treating either strategy as universally preferred.
+- Preserve sound established data-access boundaries without copying N+1 loops,
+  unbounded loads, or unsafe query habits; compare database joins against
+  bounded set-based batch queries (`IN`/bulk lookups projecting needed columns)
+  plus keyed in-memory assembly (`O(n+m)` maps, never `O(n*m)` scans, N+1
+  loops, or unbounded memory loads).
+- Define duplicate-key, missing-reference, one-to-many, ordering, and
+  partial-data semantics explicitly for application assembly; choose a database
+  join when consistency, filtering, ordering, aggregation, memory bounds, or
+  measured plan/resource evidence favors it.
 
 ## Writes And Batching
 

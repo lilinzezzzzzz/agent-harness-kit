@@ -8,7 +8,11 @@ failure modes.
 
 - Use explicit request, response, message, config, and persistence models at
   important boundaries. Validate shape, size, range, encoding, identity, and
-  state preconditions before executing side effects.
+  state preconditions strictly on new entrypoints and write paths before
+  executing side effects; on legacy read or integration paths where historical
+  dirty data or loose callers may exist, verify real shapes and parse,
+  normalize, or quarantine explicitly at the boundary rather than crashing on
+  assumed invariants or passing raw state into domain logic.
 - Treat client input, headers, uploaded content, queue messages, database data,
   and upstream responses as untrusted at their ownership boundary. Prevent
   injection, path traversal, SSRF, unsafe deserialization, and confused-deputy
@@ -21,26 +25,19 @@ failure modes.
 
 ## Failure And Distributed Operations
 
-- Classify expected domain failures, invalid input, dependency failures,
-  cancellation, and unexpected defects. Do not swallow errors, turn unknown
-  failures into success, or hide partial completion.
-- Use stable programmatic error codes when clients branch on failure. Keep
-  internal details and sensitive values out of public error messages.
-- Set timeouts from an end-to-end budget and propagate deadlines and
-  cancellation. Avoid independent timeout layers whose combined behavior is
-  longer than the caller's budget.
-- Retry only transient failures, with bounded attempts, backoff and jitter when
-  appropriate. Respect server retry signals and do not multiply retries across
-  layers without a budget.
-- Make repeated writes safe with an idempotency key, uniqueness or version
-  guard, transactional outbox/inbox, deduplication record, or a documented
-  equivalent. Define behavior for a duplicate request still in progress.
-- For workflows spanning systems, design for partial failure and recovery.
-  Do not imply atomicity that the underlying transaction boundary cannot
-  provide.
-- Bound concurrency, queues, payload size, and memory use. Preserve graceful
-  shutdown: stop intake, propagate cancellation, finish or safely requeue
-  owned work, and release resources.
+- Classify domain, validation, dependency, cancellation, and unexpected
+  failures explicitly (never swallowing errors, masking partial failure, or
+  leaking internal/sensitive details in public error envelopes).
+- Derive timeouts from an end-to-end budget and propagate deadlines/cancellation.
+  Retry only transient failures with bounded attempts, backoff/jitter, and
+  cross-layer retry budgets while respecting upstream retry signals.
+- Guard repeatable writes with idempotency keys, uniqueness/version checks,
+  outbox/inbox, or deduplication records (defining in-flight duplicate
+  behavior), and design cross-system workflows for partial failure without
+  implying unsupported atomicity.
+- Bound concurrency, queues, payloads, and memory, and preserve graceful
+  shutdown (stop intake, propagate cancellation, finish or requeue work,
+  release resources).
 
 ## Authorization And Data Protection
 
