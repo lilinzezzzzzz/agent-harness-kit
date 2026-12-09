@@ -149,8 +149,11 @@ inspection, or a fixed workflow only as the task warrants.
   adds new information.
 - Make final answers self-contained, trimming fluff, repetition, and generic
   reassurance first. For substantive changes, state what changed and why,
-  relevant artifacts, validation evidence, material caveats or risks, blockers
-  or verification gaps (even if mentioned earlier), and the next action.
+  relevant artifacts, validation evidence, material caveats or risks, and
+  blockers or verification gaps (even if mentioned earlier). When a concrete
+  approval, unblocking step, or natural follow-up remains, end with 1–2 brief,
+  actionable next commands or replies; omit this for simple answers or fully
+  closed tasks, and never defer authorized work you should complete yourself.
 - Include a `References` block only for agent-rule or reference maintenance,
   missing or conflicting references, or when the user requests a loading audit.
   List actual loaded paths and separately report outstanding states for
