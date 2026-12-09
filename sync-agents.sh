@@ -12,12 +12,13 @@ SOURCE_SKILLS_DIR="$SCRIPT_DIR/skills"
 SOURCE_GENERAL_SKILLS_DIR="$SOURCE_SKILLS_DIR/general"
 SOURCE_CODEX_SKILLS_DIR="$SOURCE_SKILLS_DIR/codex"
 SOURCE_SHARED_SKILLS_DIR="$SOURCE_SKILLS_DIR/_shared"
-SKILL_TARGETS=(codex workbuddy opencode zcode qoder-cn dsh)
+SKILL_TARGETS=(codex antigravity opencode dsh workbuddy zcode qoder-cn)
 CODEX_ROOT="${CODEX_ROOT:-$HOME/.codex}"
 WORKBUDDY_ROOT="${WORKBUDDY_ROOT:-$HOME/.workbuddy}"
 OPENCODE_ROOT="${OPENCODE_ROOT:-$HOME/.config/opencode}"
 ZCODE_ROOT="${ZCODE_ROOT:-$HOME/.zcode}"
 QODER_CN_ROOT="${QODER_CN_ROOT:-$HOME/.qoder-cn}"
+ANTIGRAVITY_ROOT="${ANTIGRAVITY_ROOT:-$HOME/.gemini/config}"
 EXIT_SENTINEL="__SYNC_AGENTS_EXIT__"
 ALL_SKILLS_SENTINEL="__SYNC_AGENTS_ALL_SKILLS__"
 
@@ -196,12 +197,13 @@ choose_rules_target() {
 
     while true; do
         echo "1) codex -> AGENTS.md + references" >&2
-        echo "2) workbuddy -> AGENTS.md + references" >&2
+        echo "2) antigravity -> AGENTS.md + references" >&2
         echo "3) opencode -> AGENTS.md + references" >&2
-        echo "4) zcode -> AGENTS.md + references" >&2
-        echo "5) qoder-cn -> AGENTS.md + references" >&2
-        echo "6) dsh -> AGENTS.md + references (DeepSeek Harness)" >&2
-        echo "7) exit" >&2
+        echo "4) dsh -> AGENTS.md + references (DeepSeek Harness)" >&2
+        echo "5) workbuddy -> AGENTS.md + references" >&2
+        echo "6) zcode -> AGENTS.md + references" >&2
+        echo "7) qoder-cn -> AGENTS.md + references" >&2
+        echo "8) exit" >&2
         if ! read -r -p "#? " target; then
             abort_closed_input
         fi
@@ -212,27 +214,31 @@ choose_rules_target() {
                 printf '%s\n' "codex"
                 return 0
                 ;;
-            2|workbuddy)
-                printf '%s\n' "workbuddy"
+            2|antigravity|agy)
+                printf '%s\n' "antigravity"
                 return 0
                 ;;
             3|opencode)
                 printf '%s\n' "opencode"
                 return 0
                 ;;
-            4|zcode)
-                printf '%s\n' "zcode"
-                return 0
-                ;;
-            5|qoder-cn)
-                printf '%s\n' "qoder-cn"
-                return 0
-                ;;
-            6|dsh|deepseek|deepseek-harness)
+            4|dsh|deepseek|deepseek-harness)
                 printf '%s\n' "dsh"
                 return 0
                 ;;
-            7|exit)
+            5|workbuddy)
+                printf '%s\n' "workbuddy"
+                return 0
+                ;;
+            6|zcode)
+                printf '%s\n' "zcode"
+                return 0
+                ;;
+            7|qoder-cn)
+                printf '%s\n' "qoder-cn"
+                return 0
+                ;;
+            8|exit)
                 printf '%s\n' "$EXIT_SENTINEL"
                 return 0
                 ;;
@@ -278,7 +284,6 @@ choose_config_target() {
 
 choose_skill_target() {
     echo "Select target assistant:" >&2
-    echo "dsh = DeepSeek Harness" >&2
     # Keep Bash's select menu in a single column.
     local COLUMNS=1
     local target=""
@@ -323,6 +328,9 @@ resolve_skill_target_root() {
             ;;
         dsh)
             printf '%s\n' "$HOME/.dsh"
+            ;;
+        antigravity)
+            validated_root "$ANTIGRAVITY_ROOT" "ANTIGRAVITY_ROOT"
             ;;
         *)
             echo "Unsupported target assistant: $target" >&2
@@ -569,6 +577,9 @@ main() {
             ;;
         dsh)
             sync_agents_file "$HOME/.dsh"
+            ;;
+        antigravity)
+            sync_global_rules_dir "$ANTIGRAVITY_ROOT" "ANTIGRAVITY_ROOT"
             ;;
         *)
             echo "Unsupported rules target: $rules_target" >&2
