@@ -45,6 +45,7 @@ agent-harness-kit/
 │       └── ai/               # AI 应用与 RAG
 ├── skills/
 │   ├── _shared/              # 多个技能共用的规则
+│   ├── antigravity/          # 仅同步到 Antigravity 的技能
 │   ├── codex/                # 仅同步到 Codex 的技能
 │   ├── general/              # 通用技能
 │   └── README.md
@@ -113,7 +114,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 ### Skill 目录约定
 
 技能目录采用统一结构。通用技能位于 `skills/general/<skill-name>/`，Codex 专用技能位于
-`skills/codex/<skill-name>/`。同步后统一平铺到目标的 `skills/<skill-name>/`。
+`skills/codex/<skill-name>/`，Antigravity 专用技能位于 `skills/antigravity/<skill-name>/`。同步后统一平铺到目标的 `skills/<skill-name>/`。
 
 ```text
 <skill-name>/
@@ -133,7 +134,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   直接塞进说明文档
 - skill 命名与目录名保持一致，避免同步或调用时混淆
 - `sync-agents.sh` 为所有目标扫描 `skills/general/`，为 Codex 额外扫描
-  `skills/codex/`。分组下包含 `SKILL.md` 的直接子目录会出现在技能菜单中。
+  `skills/codex/`，为 Antigravity 额外扫描 `skills/antigravity/`。分组下包含 `SKILL.md` 的直接子目录会出现在技能菜单中。
 
 ---
 
@@ -168,7 +169,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `WORKBUDDY_ROOT`、`ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
   `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，Antigravity 默认同步到
   `~/.gemini/config`
-- **skills 流程**中，所有目标的菜单都提供通用技能，Codex 的菜单还提供 Codex 专用技能。
+- **skills 流程**中，所有目标的菜单都提供通用技能，Codex 和 Antigravity 的菜单还分别提供各自专属技能。
   可选择单个技能，或选择 `all` 同步所选目标支持的全部技能。分组与安装路径见
   [技能同步说明](skills/README.md#同步)。
 - **目标选择**: rules 和 skills 按顺序提供 `codex`、`antigravity`、`opencode`、`dsh`、
@@ -223,7 +224,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   同步为 `~/.gemini/config/AGENTS.md`，并将 `rules/references/` 镜像同步到
   `~/.gemini/config/references/`
 - 选择 `skills` -> `antigravity` -> `all`（数字菜单 `2` -> `2` -> `1`）：将
-  `skills/_shared` 和通用技能同步到 `~/.gemini/config/skills/`
+  `skills/_shared`、通用技能与 Antigravity 专用技能同步到 `~/.gemini/config/skills/`
 
 当前已维护的 skill 更适合以下场景：
 

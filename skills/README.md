@@ -17,7 +17,8 @@
 | [create-project-worktree](codex/create-project-worktree/SKILL.md) | 基于用户选择的起始 ref 新建并附加 Codex 托管工作树，更新聊天标签并按项目环境初始化 |
 | [currrent-workspace-context](general/currrent-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
 | [rebase-as-new-branch](general/rebase-as-new-branch/SKILL.md) | 基于用户指定 base，在确认后通过 rebase 将分支独有提交重建到新版本分支，保留原分支 |
-| [rename-worktree-chat](codex/rename-worktree-chat/SKILL.md) | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
+| [rename-worktree-chat](codex/rename-worktree-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
+| [rename-worktree-chat](antigravity/rename-worktree-chat/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，封装 `ConversationService` 读写 |
 | [worktree-environment-setup](codex/worktree-environment-setup/SKILL.md) | 分析 Codex 托管 worktree 初始化需求，生成或更新 .worktreeinclude，并提供 macOS 环境设置脚本 |
 
 使用时提供任务所需的上下文，例如目标仓库、提交范围或 base ref。需要显式调用
@@ -30,6 +31,8 @@
 skills/
 ├── README.md
 ├── _shared/                  # 多个 skill 共用的 reference，不是独立技能
+├── antigravity/
+│   └── <skill-name>/         # Antigravity 专用技能，与通用技能采用相同结构
 ├── codex/
 │   └── <skill-name>/         # Codex 专用技能，与通用技能采用相同结构
 └── general/
@@ -60,11 +63,13 @@ skills/
 [Rules 的同步说明](../rules/README.md#同步)。
 
 [同步脚本](../sync-agents.sh)为所有目标列出 `skills/general/` 下的通用技能，为 Codex 额外列出
-`skills/codex/` 下的 Codex 专用技能。每个分组下含有 `SKILL.md` 的直接子目录对应一个可选技能。
+`skills/codex/` 下的 Codex 专用技能，为 Antigravity 额外列出 `skills/antigravity/` 下的
+Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录对应一个可选技能。
 
 所有技能均安装到目标的 `skills/<skill-name>/`。例如，
 `skills/codex/rename-worktree-chat/` 安装到 `~/.codex/skills/rename-worktree-chat/`，
-可原位更新现有安装。`general/` 和 `codex/` 中的技能名必须唯一，避免指向同一安装路径。
+`skills/antigravity/rename-worktree-chat/` 安装到 `~/.gemini/config/skills/rename-worktree-chat/`，
+均可原位更新现有安装。`general/` 与同一目标专属分组（如 `codex/`、`antigravity/`）中的技能名必须唯一，避免指向同一安装路径；不同目标专属分组可维护同名技能。
 
 每次同步先替换目标的 `skills/_shared/`，再替换选中技能的整个目录。同步范围之外的目录
 由目标自行管理，例如其他目标上历史安装的 Codex 专用技能。收窄技能的目标范围后，
@@ -99,7 +104,7 @@ skills/
 ## 维护
 
 - 新增技能时保持目录名与 `SKILL.md` 中的 `name` 一致，并更新本页索引。
-- Codex 专用技能放在 `skills/codex/`，通用技能放在 `skills/general/`。
+- Codex 专用技能放在 `skills/codex/`，Antigravity 专用技能放在 `skills/antigravity/`，通用技能放在 `skills/general/`。
 - 核心工作流放在 `SKILL.md`，较长模板和检查清单放在 `references/`。
 - 修改 `_shared/` 前检查所有引用它的技能，避免共同约定与各技能流程冲突。
 - 更新技能后核对 frontmatter、相对链接和展示元数据；按实际变更验证示例或脚本。

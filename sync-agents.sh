@@ -11,6 +11,7 @@ SOURCE_OPENCODE_CONFIG_FILE="$SCRIPT_DIR/configs/opencode/opencode.jsonc"
 SOURCE_SKILLS_DIR="$SCRIPT_DIR/skills"
 SOURCE_GENERAL_SKILLS_DIR="$SOURCE_SKILLS_DIR/general"
 SOURCE_CODEX_SKILLS_DIR="$SOURCE_SKILLS_DIR/codex"
+SOURCE_ANTIGRAVITY_SKILLS_DIR="$SOURCE_SKILLS_DIR/antigravity"
 SOURCE_SHARED_SKILLS_DIR="$SOURCE_SKILLS_DIR/_shared"
 SKILL_TARGETS=(codex antigravity opencode dsh workbuddy zcode qoder-cn)
 CODEX_ROOT="${CODEX_ROOT:-$HOME/.codex}"
@@ -343,12 +344,18 @@ discover_compatible_skills() {
     local selected_target="$1"
     local skill_name=""
     local -a skill_roots=("$SOURCE_GENERAL_SKILLS_DIR")
+    local target_skills_dir=""
     local skill_directories=""
     local skill_dir=""
 
     require_dir "$SOURCE_GENERAL_SKILLS_DIR" "General skills source directory"
     if [[ "$selected_target" == "codex" && -d "$SOURCE_CODEX_SKILLS_DIR" ]]; then
-        skill_roots+=("$SOURCE_CODEX_SKILLS_DIR")
+        target_skills_dir="$SOURCE_CODEX_SKILLS_DIR"
+    elif [[ "$selected_target" == "antigravity" && -d "$SOURCE_ANTIGRAVITY_SKILLS_DIR" ]]; then
+        target_skills_dir="$SOURCE_ANTIGRAVITY_SKILLS_DIR"
+    fi
+    if [[ -n "$target_skills_dir" ]]; then
+        skill_roots+=("$target_skills_dir")
     fi
 
     skill_directories="$(find "${skill_roots[@]}" -mindepth 1 -maxdepth 1 -type d)" || return 1
@@ -358,10 +365,11 @@ discover_compatible_skills() {
             continue
         fi
         skill_name="${skill_dir##*/}"
-        if [[ "${skill_dir%/*}" == "$SOURCE_CODEX_SKILLS_DIR" &&
+        if [[ -n "$target_skills_dir" &&
+            "${skill_dir%/*}" == "$target_skills_dir" &&
             -f "$SOURCE_GENERAL_SKILLS_DIR/$skill_name/SKILL.md" &&
             ! -L "$SOURCE_GENERAL_SKILLS_DIR/$skill_name" ]]; then
-            echo "Duplicate skill name across skills/general/ and skills/codex/: $skill_name" >&2
+            echo "Duplicate skill name across skills/general/ and skills/${selected_target}/: $skill_name" >&2
             return 1
         fi
         printf '%s\t%s\n' "$skill_name" "$skill_dir"

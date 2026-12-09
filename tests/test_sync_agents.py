@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
+    "antigravity/rename-worktree-chat/SKILL.md": ("git-worktree-list.md",),
     "codex/create-project-worktree/SKILL.md": (
         "git-remote-base-resolution.md",
         "worktree-chat-title.md",
@@ -657,14 +658,20 @@ class SyncAgentRulesTest(unittest.TestCase):
         codex_only = {
             "cleanup-project-worktree",
             "create-project-worktree",
-            "rename-worktree-chat",
             "worktree-environment-setup",
         }
         codex_directories = [
             entry.parent for entry in (source_skills / "codex").glob("*/SKILL.md")
         ]
+        antigravity_directories = [
+            entry.parent
+            for entry in (source_skills / "antigravity").glob("*/SKILL.md")
+        ]
         self.assertTrue(codex_only.issubset(path.name for path in codex_directories))
         self.assertTrue(codex_only.isdisjoint(path.name for path in general_directories))
+        self.assertIn("rename-worktree-chat", {p.name for p in codex_directories})
+        self.assertIn("rename-worktree-chat", {p.name for p in antigravity_directories})
+        self.assertNotIn("rename-worktree-chat", {p.name for p in general_directories})
 
         for menu_number, target in enumerate(targets, start=1):
             with (
@@ -702,6 +709,8 @@ class SyncAgentRulesTest(unittest.TestCase):
                 compatible = list(general_directories)
                 if target == "codex":
                     compatible.extend(codex_directories)
+                elif target == "antigravity":
+                    compatible.extend(antigravity_directories)
                 self.assertEqual(
                     {path.name for path in target_skills.iterdir()},
                     {"_shared", *(path.name for path in compatible)},
@@ -711,6 +720,10 @@ class SyncAgentRulesTest(unittest.TestCase):
                         self.assertIn(skill, result.stderr)
                     else:
                         self.assertNotIn(skill, result.stderr)
+                if target in {"codex", "antigravity"}:
+                    self.assertIn("rename-worktree-chat", result.stderr)
+                else:
+                    self.assertNotIn("rename-worktree-chat", result.stderr)
                 self.assert_directory_equal(
                     source_skills / "_shared", target_skills / "_shared"
                 )
@@ -718,6 +731,78 @@ class SyncAgentRulesTest(unittest.TestCase):
                     installed_skill = target_skills / source_skill.name
                     self.assert_directory_equal(source_skill, installed_skill)
                     self.assert_shared_skill_references(source_skill, installed_skill)
+
+    def test_syncs_single_antigravity_skill_by_menu_number(self) -> None:
+        source_skills = ROOT / "skills"
+        skills = [entry.parent for entry in source_skills.glob("antigravity/*/SKILL.md")]
+        skills.extend(
+            entry.parent for entry in source_skills.glob("general/*/SKILL.md")
+        )
+        skills.sort(key=lambda skill: skill.name)
+        target_skill = source_skills / "antigravity" / "rename-worktree-chat"
+        menu_number = skills.index(target_skill) + 2
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            target = Path(temporary_directory) / "antigravity root"
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(target)
+            environment["LC_ALL"] = "C"
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input=f"2\n2\n{menu_number}\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+                timeout=10,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"{menu_number}) rename-worktree-chat", result.stderr)
+            target_skills = target / "skills"
+            self.assertEqual(
+                sorted(path.name for path in target_skills.iterdir()),
+                ["_shared", "rename-worktree-chat"],
+            )
+            self.assert_directory_equal(
+                target_skill, target_skills / "rename-worktree-chat"
+            )
+            self.assert_directory_equal(
+                source_skills / "_shared", target_skills / "_shared"
+            )
+
+    def test_rejects_duplicate_antigravity_skill_before_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            script = directory / "sync-agents.sh"
+            script.write_bytes(SYNC_SCRIPT.read_bytes())
+            for name in ("rules", "configs"):
+                (directory / name).symlink_to(ROOT / name, target_is_directory=True)
+            skills = directory / "skills"
+            (skills / "_shared").mkdir(parents=True)
+            for parent in (skills / "general", skills / "antigravity"):
+                skill = parent / "duplicate"
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").touch()
+            target = directory / "target"
+
+            result = subprocess.run(
+                ["/bin/bash", str(script)],
+                input="skills\n2\n1\n",
+                text=True,
+                capture_output=True,
+                env={**os.environ, "ANTIGRAVITY_ROOT": str(target)},
+                timeout=10,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn(
+                "Duplicate skill name across skills/general/ and skills/antigravity/: duplicate",
+                result.stderr,
+            )
+            self.assertFalse(target.exists())
 
     def test_rejects_duplicate_codex_skill_before_sync(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
