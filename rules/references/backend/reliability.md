@@ -46,19 +46,17 @@ failure modes.
 
 - Authenticate the caller and authorize the action against the actual target
   resource and tenant. Default-deny when policy is missing or ambiguous.
-- Use least-privilege credentials and secret stores. Never add tokens, private
-  keys, cookies, or live credentials to source, logs, fixtures, prompts, or
-  command output.
-- Minimize sensitive-data collection and exposure. Redact logs and traces;
-  avoid full payload logging unless an approved, bounded redaction path exists.
+- Use least-privilege credentials and secret stores; minimize sensitive-data
+  collection, redact logs and traces (avoiding full payload logging without an
+  approved redaction path), and never expose tokens, private keys, cookies, or
+  live credentials in source, logs, fixtures, prompts, or command output.
 - Validate redirect destinations, webhook targets, file paths, archive
   contents, and outbound URLs before use.
 
 ## Observability And Operations
 
-- Emit enough structured context to connect a failure to an operation,
-  dependency, tenant-safe identifier, attempt, and latency without exposing
-  sensitive content.
+- Emit structured failure context (operation, dependency, tenant-safe
+  identifier, attempt, latency) without sensitive content.
 - Use metrics and traces for retries, timeouts, queue lag, saturation, partial
   failure, and dependency health when they are operationally material.
 - Preserve audit events for privileged or externally visible state changes.

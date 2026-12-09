@@ -37,9 +37,7 @@ repository convention justifies it.
   under test or claim integration coverage from fully mocked collaborators.
 - Never run destructive tests against production or shared data. Verify the
   target environment from evidence before executing migrations, backfills,
-  load tests, or externally visible side effects. An unknown target blocks
-  execution, not independent local preparation. Preserve explicit approval
-  requirements for the operation.
+  load tests, or externally visible side effects.
 
 ## Non-Code Artifacts
 
@@ -54,19 +52,14 @@ repository convention justifies it.
 
 ## Evidence And Reporting
 
-- When a check fails, determine whether the failure was introduced by the
-  change, is pre-existing, or is environmental. For authorized implementation
-  work, fix failures introduced by your changes within scope. For review or
-  diagnosis, report the failure and the smallest reasonable correction without
-  editing. Do not expand into unrelated repairs without authorization.
-  Report unresolved failures and their impact; do not claim a passing check.
-  If the cause cannot be established from evidence, state that uncertainty.
-- Observe exit status and relevant output. A command that did not run to
-  completion is not a pass.
-- Do not claim coverage unless measured. Do not infer runtime compatibility or
-  performance from code inspection alone.
-- Preserve the command, environment, and relevant outcome needed to support the
-  final claim. For a skipped or blocked check, retain the reason and remaining
-  risk.
+- When a check fails, classify it from evidence as introduced by the change,
+  pre-existing, environmental, or uncertain. Fix introduced failures within
+  authorized implementation scope without expanding into unrelated repairs;
+  for review or diagnosis, report the failure and smallest correction. Report
+  any unresolved failure and its impact rather than claiming a pass.
+- Observe exit status and relevant output (an incomplete run is not a pass),
+  and retain the command, environment, outcome, or skip/block reason and
+  remaining risk; do not claim unmeasured coverage or infer runtime
+  compatibility or performance from code inspection alone.
 - Expected failures from a deliberate negative test are evidence only when the
   failure mode and assertion match the intended contract.

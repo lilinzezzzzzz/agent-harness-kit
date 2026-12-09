@@ -7,15 +7,15 @@ style instead of imposing a cross-project default.
 ## Method And Path Model
 
 - Inspect neighboring routes, OpenAPI, gateway constraints, and client SDKs.
-  Follow the established convention for compatible additions; changing the
-  convention requires an explicit versioned migration.
-- In a GET/POST-only system, use GET for read-only resource retrieval and POST
-  for every write or externally visible command. Do not add PUT, PATCH, DELETE,
-  or another method to that system.
-- In a GET/POST-only system, keep GET paths noun-oriented without redundant
-  `get`, `list`, or `query` verbs. Put a precise action at the end of every POST
-  path, including `/resources/create`, `/resources/{id}/update`,
-  `/resources/{id}/delete`, or `/resources/{id}/cancel`.
+  Follow the established convention for compatible additions; breaking changes
+  to public contracts (method, path, parameter location, schema, status/error
+  behavior, authorization, idempotency, or side effects) require explicit
+  versioning, deprecation, client rollout, and removal planning.
+- In a GET/POST-only system, use noun-oriented GET paths (without redundant
+  `get`, `list`, or `query` verbs) for read-only retrieval and POST with a
+  precise trailing action (`/resources/create`, `/resources/{id}/update`,
+  `/resources/{id}/delete`, `/resources/{id}/cancel`) for every write or
+  externally visible command; never add PUT, PATCH, DELETE, or other methods.
 - In a system using standard REST method semantics, follow its established
   GET/POST/PUT/PATCH/DELETE contract and resource naming. Do not introduce the
   GET/POST command style as an unrequested second convention.
@@ -55,8 +55,3 @@ Keep aligned:
   relevant.
 - OpenAPI, gateway registration, generated clients, SDKs, examples,
   permissions, metrics, events, and regression tests.
-
-Treat method, path, parameter location, schema, status and error behavior,
-authorization, idempotency, and side effects as public contracts. Incompatible
-existing routes require versioning, deprecation, client rollout, and removal
-planning rather than an unannounced replacement.

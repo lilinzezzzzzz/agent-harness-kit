@@ -33,12 +33,12 @@ by themselves require this reference.
   versions, retrieval/reranking parameters, filters, authorization scope, and
   freshness. Invalidate affected entries after document or permission changes;
   protect sensitive cached content.
-- Record ingestion/index versions, retrieval stages, candidate counts, latency,
-  failures, and source identifiers where permitted, with approved redaction.
-  Do not log credentials, personal data, or full retrieved content by default.
-- Define empty-result, stale-index, partial-retrieval, and fallback behavior.
-  Reduced retrieval or stale evidence must not silently claim equivalent
-  quality, freshness, or completion.
+- Record ingestion/index versions, retrieval stages, candidate counts,
+  latency, failures, and permitted source identifiers with approved redaction
+  (never logging credentials, personal data, or full retrieved content by
+  default), and define explicit empty-result, stale-index, partial-retrieval,
+  and fallback semantics without silently claiming equivalent quality,
+  freshness, or completion.
 
 ## Retrieval Evaluation And Change Safety
 

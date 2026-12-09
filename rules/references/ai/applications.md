@@ -4,8 +4,7 @@ Use these rules for language-independent model application behavior. Retrieval
 and knowledge-index changes belong to `ai/rag.md`; load it only when that behavior
 is in scope, not for every model or embedding call.
 
-Treat model output and external content as untrusted, nondeterministic input;
-correctness must come from explicit contracts, validation, authorization, and
+Base correctness on explicit contracts, validation, authorization, and
 measured evaluation rather than a single successful example.
 
 ## Model And Prompt Contracts
@@ -37,12 +36,12 @@ measured evaluation rather than a single successful example.
 - Cache only when model, prompt, parameters, tool schema, effective model inputs,
   authorization scope, and freshness are represented in the cache key. Protect
   sensitive cached content and define invalidation.
-- Record model/provider, model identifier, prompt version, token usage,
-  latency, retries, tool outcomes, and failure category with approved
-  redaction. Do not log secrets, credentials, private prompts, personal data,
-  or full retrieved content by default.
-- Define fallback semantics explicitly. A cheaper model, stale cache, non-AI
-  heuristic, or reduced output must not silently claim equivalent quality or
+- Record provider, model identifier, prompt version, token usage, latency,
+  retries, tool outcomes, and failure category with approved redaction; never
+  log secrets, credentials, private prompts, personal data, or full retrieved
+  content by default.
+- Define explicit fallback semantics so a cheaper model, stale cache,
+  heuristic, or reduced output never silently claims equivalent quality or
   completion.
 
 ## Evaluation And Change Safety

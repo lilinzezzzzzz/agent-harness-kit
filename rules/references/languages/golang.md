@@ -21,9 +21,9 @@ tags, code generation, tools, and conventions are authoritative.
 
 - Keep packages cohesive and acyclic. Prefer domain names over vague `util`,
   `common`, or `helpers`; place narrow helpers near their consumer.
-- Prefer simple functions and concrete types. Define small interfaces at the
-  consuming boundary when multiple implementations or a focused test seam is
-  real; do not create one mechanically for each concrete type.
+- Prefer simple functions and concrete types. Define small consumer-side
+  interfaces only for multiple implementations or a real test seam, and use
+  generics with minimal constraints only for demonstrated type-safe reuse.
 - Make the zero value useful when practical. Constructors should establish
   invariants or dependencies, not merely mirror a struct literal.
 - Use pointer receivers for mutation, identity, large values, or types with
@@ -33,8 +33,6 @@ tags, code generation, tools, and conventions are authoritative.
   value, or another no-copy resource. Make slice, map, buffer, and pointer
   ownership explicit; copy mutable data when retention or encapsulation
   requires it.
-- Use generics for demonstrated type-safe reuse, not to abstract a single call
-  site. Keep constraints minimal.
 - Avoid mutable package-level state and hidden `init` side effects. Use `init`
   only when intrinsic to the package and testable.
 
@@ -72,16 +70,12 @@ tags, code generation, tools, and conventions are authoritative.
 ## Documentation And Verification
 
 - Document exported contracts, ownership, invariants, concurrency, and
-  surprising behavior using repository convention. When no prose-language
-  convention exists, use Chinese while keeping identifiers and established
-  terms in English.
-- Use the standard `testing` package and existing helpers. Prefer table-driven
-  tests only when they improve case clarity, and keep tests deterministic and
+  surprising behavior using repository convention; default to Chinese prose
+  when none exists while keeping identifiers and established terms in English.
+- Use the standard `testing` package and existing helpers; use table-driven
+  tests only when they improve clarity, keeping tests deterministic and
   parallel-safe.
-- Select checks and stopping conditions according to `workflow/verification.md`.
-  Use targeted package tests when executable behavior changes or a review
-  concern requires runtime evidence. For documentation or other changes with
-  no executable impact, use the relevant static or artifact check.
-  Run broader tests, vet, race detection, or vulnerability scans only when
-  concrete failure modes or explicit repository requirements justify them
-  and tooling supports them.
+- Select checks per `workflow/verification.md`: run targeted package tests for
+  executable changes, static/artifact checks for non-executable edits, and
+  broader tests, `go vet`, `-race`, or vulnerability scans only when concrete
+  failure modes or repository rules require them and tooling supports them.

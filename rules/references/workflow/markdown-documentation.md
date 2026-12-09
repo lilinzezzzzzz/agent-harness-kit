@@ -6,16 +6,18 @@ when one exists.
 
 ## Establish The Document Contract
 
-- Identify the document type, intended readers, and the decisions or actions it
-  must support before choosing its structure.
-- State the document's responsibility, scope, and non-goals when ambiguity
-  could cause it to overlap adjacent documents or imply unsupported behavior.
-- Identify authoritative sources such as code, schemas, configuration, tests,
-  generated specifications, or observed runtime evidence. Link to them instead
-  of copying details that are likely to drift.
-- Add status, owner, review date, or last-calibrated metadata only when the
-  project will maintain it. Mark obsolete documents as superseded and link to
-  the replacement rather than leaving two apparent sources of truth.
+- Identify the document type, intended readers, decisions or actions it must
+  support, and its scope/non-goals when overlap with adjacent documents could
+  cause ambiguity.
+- Give each fact or completion state one canonical owner: link to authoritative
+  sources (code, schemas, configuration, tests, generated specs, or runtime
+  evidence) instead of duplicating volatile details across documents or
+  repeating one status across prose, task lists, and tables without explicit
+  synchronization.
+- Do not add a table of contents, status/owner/review-date metadata block,
+  fixed section template, or repeated summary by default; include them only
+  when they improve navigation or decisions and will be maintained. Mark
+  obsolete documents as superseded and link to the replacement.
 
 ## Separate Truth From Intent
 
@@ -24,12 +26,10 @@ when one exists.
 - Support current-behavior claims with the best available source of truth. If
   code, configuration, tests, and documentation disagree, expose the conflict
   instead of silently choosing or normalizing one representation.
-- Qualify observed results with the relevant environment, profile, version,
-  date, and verification scope. Do not generalize a local or partial result to
-  untested environments or end-to-end behavior.
-- Use explicit uncertainty such as "planned", "inferred", or "not verified"
-  when evidence is incomplete; do not convert intent or code presence into a
-  verification claim.
+- Qualify observed results with environment, profile, version, date, and
+  verification scope without generalizing partial results, and label incomplete
+  evidence explicitly (`planned`, `inferred`, `not verified`) rather than
+  converting intent or code presence into a verification claim.
 
 ## Match Structure To Document Type
 
@@ -41,9 +41,8 @@ when one exists.
 | ADR | Context, decision, alternatives considered, trade-offs, consequences, status, and superseding decision |
 | Investigation | Question, known constraints, evidence, candidate explanations or options, conclusion, uncertainty, and follow-up work |
 
-Treat this table as a set of decision concerns, not mandatory section names.
-Omit concerns that do not apply and do not force every document into one
-template.
+Treat this table as decision concerns rather than mandatory section names; omit
+concerns that do not apply.
 
 ## Choose Lists By Meaning
 
@@ -76,28 +75,19 @@ template.
 - For runnable commands, include material prerequisites, working directory or
   profile, and expected success signal. Do not include real credentials,
   personal data, or sensitive internal payloads in examples or output.
-- Use tables for repeated-field mappings or comparisons, not long narrative.
-  Use diagrams only when relationships, sequence, ownership, or state change
-  are clearer visually than in concise prose.
-- Explain each diagram's purpose in text and keep component names, boundaries,
-  directions, and current-versus-target status consistent with the document.
-  Describe important failure paths or transaction boundaries in prose when the
-  diagram omits them.
+- Use tables for repeated-field mappings or comparisons. Use diagrams only when
+  visual structure clarifies relationships, sequence, ownership, or state
+  changes better than prose; state each diagram's purpose, keep names,
+  boundaries, directions, and current-versus-target status aligned with the
+  text, and explain omitted failure paths or transaction boundaries in prose.
 - Use one term for one concept and explain non-obvious abbreviations on first
   use. Preserve exact identifiers when translation would reduce precision.
 
 ## Keep Documents Consistent
 
-- Give each fact or completion state one canonical owner. Reference that owner
-  from adjacent documents instead of duplicating volatile details.
 - When a plan changes, update its summary, task state, ordered steps,
   dependencies, acceptance criteria, verification, rollback, and completion
   definition wherever they are affected.
-- Do not repeat one status across prose, task lists, and tables unless one is
-  explicitly authoritative and the document keeps the others synchronized.
 - Keep heading hierarchy coherent and remove stale instructions or examples
   when the underlying contract changes. Preserve historical detail only when
   it supports audit, migration, rollback, or an explicit decision record.
-- Do not add a table of contents, metadata block, fixed section set, or repeated
-  summary by default; add it only when it improves navigation or decisions and
-  can be maintained.
