@@ -110,7 +110,11 @@ class SyncAgentRulesTest(unittest.TestCase):
                         (installed_doc.parent / installed_path).read_bytes(),
                     )
 
-    def assert_agents_file(self, target_root: Path) -> None:
+    def assert_agents_file(
+        self,
+        target_root: Path,
+        references_subpath: str = "references",
+    ) -> None:
         contents = (target_root / "AGENTS.md").read_bytes()
         metadata, separator, body = contents.partition(b"\n\n")
         self.assertEqual(separator, b"\n\n")
@@ -125,7 +129,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             dict(entries),
             {
                 "Instruction file": str(absolute_root / "AGENTS.md"),
-                "Reference root": f"{absolute_root / 'references'}/",
+                "Reference root": f"{absolute_root / references_subpath}/",
             },
         )
         self.assertEqual(body, (ROOT / "rules" / "baseline.md").read_bytes())
@@ -302,7 +306,8 @@ class SyncAgentRulesTest(unittest.TestCase):
         for variable, selection in targets:
             with self.subTest(target=variable), tempfile.TemporaryDirectory() as temporary_directory:
                 target = Path(temporary_directory) / (".dsh" if selection == "4" else "assistant root")
-                references = target / "references"
+                references_subpath = "skills/_references" if selection == "2" else "references"
+                references = target / references_subpath
                 obsolete = references / "obsolete"
                 obsolete.mkdir(parents=True)
                 (obsolete / "nested.md").write_text("obsolete", encoding="utf-8")
@@ -337,7 +342,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_directory_equal(ROOT / "rules" / "references", references)
-                self.assert_agents_file(target)
+                self.assert_agents_file(target, references_subpath=references_subpath)
                 self.assertEqual(skill.read_text(encoding="utf-8"), "personal skill")
                 self.assertEqual(config.read_text(encoding="utf-8"), "# personal config")
 
@@ -409,10 +414,14 @@ class SyncAgentRulesTest(unittest.TestCase):
                 "2) antigravity -> AGENTS.md + references",
                 result.stderr,
             )
-            self.assert_agents_file(antigravity_root)
+            self.assert_agents_file(
+                antigravity_root, references_subpath="skills/_references"
+            )
             self.assertFalse((antigravity_root / "plugin.json").exists())
+            self.assertFalse((antigravity_root / "references").exists())
             self.assert_directory_equal(
-                ROOT / "rules" / "references", antigravity_root / "references"
+                ROOT / "rules" / "references",
+                antigravity_root / "skills" / "_references",
             )
             self.assertLessEqual(
                 (antigravity_root / "AGENTS.md").stat().st_size,
@@ -439,13 +448,17 @@ class SyncAgentRulesTest(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             target = directory / ".gemini" / "config"
-            self.assert_agents_file(target)
+            self.assert_agents_file(target, references_subpath="skills/_references")
             self.assert_directory_equal(
-                ROOT / "rules" / "references", target / "references"
+                ROOT / "rules" / "references", target / "skills" / "_references"
             )
             self.assertEqual(
                 sorted(path.name for path in target.iterdir()),
-                ["AGENTS.md", "references"],
+                ["AGENTS.md", "skills"],
+            )
+            self.assertEqual(
+                sorted(path.name for path in (target / "skills").iterdir()),
+                ["_references"],
             )
 
     def test_antigravity_rules_alias_agy(self) -> None:
@@ -465,7 +478,45 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assert_agents_file(target)
+            self.assert_agents_file(target, references_subpath="skills/_references")
+
+    def test_antigravity_skills_sync_preserves_rules_references(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            target = Path(temporary_directory) / "config"
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(target)
+
+            rules_result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="1\n2\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+            self.assertEqual(rules_result.returncode, 0, rules_result.stderr)
+
+            skills_result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="2\n2\n1\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+            self.assertEqual(skills_result.returncode, 0, skills_result.stderr)
+
+            self.assert_directory_equal(
+                ROOT / "rules" / "references", target / "skills" / "_references"
+            )
+            self.assertTrue(
+                (target / "skills" / "rename-worktree-chat" / "SKILL.md").is_file()
+            )
+            self.assertFalse(
+                (target / "skills" / "_references" / "SKILL.md").exists()
+            )
 
     def test_rejects_blank_antigravity_root(self) -> None:
         environment = os.environ.copy()

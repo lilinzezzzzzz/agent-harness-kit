@@ -60,7 +60,7 @@ agent-harness-kit/
 
 规则源文件。同步 rules 时，脚本将安装元数据与 `rules/baseline.md` 原正文组合为
 目标根目录的 `AGENTS.md`，`rules/references/` 下的规则文件会同步到对应根目录的
-`references/`，供渐进式披露读取。Codex、WorkBuddy 的默认根目录分别为 `~/.codex` 和
+`references/`（Antigravity 为 `skills/_references/`），供渐进式披露读取。Codex、WorkBuddy 的默认根目录分别为 `~/.codex` 和
 `~/.workbuddy`；DeepSeek Harness 的默认根目录是 `~/.dsh`，即用户全局
 `AGENTS.md` 所在位置；Antigravity 的默认根目录是 `~/.gemini/config`（用户级全局配置目录）。当前 references 覆盖执行流程、
 代码库发现、Git 工作流、Python、Go、JavaScript/TypeScript、前端 Web、AI 应用、
@@ -175,8 +175,10 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **目标选择**: rules 和 skills 按顺序提供 `codex`、`antigravity`、`opencode`、`dsh`、
   `workbuddy`、`zcode`、`qoder-cn`
 - **Antigravity 用户级全局配置**: Antigravity 默认同步到 `~/.gemini/config/`，
-  `AGENTS.md` 作为用户级全局规则在所有项目生效，`references/` 按需读取，`skills/`
-  作为全局技能被扫描；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复注入
+  `AGENTS.md` 作为用户级全局规则在所有项目生效，`references/` 镜像到
+  `skills/_references/` 按需读取（避免 `~/.gemini/config/references/` 被硬编码保护边界
+  拦截 `read_file`；不含 `SKILL.md`，不注册为技能），`skills/` 作为全局技能被扫描；
+  如历史同步曾留下 `~/.gemini/config/references/`，重新同步后可手动删除；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复注入
 - **DeepSeek Harness 默认安装的加载方式**: harness 只会自动注入用户全局
   `~/.dsh/AGENTS.md`（即本脚本写入的 `AGENTS.md`），`references/` 与
   `skills/` 不会被自动加载，而是在任务中按 `AGENTS.md` 的路由和 `SKILL.md`
@@ -222,7 +224,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   Harness 会按 skill 目录扫描并在匹配任务中按需加载
 - 选择 `rules` -> `antigravity`（数字菜单 `1` -> `2`）：把 `rules/baseline.md`
   同步为 `~/.gemini/config/AGENTS.md`，并将 `rules/references/` 镜像同步到
-  `~/.gemini/config/references/`
+  `~/.gemini/config/skills/_references/`
 - 选择 `skills` -> `antigravity` -> `all`（数字菜单 `2` -> `2` -> `1`）：将
   `skills/_shared`、通用技能与 Antigravity 专用技能同步到 `~/.gemini/config/skills/`
 

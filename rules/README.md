@@ -121,8 +121,10 @@ DeepSeek Harness 默认安装时只会自动加载用户全局的 `~/.dsh/AGENTS
 必须保证 `~/.dsh/references/` 真实存在，且 session 有读取该目录的权限。
 
 Antigravity 默认同步到用户级全局目录 `~/.gemini/config/`：自动加载根目录的
-`AGENTS.md`（单文件上限 24,000 字节），`references/` 按需读取，`skills/` 作为全局技能扫描。
-如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复加载。
+`AGENTS.md`（单文件上限 24,000 字节），`references/` 镜像到 `~/.gemini/config/skills/_references/`
+供按需读取（避开 `~/.gemini/` 下非官方子目录被 Antigravity 硬编码保护边界拒绝 `read_file`
+的问题；该目录不含 `SKILL.md`，不会被注册为技能），`skills/` 下其余子目录作为全局技能扫描。
+如历史同步曾留下 `~/.gemini/config/references/`，重新同步后可手动清理；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复加载。
 
 ### 从平铺目录迁移
 
