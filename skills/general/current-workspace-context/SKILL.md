@@ -1,5 +1,5 @@
 ---
-name: currrent-workspace-context
+name: current-workspace-context
 description: 用户想知道当前在哪个目录或分支、有哪些本地改动，或只想列出仓库有哪些 worktree(工作树) 时使用。只读查询当前工作区或用户指定的目录，默认列出同仓库的其他工作树及对应分支。
 ---
 

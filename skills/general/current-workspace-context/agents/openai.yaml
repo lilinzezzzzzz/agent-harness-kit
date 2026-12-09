@@ -1,4 +1,4 @@
 interface:
   display_name: "Current Workspace Context"
   short_description: "只读确认当前目录、Git 工作树及其改动，并列出同仓库其他工作树和分支"
-  default_prompt: "使用 $currrent-workspace-context 查询当前工作区及其 Git 状态，并列出同仓库的其他工作树及对应分支。"
+  default_prompt: "使用 $current-workspace-context 查询当前工作区及其 Git 状态，并列出同仓库的其他工作树及对应分支。"

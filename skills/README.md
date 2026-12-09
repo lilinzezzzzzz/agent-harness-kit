@@ -15,7 +15,7 @@
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
 | [create-pr-or-mr](general/create-pr-or-mr/SKILL.md) | 根据用户指定 base 和真实 diff 起草 PR/MR 标题与描述 |
 | [create-project-worktree](codex/create-project-worktree/SKILL.md) | 基于用户选择的起始 ref 新建并附加 Codex 托管工作树，更新聊天标签并按项目环境初始化 |
-| [currrent-workspace-context](general/currrent-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
+| [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
 | [rebase-as-new-branch](general/rebase-as-new-branch/SKILL.md) | 基于用户指定 base，在确认后通过 rebase 将分支独有提交重建到新版本分支，保留原分支 |
 | [rename-worktree-chat](codex/rename-worktree-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
 | [rename-worktree-chat](antigravity/rename-worktree-chat/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，封装 `ConversationService` 读写 |
@@ -86,7 +86,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | `git-commit-helper` | `commit-helper` |
 | `git-draft-pr-or-mr`、`draft-pr-or-mr` | `create-pr-or-mr` |
 | `git-restack-from-base` | `rebase-as-new-branch` |
-| `workspace-context` | `currrent-workspace-context` |
+| `workspace-context`、`currrent-workspace-context` | `current-workspace-context` |
 
 对每个装过旧版技能的目标，按以下顺序迁移。
 
