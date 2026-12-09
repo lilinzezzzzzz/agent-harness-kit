@@ -8,19 +8,14 @@ language rules merely because the project contains scripts.
 
 ## Project Structure And Component Boundaries
 
-- Inspect neighboring pages, shared components, routing, styling, data access,
-  and relevant scripts before adding another pattern. Reuse the established
-  component library, design tokens, form helpers, and query tools when suitable;
-  do not introduce a second stack for a local feature.
-- Keep components cohesive and data flow explicit. Extract components or hooks
-  for meaningful responsibilities, invariants, or actual reuse; avoid both
-  monolithic pages and layers that only forward props without a clear purpose.
-- Enforce authorization for server resources, shared-state invariants, and
-  business constraints that must resist client tampering on a trusted server.
-  Share or mirror validation for feedback where appropriate; browser checks
-  do not replace that enforcement. Purely local calculations and offline
-  business logic follow the project architecture and do not require a backend
-  merely because they are business logic.
+- Inspect neighboring pages, routing, styling, and data access first; reuse the
+  established component library, design tokens, form helpers, and query tools
+  rather than introducing a second stack for a local feature.
+- Keep components cohesive and data flow explicit, avoiding both monolithic
+  pages and pass-through wrapper layers without a clear responsibility.
+- Purely local calculations and offline business logic follow the project
+  architecture and do not require a backend merely because they are business
+  logic; share or mirror client validation for feedback where appropriate.
 - Respect server/client rendering boundaries when the framework has them.
   Avoid browser APIs during server execution and request-specific data in
   shared module state. Keep initial rendering consistent across hydration;
@@ -67,25 +62,24 @@ language rules merely because the project contains scripts.
 
 ## Layout, Styling, And Compatibility
 
-- Follow existing spacing, typography, colors, and component states. Reuse
-  design variables and keep selectors scoped according to project convention;
-  avoid global overrides and arbitrary specificity escalation for local fixes.
-- Make layout work at relevant narrow and wide widths, with long text, empty
-  content, validation errors, and zoom where affected. Avoid hiding essential
-  content or introducing page overflow merely to fit one screenshot.
-- Use project browser and device targets to select features and fallbacks.
-  For version-sensitive capabilities, check current official documentation and
-  compatibility evidence. [MDN Baseline](https://developer.mozilla.org/en-US/docs/Glossary/Baseline/Compatibility)
-  summarizes browser support; it does not replace project targets or device
-  and accessibility testing. Resolve material support gaps before depending
-  on a feature; do not automatically target only the newest browser or add
-  polyfills for unspecified legacy targets.
+- Follow existing spacing, typography, colors, and component states with scoped
+  selectors and design variables; avoid global overrides or specificity
+  escalation for local fixes.
+- Support relevant narrow and wide viewports, long text, empty states,
+  validation errors, and zoom without hiding essential content or introducing
+  overflow to fit one screenshot.
+- Select features and fallbacks from project browser/device targets, checking
+  official documentation for version-sensitive APIs ([MDN Baseline](https://developer.mozilla.org/en-US/docs/Glossary/Baseline/Compatibility)
+  summarizes support without replacing project targets or device/accessibility
+  testing). Resolve material support gaps first rather than targeting only the
+  newest browser or adding unspecified legacy polyfills.
 
 ## Browser Security And Privacy
 
 - Treat browser code, public environment variables, source maps, and bundled
-  assets as accessible to users. Keep service credentials and secrets on the
-  server; hiding controls does not enforce access rights.
+  assets as user-accessible. Keep secrets and tamper-resistant authorization or
+  shared-state invariants on a trusted server; browser checks and hidden
+  controls do not enforce access rights.
 - Render untrusted content as text by default. When rich HTML is required,
   use the established sanitization boundary; do not bypass escaping or trust
   raw HTML merely because it came from an API or model.
@@ -106,14 +100,11 @@ language rules merely because the project contains scripts.
   lists, or code splitting. Consider request waterfalls, bundle and asset
   sizes, rendering work, and layout shifts; preserve correctness and usability
   when optimizing. Do not equate fewer renders with measured improvement.
-- Apply `workflow/verification.md` using existing tools and checks selected
-  for the change. Exercise relevant state transitions and API failures; fully
-  mocked data does not establish backend integration.
-- For changed layout or interaction, inspect the actual rendered page at
-  relevant viewport sizes and exercise the affected behavior. Use browser
-  automation or manual observation as available; a successful build or a
-  screenshot alone does not prove interactions work. If browser validation is
-  unavailable, report what was checked and what remains unverified.
-- Check keyboard access and focus when affected. Choose end-to-end tests for
-  material user journeys and integration risks; do not require a new browser
-  test framework, a full E2E suite, or every browser for every small change.
+- Apply `workflow/verification.md`, exercising relevant state transitions and
+  API failures (fully mocked data does not establish backend integration) and
+  selecting end-to-end tests for material user journeys and integration risks.
+- For changed layout or interaction, inspect the rendered page at relevant
+  viewports and exercise affected behavior (including keyboard access and
+  focus); a build or screenshot alone does not prove interactions work. Report
+  what was checked and what remains unverified if browser validation is
+  unavailable.

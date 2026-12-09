@@ -7,9 +7,8 @@ when the whole repository has been read.
 
 ## Discovery Sequence
 
-1. Establish the repository root, current workspace state, and target scope.
-   Inspect `git status --short` and the relevant diff before touching a file
-   that may already contain user changes.
+1. Establish the repository root, workspace state (`git status --short` and
+   relevant diffs), and target scope.
 2. Read the instruction chain from the repository root to the target path.
    Include narrower child instructions when a parent-rule change would affect
    them.
@@ -54,17 +53,11 @@ consumer and source-of-truth generator before editing.
 - Before deleting or renaming symbols, files, fields, or routes, search static
   references and account for dynamic registration, reflection, generated code,
   external consumers, and persisted data where applicable.
-- If required evidence depends on unavailable credentials, services, network,
-  production data, or unsupported tooling, name the gap and avoid converting an
-  assumption into a verified claim.
 
 ## Exit Criteria
 
-Before editing or finalizing a review, be able to state:
-
-- The files and instructions that define the current behavior.
-- The intended behavior and affected compatibility or persistence surfaces.
-- For implementation, the planned files and why they need to change; for review,
-  the inspected scope and evidence supporting findings or a no-findings result.
-- The smallest meaningful verification and any evidence that remains
-  unavailable.
+Before editing or finalizing a review, be able to state: the files and
+instructions defining current behavior; the intended behavior and affected
+compatibility or persistence surfaces; the planned file changes (or inspected
+review scope and supporting evidence); and the smallest meaningful
+verification plus any unavailable evidence.

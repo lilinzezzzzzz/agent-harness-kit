@@ -5,7 +5,7 @@
 > 面向多个 AI 助手的个人 harness 工具包，统一管理和同步规则、技能与配置。
 
 以 `AGENTS.md` 作为协作基线，按任务加载工程规则与技能。规则和技能可同步到
-Codex、WorkBuddy、OpenCode、ZCode、Qoder CN 和 DeepSeek Harness，
+Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、DeepSeek Harness 和 Antigravity，
 其中 Codex 和 OpenCode 还支持工具配置同步。
 
 目录文档：[Rules](rules/README.md) · [Skills](skills/README.md) ·
@@ -61,12 +61,12 @@ agent-harness-kit/
 目标根目录的 `AGENTS.md`，`rules/references/` 下的规则文件会同步到对应根目录的
 `references/`，供渐进式披露读取。Codex、WorkBuddy 的默认根目录分别为 `~/.codex` 和
 `~/.workbuddy`；DeepSeek Harness 的默认根目录是 `~/.dsh`，即用户全局
-`AGENTS.md` 所在位置。当前 references 覆盖执行流程、
+`AGENTS.md` 所在位置；Antigravity 的默认根目录是 `~/.gemini/config`（用户级全局配置目录）。当前 references 覆盖执行流程、
 代码库发现、Git 工作流、Python、Go、JavaScript/TypeScript、前端 Web、AI 应用、
 RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁移、Markdown 文档、测试验证等高频
 技术场景。
 
-- **适用范围**: Codex、WorkBuddy、DeepSeek Harness 和其他支持 `AGENTS.md`
+- **适用范围**: Codex、WorkBuddy、DeepSeek Harness、Antigravity 和其他支持 `AGENTS.md`
   规则注入的工具
 - **角色定位**: 跨项目安全基线、执行边界和渐进式规则路由
 - **项目优先**: 项目内约定优先于全局技术偏好，避免跨仓库机械套用
@@ -92,8 +92,8 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 当前目录已经包含一组可复用能力：
 
 - **sync-agents.sh**: 统一同步入口，可交互选择 `rules` 或单个
-  `skill`；同步 rules 到 Codex、WorkBuddy、OpenCode、ZCode、Qoder CN 或
-  DeepSeek Harness 时写入 `AGENTS.md` 和顶层
+  `skill`；同步 rules 到 Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、
+  DeepSeek Harness 或 Antigravity 时写入 `AGENTS.md` 和顶层
   `references/`；同步 Codex config 时只覆盖模板管理的键，并保留本机专属配置
 - **api-endpoint-analyzer**: 系统化分析 API endpoint 的请求、响应、业务流程与错误处理
 - **code-changes-review**: 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支
@@ -162,16 +162,20 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **OpenCode config 流程**: 将 `configs/opencode/opencode.jsonc` 直接同步到
   `OPENCODE_ROOT/opencode.jsonc`；`OPENCODE_ROOT` 默认是
   `~/.config/opencode`
-- **rules 流程**: 先选择 `codex`、`workbuddy`、`opencode`、`zcode`、`qoder-cn`
-  或 `dsh`。Codex、WorkBuddy、OpenCode、ZCode 和 Qoder CN
-  的默认根目录可分别通过 `CODEX_ROOT`、`WORKBUDDY_ROOT`、`OPENCODE_ROOT`、
-  `ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
-  `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，对应默认安装路径
+- **rules 流程**: 先选择 `codex`、`antigravity`（别名 `agy`）、`opencode`、`dsh`、
+  `workbuddy`、`zcode` 或 `qoder-cn`。Codex、Antigravity、OpenCode、WorkBuddy、ZCode
+  和 Qoder CN 的默认根目录可分别通过 `CODEX_ROOT`、`ANTIGRAVITY_ROOT`、`OPENCODE_ROOT`、
+  `WORKBUDDY_ROOT`、`ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
+  `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，Antigravity 默认同步到
+  `~/.gemini/config`
 - **skills 流程**中，所有目标的菜单都提供通用技能，Codex 的菜单还提供 Codex 专用技能。
   可选择单个技能，或选择 `all` 同步所选目标支持的全部技能。分组与安装路径见
   [技能同步说明](skills/README.md#同步)。
-- **目标选择**: rules 和 skills 支持 `codex`、`workbuddy`、`opencode`、
-  `zcode`、`qoder-cn` 或 `dsh`
+- **目标选择**: rules 和 skills 按顺序提供 `codex`、`antigravity`、`opencode`、`dsh`、
+  `workbuddy`、`zcode`、`qoder-cn`
+- **Antigravity 用户级全局配置**: Antigravity 默认同步到 `~/.gemini/config/`，
+  `AGENTS.md` 作为用户级全局规则在所有项目生效，`references/` 按需读取，`skills/`
+  作为全局技能被扫描；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复注入
 - **DeepSeek Harness 默认安装的加载方式**: harness 只会自动注入用户全局
   `~/.dsh/AGENTS.md`（即本脚本写入的 `AGENTS.md`），`references/` 与
   `skills/` 不会被自动加载，而是在任务中按 `AGENTS.md` 的路由和 `SKILL.md`
@@ -198,7 +202,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `AGENTS.md`，并把 `rules/references/` 下的源规则同步到 `references/`
 - 选择 `rules` -> `workbuddy`：把 `rules/baseline.md` 同步为 WorkBuddy 根目录的
   `AGENTS.md`，并把 `rules/references/` 下的源规则同步到 `references/`
-- 选择 `rules` -> `qoder-cn`（数字菜单 `1` -> `5`）：把 `rules/baseline.md`
+- 选择 `rules` -> `qoder-cn`（数字菜单 `1` -> `7`）：把 `rules/baseline.md`
   同步为 `~/.qoder-cn/AGENTS.md`，并将 `rules/references/` 镜像同步到
   `~/.qoder-cn/references/`
 - 选择 `config` -> `codex`：把 `configs/codex/config.toml` 中的受管键合并到
@@ -206,15 +210,20 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - 选择 `config` -> `opencode`：把 `configs/opencode/opencode.jsonc` 同步到
   `OPENCODE_ROOT/opencode.jsonc`
 - 选择 `skills` 后，从所选目标的菜单中选定一个技能，将其同步到该目标的 `skills/`。
-- 选择 `skills` -> `qoder-cn` -> `all`（数字菜单 `2` -> `5` -> `1`），将
+- 选择 `skills` -> `qoder-cn` -> `all`（数字菜单 `2` -> `7` -> `1`），将
   `skills/_shared` 和 Qoder CN 支持的全部技能同步到 `~/.qoder-cn/skills/`
-- 选择 `rules` -> `dsh`（数字菜单 `1` -> `6`）：把 `rules/baseline.md` 同步为
+- 选择 `rules` -> `dsh`（数字菜单 `1` -> `4`）：把 `rules/baseline.md` 同步为
   `~/.dsh/AGENTS.md`，并将 `rules/references/`
   镜像同步到 `~/.dsh/references/`；该文件会在每个项目的首次请求中作为
   用户全局指令注入
-- 选择 `skills` -> `dsh` -> `all`（数字菜单 `2` -> `6` -> `1`），将
+- 选择 `skills` -> `dsh` -> `all`（数字菜单 `2` -> `4` -> `1`），将
   `skills/_shared` 和 DeepSeek Harness 支持的全部技能同步到 `~/.dsh/skills/`。
   Harness 会按 skill 目录扫描并在匹配任务中按需加载
+- 选择 `rules` -> `antigravity`（数字菜单 `1` -> `2`）：把 `rules/baseline.md`
+  同步为 `~/.gemini/config/AGENTS.md`，并将 `rules/references/` 镜像同步到
+  `~/.gemini/config/references/`
+- 选择 `skills` -> `antigravity` -> `all`（数字菜单 `2` -> `2` -> `1`）：将
+  `skills/_shared` 和通用技能同步到 `~/.gemini/config/skills/`
 
 当前已维护的 skill 更适合以下场景：
 

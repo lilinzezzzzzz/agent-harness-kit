@@ -13,10 +13,9 @@ behavior or making workload-dependent claims.
 - For list, existence, and locking queries, prefer an explicit projection over
   loading an entire ORM entity. Inspect mapped types and generated SQL for
   unnecessary JSON, TEXT, BLOB, or other wide payloads, including implicit
-  eager loads. When full entities are needed, establish that need from the
-  contract and check that deferred access does not introduce N+1 queries.
-  Document the reason only when it is non-obvious or affects a material
-  trade-off; this does not introduce a separate approval step.
+  eager loads. When full entities are needed, verify from the contract and
+  check that deferred access does not introduce N+1 queries; document non-obvious
+  reasons.
 - Avoid N+1 queries and database calls inside per-item loops when a set-based,
   batched, preloaded, or bulk operation preserves semantics. If batching would
   break ordering, locking, error isolation, or memory limits, document the
@@ -37,41 +36,35 @@ behavior or making workload-dependent claims.
 
 ## Query Memory And Temporary Storage
 
-- For new or materially changed queries with plausible resource risk, inspect
-  the relevant generated SQL and available plans for costly sorts, DISTINCT,
-  grouping, window functions, joins, and materialization. Select evidence from
-  the affected operators and expected workload, including intermediate row
-  counts and widths where relevant. Small results, pagination, and application
-  streaming alone do not establish bounded server-side work, memory,
+- For queries with plausible resource risk, inspect generated SQL and plans for
+  costly sorts, DISTINCT, grouping, window functions, joins, materialization,
+  and intermediate row counts and widths. Small results, pagination, and
+  application streaming alone do not prove bounded server-side work, memory,
   temporary storage, or locks.
-- For resource failures or regressions, inspect exact SQL and representative
-  parameters, engine/version, schema/indexes, payload sizes, statistics, and an
-  estimated plan first. Identify the costly operators and use safe runtime
-  evidence to compare estimated and actual cardinalities, memory, spills, and
-  waits where supported. Distinguish operator limits, overall memory pressure,
-  and temporary-storage exhaustion; do not infer the cause from an error label
-  such as MySQL 1038 alone or apply one engine's remedy to another.
-- Reduce unnecessary projected data and intermediate rows where semantics
-  permit, then evaluate access paths for filtering and ordering together,
-  including tenant and soft-delete predicates. Consider sort direction,
-  expressions, and engine-specific index behavior. An indexed sort column or
-  primary key alone does not prove sort elimination. Treat composite indexes
-  as candidates until supported by schema and plan evidence; follow
+- For resource failures or regressions, inspect exact SQL, representative
+  parameters, engine/version, schema/indexes, payload sizes, statistics, and
+  estimated versus safe runtime plans (cardinalities, memory, spills, waits).
+  Distinguish operator limits, overall memory pressure, and temporary-storage
+  exhaustion; do not infer causes from an error label such as MySQL 1038 alone
+  or apply one engine's remedy to another.
+- Trim unnecessary projected data and intermediate rows where semantics permit,
+  then evaluate filtering and ordering access paths together (including tenant
+  and soft-delete predicates, sort direction, and expressions). An indexed sort
+  column or primary key alone does not prove sort elimination; treat composite
+  indexes as candidates until supported by schema and plan evidence, and follow
   `database/schema.md` when changing indexes.
 - Preserve required ordering, complete results, aggregation, and consistency.
   Do not suppress failures by arbitrarily truncating results, removing DISTINCT
   or ORDER BY, or moving an unbounded sort/aggregation into application memory.
-- For tables with wide fields, first determine whether the query needs those
-  fields; if not, use a single query projecting only required columns. When
+- For tables with wide fields, project only required columns when wide payloads
+  are unneeded; single-row primary-key lookups normally need one query. When
   wide payloads are needed alongside sorting, pagination, or broad filtering,
-  prioritize evaluating two-phase fetching: select primary keys and necessary
-  sort keys with required filters and bounds, then batch fetch payloads by
-  those keys without repeating the wide-row database sort. Choose from plan,
-  cardinality, payload-size, and round-trip evidence, not field types alone.
-  A single-row primary-key detail lookup normally needs only one query.
-  Restore the first query's order in application memory; IN does not preserve
-  input order. Define missing-row behavior and bound payload bytes as well as
-  key count. Avoid per-key fetches and apply the locking rules below.
+  evaluate two-phase fetching from plan, cardinality, payload-size, and
+  round-trip evidence: select primary and sort keys with filters and bounds,
+  batch fetch payloads by key without repeating the wide-row sort (avoiding
+  per-key fetches), restore order in application memory (`IN` does not preserve
+  order), define missing-row behavior, bound both payload bytes and key count,
+  and apply the locking rules below.
 - Split wide payloads into separate storage only when measured size, access
   frequency, or lifecycle warrants it, not merely because the type is JSON or
   large text. Account for batch loading, atomic updates, and migration; joining
@@ -87,19 +80,12 @@ behavior or making workload-dependent claims.
   guaranteed safe fallbacks. Where spills occur, account for temporary-space
   quotas/capacity, I/O latency, and concurrent usage as well as RAM; increasing
   an operator's memory allocation can worsen total memory pressure.
-- For material resource changes, choose the smallest target-engine check
-  capable of testing the claimed improvement. Include large payloads, skew,
-  boundary cardinalities, or concurrency when the change or failure makes
-  them relevant; do not require every dimension for every query. Reuse
-  adequate existing evidence. Mocked ORM tests or another engine do not
-  establish target-engine resource behavior. Execution-based plan tools such
-  as EXPLAIN ANALYZE run the workload: use them and failure reproductions only
-  in a safe test environment.
-- If the target environment or evidence is unavailable, continue independent
-  work within the requested scope. For review or diagnosis, deliver supported
-  findings and identify unverified claims; for implementation, complete
-  authorized local edits and applicable checks. Missing evidence blocks only
-  the decision, execution, or claim that depends on it.
+- For material resource changes, run the smallest target-engine check testing
+  the claimed improvement, covering large payloads, skew, boundary
+  cardinalities, or concurrency only when relevant and reusing adequate
+  existing evidence. Mocked ORM tests or another engine do not prove
+  target-engine resource behavior; run execution-based tools such as
+  `EXPLAIN ANALYZE` and failure reproductions only in a safe test environment.
 
 ## Joins And Application-Side Assembly
 
@@ -145,20 +131,16 @@ behavior or making workload-dependent claims.
 - Acquire multiple locks in a stable order where practical. Retry deadlock or
   serialization failures only with bounded policy and a transaction safe to
   repeat.
-- For SELECT ... FOR UPDATE, select only keys and state required by the
-  invariant when possible, and inspect the access path and lock footprint.
-  Result ordering alone is not proof of lock acquisition order. Before
-  removing ORDER BY or splitting key selection, locking, and payload reads,
-  preserve transaction ownership and account for concurrent inserts, updates,
-  deletes, and revalidation under the actual isolation level. Do not introduce
-  an unlocked selection window or chunk away required atomicity as a memory fix.
-- When splitting a locking read, preserve the established protection across
-  key selection and payload loading within the caller-owned transaction.
-  Acquire required protection before exposing a selection race; do not
-  assume that two statements in one transaction are sufficient. Verify that
-  payload visibility meets the invariant and distinguish ORM refresh from
-  database visibility. Cover pre-existing snapshots and lock waits when
-  reachable through supported callers, reusing adequate existing tests.
+- For `SELECT ... FOR UPDATE`, project only keys and state required by the
+  invariant when possible, and inspect the access path and lock footprint
+  (result ordering does not prove lock acquisition order). Before removing
+  `ORDER BY` or splitting key selection, locking, and payload reads, preserve
+  caller transaction ownership and established protection across both steps
+  without introducing an unlocked selection window or chunking away required
+  atomicity; two statements in one transaction are not automatically race-free.
+  Account for concurrent inserts, updates, deletes, revalidation, pre-existing
+  snapshots, and lock waits under the actual isolation level, and verify
+  database payload visibility separately from ORM refresh.
 - Define transaction ownership across helper and repository layers. Do not
   unexpectedly commit, roll back, or open a nested transaction inside a helper
   whose caller owns atomicity.

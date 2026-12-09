@@ -3,8 +3,7 @@
 Use these rules for persisted structure and data evolution. Verify from evidence
 the database engine and version, table size and traffic, ownership boundaries,
 deployment order, external readers, and rollback expectations relevant to the
-current step. Missing production-sizing or rollout evidence blocks dependent
-decisions or execution, not independent local preparation; state the gap.
+current step.
 
 ## Fields And Constraints
 
@@ -19,9 +18,6 @@ decisions or execution, not independent local preparation; state the gap.
   do not use approximate floats.
 - Define time zone, precision, and clock semantics for timestamps; distinguish
   business time from creation/update audit time.
-- Before changing type, length, encoding, collation, precision, default, or
-  nullability, assess old and new readers, truncation, rewrite and lock cost,
-  replication, deployment order, and rollback.
 
 ## Denormalization And Redundant Fields
 
@@ -74,19 +70,14 @@ decisions or execution, not independent local preparation; state the gap.
 - Keep each logical reference aligned with the target identifier's type, size,
   encoding, and semantics. Document the target entity and field, ownership,
   cardinality, and update/delete lifecycle.
-- The application layer owns referential-integrity validation, concurrency
-  control, restrict or cascade behavior, and orphan-data governance for new
-  logical relationships.
-- Validate logical references in every write path including APIs, jobs,
-  imports, bulk operations, migrations, and repair scripts. Protect race-prone
-  checks with an atomic operation, lock, transaction, or observable idempotent
-  workflow rather than an application pre-check alone.
-- Define restrict, soft-delete, cascade, or orphan-retention behavior at the
-  application ownership layer. Provide bounded orphan detection and a safe
-  reconciliation path on important relationships.
-- Add relationship indexes only for demonstrated lookup, lifecycle, cleanup,
-  integrity, or reconciliation paths. Test missing references and concurrent
-  delete/update behavior where the contract is critical.
+- Enforce referential integrity, concurrency control, and lifecycle policy
+  (restrict, soft-delete, cascade, or orphan retention) in the application
+  ownership layer across every write path—APIs, jobs, imports, bulk writes,
+  migrations, and repair scripts. Guard race-prone checks with an atomic
+  operation, lock, transaction, or observable idempotent workflow rather than a
+  pre-check alone, provide bounded orphan detection and safe reconciliation on
+  important relationships, and test missing-reference or concurrent update/delete
+  behavior on critical contracts.
 - Treat existing physical foreign keys as compatibility surfaces. Do not remove,
   replace, or extend them outside an explicit migration; first assess existing
   data, dependent readers and writers, lock impact, deployment order, rollback,
@@ -100,9 +91,11 @@ decisions or execution, not independent local preparation; state the gap.
 - Separate schema deployment from application dependency when mixed-version
   instances or rollback can occur. Make old code tolerate additive schema and
   new code tolerate incomplete backfill where necessary.
-- Treat `NOT NULL`, defaults, unique constraints, index builds, type changes,
-  column rewrites, and table rebuilds as potential lock, rewrite, replication,
-  and outage risks. Verify behavior on the exact engine/version.
+- Treat `NOT NULL`, defaults, unique constraints, index builds, changes to
+  type, length, encoding, collation, or precision, column rewrites, and table
+  rebuilds as potential truncation, lock, rewrite, replication, compatibility,
+  and outage risks; verify behavior on the exact engine/version and assess
+  rollback.
 - Run large backfills in bounded, resumable, observable, and idempotent batches.
   Define ordering, checkpointing, throttling, retry, concurrent-write handling,
   validation queries, and completion criteria.

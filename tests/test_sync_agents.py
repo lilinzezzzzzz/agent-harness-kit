@@ -230,7 +230,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
             result = subprocess.run(
                 ["bash", str(SYNC_SCRIPT)],
-                input="1\n2\n",
+                input="1\n5\n",
                 text=True,
                 capture_output=True,
                 check=False,
@@ -240,7 +240,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(
-                "2) workbuddy -> AGENTS.md + references", result.stderr
+                "5) workbuddy -> AGENTS.md + references", result.stderr
             )
             self.assert_agents_file(workbuddy_root)
 
@@ -270,7 +270,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
             workbuddy_result = subprocess.run(
                 ["bash", str(SYNC_SCRIPT)],
-                input="1\n2\n",
+                input="1\n5\n",
                 text=True,
                 capture_output=True,
                 check=False,
@@ -291,15 +291,16 @@ class SyncAgentRulesTest(unittest.TestCase):
     def test_rules_mirror_references_without_removing_sibling_content(self) -> None:
         targets = (
             ("CODEX_ROOT", "1"),
-            ("WORKBUDDY_ROOT", "2"),
+            ("ANTIGRAVITY_ROOT", "2"),
             ("OPENCODE_ROOT", "3"),
-            ("ZCODE_ROOT", "4"),
-            ("QODER_CN_ROOT", "5"),
-            ("HOME", "6"),
+            ("HOME", "4"),
+            ("WORKBUDDY_ROOT", "5"),
+            ("ZCODE_ROOT", "6"),
+            ("QODER_CN_ROOT", "7"),
         )
         for variable, selection in targets:
             with self.subTest(target=variable), tempfile.TemporaryDirectory() as temporary_directory:
-                target = Path(temporary_directory) / (".dsh" if selection == "6" else "assistant root")
+                target = Path(temporary_directory) / (".dsh" if selection == "4" else "assistant root")
                 references = target / "references"
                 obsolete = references / "obsolete"
                 obsolete.mkdir(parents=True)
@@ -321,7 +322,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 config = target / "config.toml"
                 config.write_text("# personal config", encoding="utf-8")
                 environment = os.environ.copy()
-                environment[variable] = temporary_directory if selection == "6" else str(target)
+                environment[variable] = temporary_directory if selection == "4" else str(target)
 
                 result = subprocess.run(
                     ["bash", str(SYNC_SCRIPT)],
@@ -350,7 +351,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
             result = subprocess.run(
                 ["bash", str(SYNC_SCRIPT)],
-                input="1\n6\n",
+                input="1\n4\n",
                 text=True,
                 capture_output=True,
                 check=False,
@@ -359,7 +360,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("6) dsh -> AGENTS.md + references", result.stderr)
+            self.assertIn("4) dsh -> AGENTS.md + references", result.stderr)
             self.assert_agents_file(dsh_root)
             self.assert_directory_equal(
                 ROOT / "rules" / "references", dsh_root / "references"
@@ -382,6 +383,109 @@ class SyncAgentRulesTest(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assert_agents_file(Path(directory) / ".dsh")
+
+    def test_syncs_rules_to_antigravity_root(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            antigravity_root = directory / ".gemini" / "config"
+            codex_root = directory / ".codex"
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(antigravity_root)
+            environment["CODEX_ROOT"] = str(codex_root)
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="1\n2\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(
+                "2) antigravity -> AGENTS.md + references",
+                result.stderr,
+            )
+            self.assert_agents_file(antigravity_root)
+            self.assertFalse((antigravity_root / "plugin.json").exists())
+            self.assert_directory_equal(
+                ROOT / "rules" / "references", antigravity_root / "references"
+            )
+            self.assertLessEqual(
+                (antigravity_root / "AGENTS.md").stat().st_size,
+                24_000,
+            )
+            self.assertFalse(codex_root.exists())
+
+    def test_antigravity_defaults_to_home_gemini_config(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            environment = os.environ.copy()
+            environment["HOME"] = str(directory)
+            environment.pop("ANTIGRAVITY_ROOT", None)
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="rules\nantigravity\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            target = directory / ".gemini" / "config"
+            self.assert_agents_file(target)
+            self.assert_directory_equal(
+                ROOT / "rules" / "references", target / "references"
+            )
+            self.assertEqual(
+                sorted(path.name for path in target.iterdir()),
+                ["AGENTS.md", "references"],
+            )
+
+    def test_antigravity_rules_alias_agy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            target = Path(temporary_directory) / "config"
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(target)
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="rules\nagy\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assert_agents_file(target)
+
+    def test_rejects_blank_antigravity_root(self) -> None:
+        environment = os.environ.copy()
+        environment["ANTIGRAVITY_ROOT"] = "   "
+
+        for label, input_text in (("rules", "1\n2\n"), ("skills", "2\n2\n1\n")):
+            with self.subTest(flow=label):
+                result = subprocess.run(
+                    ["bash", str(SYNC_SCRIPT)],
+                    input=input_text,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                    cwd=ROOT,
+                    env=environment,
+                )
+
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(
+                    "ANTIGRAVITY_ROOT cannot be empty.", result.stderr
+                )
 
     def test_qoder_cn_defaults_to_home_dot_qoder_cn(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -414,7 +518,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
         result = subprocess.run(
             ["bash", str(SYNC_SCRIPT)],
-            input="1\n5\n",
+            input="1\n7\n",
             text=True,
             capture_output=True,
             check=False,
@@ -434,7 +538,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
             result = subprocess.run(
                 ["bash", str(SYNC_SCRIPT)],
-                input="1\n2\n",
+                input="1\n5\n",
                 text=True,
                 capture_output=True,
                 check=False,
@@ -453,7 +557,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
         result = subprocess.run(
             ["bash", str(SYNC_SCRIPT)],
-            input="1\n2\n",
+            input="1\n5\n",
             text=True,
             capture_output=True,
             check=False,
@@ -535,11 +639,12 @@ class SyncAgentRulesTest(unittest.TestCase):
     def test_syncs_all_compatible_skills_to_each_target(self) -> None:
         targets = {
             "codex": "CODEX_ROOT",
-            "workbuddy": "WORKBUDDY_ROOT",
+            "antigravity": "ANTIGRAVITY_ROOT",
             "opencode": "OPENCODE_ROOT",
+            "dsh": None,
+            "workbuddy": "WORKBUDDY_ROOT",
             "zcode": "ZCODE_ROOT",
             "qoder-cn": "QODER_CN_ROOT",
-            "dsh": None,
         }
         expected_menu = "\n".join(
             f"{number}) {option}"
@@ -725,6 +830,9 @@ class SyncAgentRulesTest(unittest.TestCase):
                 environment["ZCODE_ROOT"] = str(Path(temporary_directory) / ".zcode")
                 environment["QODER_CN_ROOT"] = str(
                     Path(temporary_directory) / ".qoder-cn"
+                )
+                environment["ANTIGRAVITY_ROOT"] = str(
+                    Path(temporary_directory) / ".gemini" / "config"
                 )
 
                 result = subprocess.run(

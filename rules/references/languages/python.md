@@ -36,38 +36,23 @@ settings for generated code.
   them only when required by an established Python <3.10 compatibility
   constraint or when an out-of-scope legacy file must remain stylistically
   consistent.
-- Use built-in generics. For container annotations, choose the weakest
-  `collections.abc` contract that supports every operation the code requires:
-  use `Iterable[T]` for a single traversal, `Sized` for length only,
-  `Container[T]` for membership checks only, and `Collection[T]` for iteration,
-  length, and membership checks. Use `Sequence[T]` for indexed sequence access,
-  `Mapping[K, V]` for key-based reads, and `Set[T]` for set semantics and
-  operations. When mutation is required, consider `MutableSequence[T]`,
-  `MutableMapping[K, V]`, or `MutableSet[T]` before concrete containers. Use
-  `list[T]`, `dict[K, V]`, or `set[T]` when concrete-container behavior or
-  ownership of that concrete type is part of the contract. For repeated
-  traversal or materialized storage, use a stronger contract than `Iterable[T]`
-  or explicitly materialize the input. See the
+- Use built-in generics, and on Python 3.9+ import collection ABCs (including
+  `Callable`) from `collections.abc` rather than `typing` (keep `typing` for
+  `Any`, `Literal`, `Protocol`, and `TypedDict`, or older-version compatibility).
+  For inputs, choose the weakest `collections.abc` contract supporting the
+  required operations (`Iterable`, `Sized`, `Container`, `Collection`,
+  `Sequence`, `Mapping`, `Set`, or `Mutable*`), using `list`/`dict`/`set` when
+  concrete behavior or ownership is part of the contract. Require a stronger
+  contract than `Iterable[T]` or materialize explicitly for repeated traversal
+  or storage. See the
   [collection ABC definitions](https://docs.python.org/3/library/collections.abc.html#collections-abstract-base-classes).
-- On Python 3.9+, import collection ABCs such as `Iterable`, `Sequence`,
-  `Mapping`, and `Callable` from `collections.abc`, not their deprecated
-  `typing` aliases. Use `typing` for constructs it owns, such as `Any`,
-  `Literal`, `Protocol`, and `TypedDict`; preserve an established older-version
-  compatibility requirement.
-- For generator functions decorated with `@contextmanager`, annotate the
-  return type as `Generator[T, None, None]`; for `@asynccontextmanager`, use
-  `AsyncGenerator[T, None]`. Import these types from `collections.abc` on
-  Python 3.9+. Do not use `Iterator[T]` or `AsyncIterator[T]` for these
-  decorated functions. Spell out the type parameters to support Python 3.11
-  and 3.12, where the trailing parameters have no defaults.
-  The Iterator-based overloads are deprecated in
-  [typeshed](https://github.com/python/typeshed/blob/main/stdlib/contextlib.pyi);
-  this is a typing deprecation, not a Python runtime prohibition.
-- Distinguish generator implementations from context-manager factories:
-  ordinary functions returning an existing context manager should use
+- Annotate `@contextmanager` generators with `Generator[T, None, None]` and
+  `@asynccontextmanager` generators with `AsyncGenerator[T, None]` (from
+  `collections.abc` on 3.9+, spelling out type parameters for Python 3.11–3.12),
+  not deprecated `Iterator`/`AsyncIterator` overloads. Use
   `AbstractContextManager[T]` or `AbstractAsyncContextManager[T]` from
-  `contextlib`. Keep `Iterator[T]` and `AsyncIterator[T]` for ordinary
-  iteration contracts where appropriate; do not replace them indiscriminately.
+  `contextlib` for ordinary factories returning a context manager, and keep
+  `Iterator`/`AsyncIterator` for normal iteration.
 - Use `TypedDict` for a mapping-shaped contract, `dataclass` for a plain data
   carrier, and Pydantic v2 models for validated I/O. Do not use a runtime model
   for a local internal record without validation needs.
@@ -89,59 +74,35 @@ settings for generated code.
 
 ## Formatting And Naming
 
-- Use four spaces per indentation level; do not use tabs for indentation.
-- Keep short, readable function calls on one line. For generated multiline
-  calls and function definitions, use hanging indentation: put no arguments
-  or parameters on the opening line, indent them by four spaces relative to
-  the statement's starting indentation, place one argument or parameter per
-  line, and retain a trailing comma. Put the closing parenthesis on its own
-  line aligned with the statement's starting indentation; for definitions,
-  keep the return annotation and colon after it. Do not use vertical alignment
-  under the first argument or parameter.
-- Use implicit continuation inside parentheses, brackets, or braces instead
-  of backslash continuations. For multiline list, tuple, set, and dictionary
-  literals, place one element or key-value pair per line, retain a trailing
-  comma, and align the closing delimiter with the containing expression's
-  base indentation. Apply indentation recursively to nested expressions;
-  do not add trailing commas to comprehensions or generator expressions.
-- Use a single space around assignment and binary operators, following PEP 8
-  exceptions such as exponentiation. Do not add spaces around `=` in keyword
-  arguments or unannotated parameter defaults; use spaces around `=` for
-  annotated parameter defaults, such as `limit: int = 10`.
-- Separate top-level functions and classes with two blank lines and methods
-  with one blank line. Inside functions, use blank lines to separate logical
-  steps, not individual statements.
-- Use `snake_case` for functions, variables, and parameters, `CapWords` for
-  classes, and `UPPER_SNAKE_CASE` for constants. Preserve names required by
+- Keep short, readable calls on one line. For generated multiline calls,
+  function definitions, and list/tuple/set/dict literals, use hanging
+  indentation: put no items on the opening line, indent by four spaces from the
+  statement or expression base, place one item per line with a trailing comma
+  (recursively for nested expressions, but never in comprehensions or generator
+  expressions), and align the closing delimiter on its own line (keeping
+  `-> ReturnType:` after `)`). Do not vertically align under the first item.
+- Follow PEP 8 naming (`snake_case`, `CapWords`, `UPPER_SNAKE_CASE`), operator
+  spacing, and blank-line conventions while preserving names required by
   existing public contracts or external schemas.
 
 ## Design And Imports
 
 - Prefer simple module functions and concrete classes. Introduce a small,
-  consumer-owned `Protocol` when multiple implementations or a useful boundary
-  test seam exists; use `ABC` only when nominal inheritance or shared
-  implementation is required.
-- When a concrete class is intentionally a named implementation of a
-  `Protocol`, explicitly inherit that `Protocol` when the contract is in a
-  neutral dependency layer and doing so does not create a circular dependency.
-  Retain structural conformance when explicit inheritance would
-  reverse the intended dependency direction or cross an ownership boundary.
-- Keep imports at module level by default. A local import is acceptable for a
-  proven circular dependency, optional dependency, startup-cost boundary, or
-  framework registration constraint; keep the reason apparent.
-- Group imports into standard library, third-party, and local application
-  imports, with a blank line between groups. Avoid wildcard imports; import
-  the names or modules used by the file explicitly.
-- Prefer keyword arguments when they clarify call sites, but preserve public
-  call compatibility and conventional positional parameters.
-- Do not use mutable objects such as lists, dictionaries, or sets as function
-  parameter defaults. Use `None` and create a fresh value inside the function;
-  when `None` is a meaningful input, use a distinct sentinel. For dataclass
-  fields with mutable defaults, use `field(default_factory=...)`.
-- Do not introduce parameter dictionaries, wrapper objects, or temporary
-  variables solely to shorten a call. Introduce a parameter object when the
-  values form a cohesive concept shared across call sites, not based only on
-  argument count.
+  consumer-owned `Protocol` for multiple implementations or a boundary test
+  seam, and `ABC` only when nominal inheritance or shared implementation is
+  required. Inherit a `Protocol` explicitly when it lives in a neutral layer
+  without creating a cycle; keep structural conformance across ownership
+  boundaries.
+- Keep explicit imports at module level (grouped as standard library,
+  third-party, local) without wildcards. Use a local import only for a proven
+  cycle, optional dependency, startup-cost boundary, or framework registration
+  constraint, keeping the reason clear.
+- Prefer keyword arguments when they clarify call sites while preserving public
+  call compatibility. Never use mutable parameter defaults: default to `None`
+  (or a sentinel when `None` is valid) and allocate inside the function, or use
+  `field(default_factory=...)` on dataclasses.
+- Introduce a parameter object only when values form a cohesive concept shared
+  across call sites, not merely to reduce argument count or shorten a call.
 
 ## Errors, Resources, And Async
 
@@ -171,38 +132,26 @@ settings for generated code.
 
 ## Frameworks And Persistence
 
-- For greenfield services and persistence work, prefer FastAPI, Pydantic v2,
-  SQLAlchemy 2.x, and Alembic where needed; do not add unused frameworks.
-- In FastAPI services, use explicit request/response models, `Depends` for
-  dependency injection, and the service's stable error envelope.
-- In Pydantic v2 projects, use v2 APIs and validators. Preserve an established
-  v1 compatibility requirement unless migration is in scope.
-- In SQLAlchemy 2.x projects, use typed models, queries, and session patterns.
-  Use the repository's migration framework as the source of truth.
-- Keep transport validation, dependency injection, ORM/session ownership, and
-  domain logic separated enough that core behavior can be tested without a
-  live framework stack.
+- For greenfield services and persistence, prefer FastAPI (explicit
+  request/response models, `Depends`, stable error envelope), Pydantic v2
+  (preserving established v1 compatibility unless migrating), SQLAlchemy 2.x
+  (typed models, queries, and session patterns), and Alembic (or the
+  repository's migration tool as source of truth); do not add unused frameworks.
+- Separate transport validation, dependency injection, ORM/session ownership,
+  and domain logic enough to test core behavior without a live framework stack.
 
 ## Documentation And Verification
 
-- Document public contracts and non-obvious invariants. Comments explain why,
-  ownership, and edge behavior rather than narrating syntax. Follow the
-  repository's prose language; when none is established, use Chinese for new or
-  changed comments.
-- Follow [PEP 257](https://peps.python.org/pep-0257/) for docstrings: use triple
-  double quotes, start with a concise summary, and separate any detailed
-  description from the summary with a blank line. Describe parameter meaning,
-  return semantics, side effects, and raised exceptions when they are not
-  apparent from the signature. Do not repeat type annotations in prose or
-  add docstrings that only restate an obvious function name.
-- Use the repository's test framework; for greenfield work, prefer pytest. Keep
-  real domain logic with fakes or mocks only at external I/O and ownership
-  boundaries.
-- Use the repository's linter and type-checker configuration; for greenfield
-  work, prefer Ruff for linting and formatting. Ruff does not replace a type
-  checker. Use a formatter only when it preserves the explicit formatting
-  rules above. Report remaining formatter conflicts; do not change project
-  configuration or suppress diagnostics merely to resolve them. Other
-  diagnostic suppressions require a narrow, documented reason.
-- Select targeted tests and tool checks, and their stopping conditions,
-  according to `workflow/verification.md`.
+- Document public contracts and non-obvious invariants; comments should explain
+  why, ownership, and edge behavior rather than syntax, defaulting to Chinese
+  when the repository establishes no prose language. Follow
+  [PEP 257](https://peps.python.org/pep-0257/) for docstrings, covering
+  parameter/return semantics, side effects, and raised exceptions not apparent
+  from the signature without repeating types or obvious names.
+- Use the repository's test, lint, and type-check setup (preferring pytest and
+  Ruff plus a type checker for greenfield work), mocking only at external I/O
+  or ownership boundaries, and select checks per `workflow/verification.md`.
+- Use a formatter only when it preserves the explicit formatting rules above.
+  Report remaining formatter conflicts without changing project configuration or
+  suppressing diagnostics; any other diagnostic suppression needs a narrow,
+  documented reason.

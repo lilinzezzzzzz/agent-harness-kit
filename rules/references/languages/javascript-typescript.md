@@ -10,20 +10,17 @@ server-only or script work does not load that reference automatically.
   module system, and existing build, lint, type-check, and test commands from
   repository configuration. Preserve the lockfile and use its owning package
   manager; do not create a competing lockfile or mix installation tools.
-- When a project requires Node.js and has no established version management
-  scheme, prefer nvm for local development where the platform and shell support
-  it. When adopting nvm, declare the version in a project-level `.nvmrc`. Do
-  not introduce Node.js, nvm, or `.nvmrc` into projects that do not require
-  Node.js. See the [nvm project version documentation](https://github.com/nvm-sh/nvm#nvmrc).
-- Before dependency installation, builds, or tests that rely on Node.js, verify
-  the version in the effective execution environment and activate the required
-  version if necessary. Preserve existing version managers and CI/container
-  version configuration; do not migrate tooling or upgrade Node.js solely to
-  satisfy the nvm preference. If nvm is unavailable or unsuitable, use a
-  project-compatible mechanism or an already compliant runtime; if the required
-  version cannot be provided, report that prerequisite rather than forcing
-  tool installation or shell changes merely to use nvm. Inspect conflicting
-  version declarations and make the conflict explicit before choosing a version.
+- When a project requires Node.js and has no version-management scheme, prefer
+  nvm with a project-level `.nvmrc` for local development where the platform
+  and shell support it ([nvm `.nvmrc` docs](https://github.com/nvm-sh/nvm#nvmrc));
+  never add Node.js, nvm, or `.nvmrc` to projects that do not require Node.js.
+  Before Node-dependent installs, builds, or tests, verify and activate the
+  required version in the execution environment, surfacing any conflicting
+  version declarations before choosing one. Preserve existing version managers
+  and CI/container configuration without migrating tooling or upgrading Node.js
+  for nvm; if nvm is unavailable or unsuitable, use a project-compatible
+  mechanism or compliant runtime, or report the missing version prerequisite
+  rather than forcing tool installs or shell changes.
 - Follow existing language, formatter, compiler, and lint conventions. Do not
   migrate JavaScript to TypeScript, change ESM/CommonJS boundaries, upgrade
   broad dependency sets, or weaken checks to finish a local task. In a new
@@ -44,13 +41,14 @@ server-only or script work does not load that reference automatically.
 ## Types And Data Boundaries
 
 - Use types to describe valid states and public contracts. Prefer simple unions
-  and explicit narrowing over complex generic machinery; use discriminated
-  unions when they make state transitions safer and clearer.
-- Treat untrusted external values as unknown until parsed or validated at the
-  owning boundary. Annotations, assertions, and generated client types do not
-  validate network responses, stored data, environment values, or user input
-  at runtime. Reuse existing validators rather than adding a schema library or
-  repeatedly validating trusted internal values without a reason.
+  and explicit narrowing ([TypeScript narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html))
+  over complex generic machinery; use discriminated unions when they make state
+  transitions safer and clearer.
+- Treat untrusted external values as `unknown` until parsed or validated at the
+  owning boundary; annotations, [type assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions),
+  and generated client types do not validate network responses, stored data,
+  environment values, or user input at runtime. Reuse existing validators
+  rather than adding a schema library or re-validating trusted internal values.
 - Avoid introducing `any`, non-null assertions, broad casts, or suppression
   comments to hide errors. Narrow nullable values and handle missing branches.
   A necessary interop exception should be narrow, justified, and contained at
@@ -86,12 +84,6 @@ server-only or script work does not load that reference automatically.
 - Follow `workflow/verification.md` and repository commands. Type-checking,
   transpilation, bundling, and runtime tests establish different properties;
   do not claim one passed merely because another did.
-- For changed executable behavior, exercise relevant runtime boundaries,
-  rejection paths, nullable inputs, and cleanup using existing test tools.
-  Do not introduce a new framework or force a full suite for every small edit.
-- Check official documentation for version-sensitive runtime, compiler, or
-  package behavior. The
-  [TypeScript narrowing handbook](https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
-  explains control-flow narrowing; the
-  [type assertion documentation](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)
-  explains why assertions do not add runtime validation.
+- Exercise changed runtime boundaries, rejection paths, nullable inputs, and
+  cleanup with existing test tools, and check official documentation for
+  version-sensitive runtime, compiler, or package behavior.
