@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
     "antigravity/rename-conversation/SKILL.md": ("git-worktree-list.md",),
-    "codex/rename-worktree-chat/SKILL.md": ("worktree-chat-title.md",),
+    "codex/rename-chat/SKILL.md": ("worktree-chat-title.md",),
     "general/cleanup-worktree/SKILL.md": ("git-worktree-list.md",),
     "general/code-changes-review/SKILL.md": (
         "git-remote-base-resolution.md",
@@ -783,9 +783,9 @@ class SyncAgentRulesTest(unittest.TestCase):
             entry.parent
             for entry in (source_skills / "antigravity").glob("*/SKILL.md")
         ]
-        self.assertIn("rename-worktree-chat", {p.name for p in codex_directories})
+        self.assertIn("rename-chat", {p.name for p in codex_directories})
         self.assertIn("rename-conversation", {p.name for p in antigravity_directories})
-        self.assertNotIn("rename-worktree-chat", {p.name for p in general_directories})
+        self.assertNotIn("rename-chat", {p.name for p in general_directories})
         self.assertNotIn("rename-conversation", {p.name for p in general_directories})
 
         for menu_number, target in enumerate(targets, start=1):
@@ -831,13 +831,13 @@ class SyncAgentRulesTest(unittest.TestCase):
                     {"_shared", *(path.name for path in compatible)},
                 )
                 if target == "codex":
-                    self.assertIn("rename-worktree-chat", result.stderr)
+                    self.assertIn("rename-chat", result.stderr)
                     self.assertNotIn("rename-conversation", result.stderr)
                 elif target == "antigravity":
                     self.assertIn("rename-conversation", result.stderr)
-                    self.assertNotIn("rename-worktree-chat", result.stderr)
+                    self.assertNotIn("rename-chat", result.stderr)
                 else:
-                    self.assertNotIn("rename-worktree-chat", result.stderr)
+                    self.assertNotIn("rename-chat", result.stderr)
                     self.assertNotIn("rename-conversation", result.stderr)
                 self.assert_directory_equal(
                     source_skills / "_shared", target_skills / "_shared"

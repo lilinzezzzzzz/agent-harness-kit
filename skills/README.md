@@ -18,8 +18,8 @@
 | [create-worktree-init](general/create-worktree-init/SKILL.md) | 分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本 |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
 | [rebase-as-new-branch](general/rebase-as-new-branch/SKILL.md) | 基于用户指定 base，在确认后通过 rebase 将分支独有提交重建到新版本分支，保留原分支 |
+| [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
 | [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，封装 `ConversationService` 读写 |
-| [rename-worktree-chat](codex/rename-worktree-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
 
 使用时提供任务所需的上下文，例如目标仓库、提交范围或 base ref。需要显式调用
 的技能应按其 `SKILL.md` 要求指定名称；生成文案与实际提交、变更历史是不同的
@@ -67,7 +67,7 @@ skills/
 Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录对应一个可选技能。
 
 所有技能均安装到目标的 `skills/<skill-name>/`。例如，
-`skills/codex/rename-worktree-chat/` 安装到 `~/.codex/skills/rename-worktree-chat/`，
+`skills/codex/rename-chat/` 安装到 `~/.codex/skills/rename-chat/`，
 `skills/antigravity/rename-conversation/` 安装到 `~/.gemini/config/skills/rename-conversation/`，
 均可原位更新现有安装。`general/` 与同一目标专属分组（如 `codex/`、`antigravity/`）中的技能名必须唯一，避免指向同一安装路径；不同目标专属分组可维护同名技能。
 
@@ -88,6 +88,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | `git-draft-pr-or-mr`、`draft-pr-or-mr` | `create-pr-or-mr` |
 | `git-restack-from-base` | `rebase-as-new-branch` |
 | `rename-worktree-chat`（Antigravity） | `rename-conversation` |
+| `rename-worktree-chat`（Codex） | `rename-chat` |
 | `workspace-context`、`currrent-workspace-context` | `current-workspace-context` |
 
 对每个装过旧版技能的目标，按以下顺序迁移。
