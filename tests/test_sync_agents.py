@@ -12,11 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
     "antigravity/rename-worktree-chat/SKILL.md": ("git-worktree-list.md",),
-    "codex/create-project-worktree/SKILL.md": (
-        "git-remote-base-resolution.md",
-        "worktree-chat-title.md",
-    ),
     "codex/rename-worktree-chat/SKILL.md": ("worktree-chat-title.md",),
+    "general/cleanup-worktree/SKILL.md": ("git-worktree-list.md",),
     "general/code-changes-review/SKILL.md": (
         "git-remote-base-resolution.md",
         "code-quality-review-checklist.md",
@@ -139,6 +136,11 @@ class SyncAgentRulesTest(unittest.TestCase):
             if source_entry.is_file():
                 self.assertEqual(
                     target_entry.read_bytes(), source_entry.read_bytes()
+                )
+                self.assertEqual(
+                    os.access(target_entry, os.X_OK),
+                    os.access(source_entry, os.X_OK),
+                    str(relative_path),
                 )
 
     def assert_shared_skill_references(
@@ -774,11 +776,6 @@ class SyncAgentRulesTest(unittest.TestCase):
         general_directories = [
             entry.parent for entry in (source_skills / "general").glob("*/SKILL.md")
         ]
-        codex_only = {
-            "cleanup-project-worktree",
-            "create-project-worktree",
-            "worktree-environment-setup",
-        }
         codex_directories = [
             entry.parent for entry in (source_skills / "codex").glob("*/SKILL.md")
         ]
@@ -786,8 +783,6 @@ class SyncAgentRulesTest(unittest.TestCase):
             entry.parent
             for entry in (source_skills / "antigravity").glob("*/SKILL.md")
         ]
-        self.assertTrue(codex_only.issubset(path.name for path in codex_directories))
-        self.assertTrue(codex_only.isdisjoint(path.name for path in general_directories))
         self.assertIn("rename-worktree-chat", {p.name for p in codex_directories})
         self.assertIn("rename-worktree-chat", {p.name for p in antigravity_directories})
         self.assertNotIn("rename-worktree-chat", {p.name for p in general_directories})
@@ -834,11 +829,6 @@ class SyncAgentRulesTest(unittest.TestCase):
                     {path.name for path in target_skills.iterdir()},
                     {"_shared", *(path.name for path in compatible)},
                 )
-                for skill in codex_only:
-                    if target == "codex":
-                        self.assertIn(skill, result.stderr)
-                    else:
-                        self.assertNotIn(skill, result.stderr)
                 if target in {"codex", "antigravity"}:
                     self.assertIn("rename-worktree-chat", result.stderr)
                 else:

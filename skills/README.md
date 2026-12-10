@@ -8,18 +8,18 @@
 | Skill | 适用场景 |
 | --- | --- |
 | [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 分析 API 契约、调用链、业务分支、副作用和错误行为 |
-| [cleanup-project-worktree](codex/cleanup-project-worktree/SKILL.md) | 从任意会话盘点哪些工作树可清理。仅要求盘点时只读列出结果；用户确认清理范围后，用 `git worktree remove` 移除选定的普通 Git 工作树，默认清理对应的本地分支和已确认的远端源分支（如存在）。托管工作树仅列出，聊天和独立项目入口分别授权 |
+| [cleanup-worktree](general/cleanup-worktree/SKILL.md) | 从任意会话盘点可清理的 Git worktree；仅盘点时只读列出，确认清理范围后用 `git worktree remove` 移除选定 linked worktree，并按确认范围清理对应本地分支和远端源分支 |
 | [code-changes-review](general/code-changes-review/SKILL.md) | 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支 |
 | [code-quality-review](general/code-quality-review/SKILL.md) | 定向代码质量检查或开发收尾，可覆盖本次全部改动，按请求给建议或做最小等价整理 |
 | [commit-and-merge-pr](general/commit-and-merge-pr/SKILL.md) | 提交改动并向用户选定的目标分支提 PR，仅在明确授权后合并 |
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
 | [create-pr-or-mr](general/create-pr-or-mr/SKILL.md) | 根据用户指定 base 和真实 diff 起草 PR/MR 标题与描述 |
-| [create-project-worktree](codex/create-project-worktree/SKILL.md) | 基于用户选择的起始 ref 新建并附加 Codex 托管工作树，更新聊天标签并按项目环境初始化 |
+| [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
+| [create-worktree-init](general/create-worktree-init/SKILL.md) | 分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本 |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
 | [rebase-as-new-branch](general/rebase-as-new-branch/SKILL.md) | 基于用户指定 base，在确认后通过 rebase 将分支独有提交重建到新版本分支，保留原分支 |
 | [rename-worktree-chat](codex/rename-worktree-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
 | [rename-worktree-chat](antigravity/rename-worktree-chat/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，封装 `ConversationService` 读写 |
-| [worktree-environment-setup](codex/worktree-environment-setup/SKILL.md) | 分析 Codex 托管 worktree 初始化需求，生成或更新 .worktreeinclude，并提供 macOS 环境设置脚本 |
 
 使用时提供任务所需的上下文，例如目标仓库、提交范围或 base ref。需要显式调用
 的技能应按其 `SKILL.md` 要求指定名称；生成文案与实际提交、变更历史是不同的

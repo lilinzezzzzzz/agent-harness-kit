@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cleanup Worktree"
+  short_description: "只读盘点可清理的 Git worktree，经确认后安全移除工作树及对应本地、远端分支"
+  default_prompt: "使用 $cleanup-worktree 盘点当前仓库可清理的 Git worktree 及对应分支，列明清理范围并等待确认后再执行。"
