@@ -770,7 +770,7 @@ class SyncAgentRulesTest(unittest.TestCase):
         }
         expected_menu = "\n".join(
             f"{number}) {option}"
-            for number, option in enumerate([*targets, "exit"], start=1)
+            for number, option in enumerate([*targets, "all", "exit"], start=1)
         )
         source_skills = ROOT / "skills"
         general_directories = [
@@ -1049,6 +1049,157 @@ class SyncAgentRulesTest(unittest.TestCase):
                 self.assertIn(
                     "Standard input is closed (EOF); aborting.", result.stderr
                 )
+
+    def test_syncs_rules_to_all_targets(self) -> None:
+        targets = {
+            "codex": ("CODEX_ROOT", "references"),
+            "antigravity": ("ANTIGRAVITY_ROOT", "skills/_references"),
+            "opencode": ("OPENCODE_ROOT", "references"),
+            "dsh": (None, "references"),
+            "workbuddy": ("WORKBUDDY_ROOT", "references"),
+            "zcode": ("ZCODE_ROOT", "references"),
+            "qoder-cn": ("QODER_CN_ROOT", "references"),
+        }
+        for label, input_text in (("menu number", "1\n8\n"), ("name", "rules\nall\n")):
+            with (
+                self.subTest(selection=label),
+                tempfile.TemporaryDirectory() as temporary_directory,
+            ):
+                directory = Path(temporary_directory)
+                environment = {**os.environ, "HOME": str(directory)}
+                target_roots = {"dsh": directory / ".dsh"}
+                for name, (variable, _) in targets.items():
+                    if variable:
+                        target_roots[name] = directory / "configured" / name
+                        environment[variable] = str(target_roots[name])
+
+                result = subprocess.run(
+                    ["bash", str(SYNC_SCRIPT)],
+                    input=input_text,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                    cwd=ROOT,
+                    env=environment,
+                    timeout=15,
+                )
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("8) all -> sync all rules targets", result.stderr)
+                for name, (_, references_subpath) in targets.items():
+                    root = target_roots[name]
+                    self.assert_agents_file(root, references_subpath=references_subpath)
+                    self.assert_directory_equal(
+                        ROOT / "rules" / "references", root / references_subpath
+                    )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            codex_root = directory / "codex"
+            environment = {
+                **os.environ,
+                "HOME": str(directory),
+                "CODEX_ROOT": str(codex_root),
+                "QODER_CN_ROOT": "   ",
+            }
+            failed = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="1\n8\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+                timeout=10,
+            )
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn("QODER_CN_ROOT cannot be empty.", failed.stderr)
+            self.assertFalse(codex_root.exists())
+
+    def test_syncs_skills_to_all_targets(self) -> None:
+        targets = {
+            "codex": "CODEX_ROOT",
+            "antigravity": "ANTIGRAVITY_ROOT",
+            "opencode": "OPENCODE_ROOT",
+            "dsh": None,
+            "workbuddy": "WORKBUDDY_ROOT",
+            "zcode": "ZCODE_ROOT",
+            "qoder-cn": "QODER_CN_ROOT",
+        }
+        source_skills = ROOT / "skills"
+        general_directories = [
+            entry.parent for entry in (source_skills / "general").glob("*/SKILL.md")
+        ]
+        codex_directories = [
+            entry.parent for entry in (source_skills / "codex").glob("*/SKILL.md")
+        ]
+        antigravity_directories = [
+            entry.parent
+            for entry in (source_skills / "antigravity").glob("*/SKILL.md")
+        ]
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            environment = {**os.environ, "HOME": str(directory), "COLUMNS": "200"}
+            target_roots = {"dsh": directory / ".dsh"}
+            for name, variable in targets.items():
+                if variable:
+                    target_roots[name] = directory / "configured" / name
+                    environment[variable] = str(target_roots[name])
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="2\n8\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+                timeout=20,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for name, root in target_roots.items():
+                target_skills = root / "skills"
+                compatible = list(general_directories)
+                if name == "codex":
+                    compatible.extend(codex_directories)
+                elif name == "antigravity":
+                    compatible.extend(antigravity_directories)
+                self.assertEqual(
+                    {path.name for path in target_skills.iterdir()},
+                    {"_shared", *(path.name for path in compatible)},
+                )
+                self.assert_directory_equal(
+                    source_skills / "_shared", target_skills / "_shared"
+                )
+                for source_skill in compatible:
+                    self.assert_directory_equal(
+                        source_skill, target_skills / source_skill.name
+                    )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            codex_root = directory / "codex"
+            environment = {
+                **os.environ,
+                "HOME": str(directory),
+                "CODEX_ROOT": str(codex_root),
+                "ANTIGRAVITY_ROOT": "   ",
+            }
+            failed = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="2\n8\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+                timeout=10,
+            )
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn("ANTIGRAVITY_ROOT cannot be empty.", failed.stderr)
+            self.assertFalse(codex_root.exists())
 
     def test_rejects_empty_opencode_root_for_config(self) -> None:
         environment = os.environ.copy()

@@ -58,8 +58,8 @@ skills/
 ./sync-agents.sh
 ```
 
-依次选择 `skills`、目标 assistant、单个技能或 `all`。目标和技能菜单使用
-显示的数字选择，`all` 表示所选目标支持的全部技能。支持的目标及根目录环境变量见
+依次选择 `skills`、目标 assistant（或选择 `all` 一键同步全部目标各自支持的全部技能）、单个技能或 `all`。目标和技能菜单使用
+显示的数字选择，`all` 在目标菜单表示全部目标，在技能菜单表示所选目标支持的全部技能。支持的目标及根目录环境变量见
 [Rules 的同步说明](../rules/README.md#同步)。
 
 [同步脚本](../sync-agents.sh)为所有目标列出 `skills/general/` 下的通用技能，为 Codex 额外列出

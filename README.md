@@ -167,16 +167,16 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `OPENCODE_ROOT/opencode.jsonc`；`OPENCODE_ROOT` 默认是
   `~/.config/opencode`
 - **rules 流程**: 先选择 `codex`、`antigravity`（别名 `agy`）、`opencode`、`dsh`、
-  `workbuddy`、`zcode` 或 `qoder-cn`。Codex、Antigravity、OpenCode、WorkBuddy、ZCode
+  `workbuddy`、`zcode`、`qoder-cn` 或 `all`（一键同步全部 7 个目标）。Codex、Antigravity、OpenCode、WorkBuddy、ZCode
   和 Qoder CN 的默认根目录可分别通过 `CODEX_ROOT`、`ANTIGRAVITY_ROOT`、`OPENCODE_ROOT`、
   `WORKBUDDY_ROOT`、`ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
   `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，Antigravity 默认同步到
   `~/.gemini/config`
 - **skills 流程**中，所有目标的菜单都提供通用技能，Codex 和 Antigravity 的菜单还分别提供各自专属技能。
-  可选择单个技能，或选择 `all` 同步所选目标支持的全部技能。分组与安装路径见
+  在目标菜单可直接选 `all`（数字菜单 `2` -> `8`）一键同步全部 7 个目标各自支持的全部技能，也可先选单个目标再选单个技能或 `all`。分组与安装路径见
   [技能同步说明](skills/README.md#同步)。
 - **目标选择**: rules 和 skills 按顺序提供 `codex`、`antigravity`、`opencode`、`dsh`、
-  `workbuddy`、`zcode`、`qoder-cn`
+  `workbuddy`、`zcode`、`qoder-cn`、`all`
 - **Antigravity 用户级全局配置**: Antigravity 默认同步到 `~/.gemini/config/`，
   `AGENTS.md` 作为用户级全局规则在所有项目生效，`references/` 镜像到
   `skills/_references/` 按需读取（避免 `~/.gemini/config/references/` 被硬编码保护边界
@@ -204,6 +204,8 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 ### 2. 典型用法
 
+- 选择 `rules` -> `all`（数字菜单 `1` -> `8`）：一键把 `AGENTS.md` 和 `references/`（Antigravity 为 `skills/_references/`）同步到全部 7 个目标
+- 选择 `skills` -> `all`（数字菜单 `2` -> `8`）：一键把 `skills/_shared` 和各目标兼容的全部技能同步到全部 7 个目标
 - 选择 `rules` -> `codex`：把 `rules/baseline.md` 同步为 Codex 根目录的
   `AGENTS.md`，并把 `rules/references/` 下的源规则同步到 `references/`
 - 选择 `rules` -> `workbuddy`：把 `rules/baseline.md` 同步为 WorkBuddy 根目录的
