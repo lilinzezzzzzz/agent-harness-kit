@@ -1,5 +1,5 @@
 ---
-name: rename-worktree-chat
+name: rename-conversation
 description: 为 Antigravity 对话标题加上工作区标识。用于用户要求按主工作区（primary）或 linked worktree 当前 Git 分支名重命名当前对话或指定对话的场景，也支持仅拟定标题。
 ---
 
@@ -9,7 +9,7 @@ description: 为 Antigravity 对话标题加上工作区标识。用于用户要
 
 ## 脚本调用约定
 
-优先使用本技能安装目录中的脚本路径（默认 `~/.gemini/config/skills/rename-worktree-chat/scripts/conversation_title.py`；在源码仓库内调试时可使用仓库内路径）。
+优先使用本技能安装目录中的脚本路径（默认 `~/.gemini/config/skills/rename-conversation/scripts/conversation_title.py`；在源码仓库内调试时可使用仓库内路径）。
 
 - `inspect` 只执行本地只读 Git 查询，在标准沙箱内直接运行。
 - `get`、`set`、`list` 调用本机 `ConversationService`（从进程环境变量读取地址与 CSRF token，不要在命令行拼接 `$ANTIGRAVITY_*` 变量）。如标准沙箱返回 HTTP 403（`Port ... not allowed for HTTP`）或连接受限，**仅将这一条单独的脚本命令**切到非沙箱重试，保持 `python3 <脚本路径> <子命令> ...` 的直接参数形式，避免 shell 变量展开和命令串接，便于用户一次性授权。
@@ -19,7 +19,7 @@ description: 为 Antigravity 对话标题加上工作区标识。用于用户要
 1. **确定工作区标签。** 在目标工作目录运行 `inspect`：
 
    ```bash
-   python3 ~/.gemini/config/skills/rename-worktree-chat/scripts/conversation_title.py inspect
+   python3 ~/.gemini/config/skills/rename-conversation/scripts/conversation_title.py inspect
    ```
 
    按共享工作树规则判定结果：
@@ -30,7 +30,7 @@ description: 为 Antigravity 对话标题加上工作区标识。用于用户要
 2. **确认目标对话并读取现有标题。** 运行 `get`：
 
    ```bash
-   python3 ~/.gemini/config/skills/rename-worktree-chat/scripts/conversation_title.py get
+   python3 ~/.gemini/config/skills/rename-conversation/scripts/conversation_title.py get
    ```
 
    - 默认针对当前对话（`ANTIGRAVITY_CONVERSATION_ID`）。
@@ -48,5 +48,5 @@ description: 为 Antigravity 对话标题加上工作区标识。用于用户要
    - 用户要求执行重命名时，先对比拟定标题与当前 `title`；一致时直接报告现有标题无需更改。否则运行 `set` 更新并核对返回的 `verified: true` 与最终标题，报告最终名称（如修改的是非当前对话，一并说明目标对话 ID）：
 
      ```bash
-     python3 ~/.gemini/config/skills/rename-worktree-chat/scripts/conversation_title.py set --title "[<工作区标签>] <标题正文>"
+     python3 ~/.gemini/config/skills/rename-conversation/scripts/conversation_title.py set --title "[<工作区标签>] <标题正文>"
      ```

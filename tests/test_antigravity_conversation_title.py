@@ -18,7 +18,7 @@ SCRIPT_PATH = (
     ROOT
     / "skills"
     / "antigravity"
-    / "rename-worktree-chat"
+    / "rename-conversation"
     / "scripts"
     / "conversation_title.py"
 )
