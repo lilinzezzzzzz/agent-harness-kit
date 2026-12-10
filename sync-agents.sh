@@ -22,6 +22,7 @@ QODER_CN_ROOT="${QODER_CN_ROOT:-$HOME/.qoder-cn}"
 ANTIGRAVITY_ROOT="${ANTIGRAVITY_ROOT:-$HOME/.gemini/config}"
 EXIT_SENTINEL="__SYNC_AGENTS_EXIT__"
 ALL_SKILLS_SENTINEL="__SYNC_AGENTS_ALL_SKILLS__"
+ALL_TARGETS_SENTINEL="__SYNC_AGENTS_ALL_TARGETS__"
 
 require_command() {
     local command_name="$1"
@@ -204,7 +205,8 @@ choose_rules_target() {
         echo "5) workbuddy -> AGENTS.md + references" >&2
         echo "6) zcode -> AGENTS.md + references" >&2
         echo "7) qoder-cn -> AGENTS.md + references" >&2
-        echo "8) exit" >&2
+        echo "8) all -> sync all rules targets" >&2
+        echo "9) exit" >&2
         if ! read -r -p "#? " target; then
             abort_closed_input
         fi
@@ -239,7 +241,11 @@ choose_rules_target() {
                 printf '%s\n' "qoder-cn"
                 return 0
                 ;;
-            8|exit)
+            8|all)
+                printf '%s\n' "$ALL_TARGETS_SENTINEL"
+                return 0
+                ;;
+            9|exit)
                 printf '%s\n' "$EXIT_SENTINEL"
                 return 0
                 ;;
@@ -289,10 +295,14 @@ choose_skill_target() {
     local COLUMNS=1
     local target=""
 
-    select target in "${SKILL_TARGETS[@]}" "exit"; do
+    select target in "${SKILL_TARGETS[@]}" "all" "exit"; do
         case "$target" in
             "")
                 echo "Invalid selection, try again." >&2
+                ;;
+            "all")
+                printf '%s\n' "$ALL_TARGETS_SENTINEL"
+                return 0
                 ;;
             "exit")
                 printf '%s\n' "$EXIT_SENTINEL"
@@ -313,19 +323,19 @@ resolve_skill_target_root() {
 
     case "$target" in
         codex)
-            printf '%s\n' "$CODEX_ROOT"
+            validated_root "$CODEX_ROOT" "CODEX_ROOT"
             ;;
         workbuddy)
-            printf '%s\n' "$WORKBUDDY_ROOT"
+            validated_root "$WORKBUDDY_ROOT" "WORKBUDDY_ROOT"
             ;;
         opencode)
-            printf '%s\n' "$OPENCODE_ROOT"
+            validated_root "$OPENCODE_ROOT" "OPENCODE_ROOT"
             ;;
         zcode)
-            printf '%s\n' "$ZCODE_ROOT"
+            validated_root "$ZCODE_ROOT" "ZCODE_ROOT"
             ;;
         qoder-cn)
-            printf '%s\n' "$QODER_CN_ROOT"
+            validated_root "$QODER_CN_ROOT" "QODER_CN_ROOT"
             ;;
         dsh)
             printf '%s\n' "$HOME/.dsh"
@@ -472,6 +482,88 @@ sync_codex_config_file() {
         "$target_root/config.toml"
 }
 
+sync_rules_target() {
+    local rules_target="$1"
+
+    case "$rules_target" in
+        codex)
+            sync_global_rules_dir "$CODEX_ROOT" "CODEX_ROOT"
+            ;;
+        workbuddy)
+            sync_global_rules_dir "$WORKBUDDY_ROOT" "WORKBUDDY_ROOT"
+            ;;
+        opencode)
+            sync_global_rules_dir "$OPENCODE_ROOT" "OPENCODE_ROOT"
+            ;;
+        zcode)
+            sync_global_rules_dir "$ZCODE_ROOT" "ZCODE_ROOT"
+            ;;
+        qoder-cn)
+            sync_global_rules_dir "$QODER_CN_ROOT" "QODER_CN_ROOT"
+            ;;
+        dsh)
+            sync_agents_file "$HOME/.dsh"
+            ;;
+        antigravity)
+            sync_global_rules_dir "$ANTIGRAVITY_ROOT" "ANTIGRAVITY_ROOT" "skills/_references"
+            ;;
+        *)
+            echo "Unsupported rules target: $rules_target" >&2
+            exit 1
+            ;;
+    esac
+}
+
+sync_all_rules_targets() {
+    local target=""
+
+    for target in "${SKILL_TARGETS[@]}"; do
+        resolve_skill_target_root "$target" >/dev/null
+    done
+
+    for target in "${SKILL_TARGETS[@]}"; do
+        sync_rules_target "$target"
+    done
+}
+
+sync_skills_for_target() {
+    local selected_target="$1"
+    shift
+    local target_root=""
+    local skill=""
+
+    target_root="$(resolve_skill_target_root "$selected_target")"
+    sync_path "$SOURCE_SHARED_SKILLS_DIR" "$target_root/skills/_shared"
+    for skill in "$@"; do
+        sync_path "$skill" "$target_root/skills/${skill##*/}"
+    done
+}
+
+sync_all_skills_targets() {
+    local target=""
+    local skill_paths=""
+    local skill=""
+    local -a skills=()
+
+    for target in "${SKILL_TARGETS[@]}"; do
+        resolve_skill_target_root "$target" >/dev/null
+        skill_paths="$(discover_compatible_skills "$target")"
+        if [[ -z "$skill_paths" ]]; then
+            echo "No compatible skills found for $target under: $SOURCE_SKILLS_DIR" >&2
+            return 1
+        fi
+    done
+
+    for target in "${SKILL_TARGETS[@]}"; do
+        skills=()
+        skill_paths="$(discover_compatible_skills "$target")"
+        while IFS= read -r skill; do
+            skills+=("$skill")
+        done <<< "$skill_paths"
+        sync_skills_for_target "$target" "${skills[@]}"
+    done
+}
+
 sync_skills() {
     local -a skills=()
     local -a selected_skills=()
@@ -479,11 +571,15 @@ sync_skills() {
     local skill_paths=""
     local selected_skill=""
     local selected_target=""
-    local target_root=""
 
     selected_target="$(choose_skill_target)"
     if [[ "$selected_target" == "$EXIT_SENTINEL" ]]; then
         exit 0
+    fi
+
+    if [[ "$selected_target" == "$ALL_TARGETS_SENTINEL" ]]; then
+        sync_all_skills_targets
+        return 0
     fi
 
     skill_paths="$(discover_compatible_skills "$selected_target")"
@@ -506,11 +602,7 @@ sync_skills() {
         selected_skills=("$selected_skill")
     fi
 
-    target_root="$(resolve_skill_target_root "$selected_target")"
-    sync_path "$SOURCE_SHARED_SKILLS_DIR" "$target_root/skills/_shared"
-    for skill in "${selected_skills[@]}"; do
-        sync_path "$skill" "$target_root/skills/${skill##*/}"
-    done
+    sync_skills_for_target "$selected_target" "${selected_skills[@]}"
 }
 
 main() {
@@ -569,33 +661,12 @@ main() {
         exit 0
     fi
 
-    case "$rules_target" in
-        codex)
-            sync_global_rules_dir "$CODEX_ROOT" "CODEX_ROOT"
-            ;;
-        workbuddy)
-            sync_global_rules_dir "$WORKBUDDY_ROOT" "WORKBUDDY_ROOT"
-            ;;
-        opencode)
-            sync_global_rules_dir "$OPENCODE_ROOT" "OPENCODE_ROOT"
-            ;;
-        zcode)
-            sync_global_rules_dir "$ZCODE_ROOT" "ZCODE_ROOT"
-            ;;
-        qoder-cn)
-            sync_global_rules_dir "$QODER_CN_ROOT" "QODER_CN_ROOT"
-            ;;
-        dsh)
-            sync_agents_file "$HOME/.dsh"
-            ;;
-        antigravity)
-            sync_global_rules_dir "$ANTIGRAVITY_ROOT" "ANTIGRAVITY_ROOT" "skills/_references"
-            ;;
-        *)
-            echo "Unsupported rules target: $rules_target" >&2
-            exit 1
-            ;;
-    esac
+    if [[ "$rules_target" == "$ALL_TARGETS_SENTINEL" ]]; then
+        sync_all_rules_targets
+        return 0
+    fi
+
+    sync_rules_target "$rules_target"
 }
 
 main "$@"
