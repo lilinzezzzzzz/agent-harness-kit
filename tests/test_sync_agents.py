@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
-    "antigravity/rename-worktree-chat/SKILL.md": ("git-worktree-list.md",),
+    "antigravity/rename-conversation/SKILL.md": ("git-worktree-list.md",),
     "codex/rename-worktree-chat/SKILL.md": ("worktree-chat-title.md",),
     "general/cleanup-worktree/SKILL.md": ("git-worktree-list.md",),
     "general/code-changes-review/SKILL.md": (
@@ -582,7 +582,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 ROOT / "rules" / "references", target / "skills" / "_references"
             )
             self.assertTrue(
-                (target / "skills" / "rename-worktree-chat" / "SKILL.md").is_file()
+                (target / "skills" / "rename-conversation" / "SKILL.md").is_file()
             )
             self.assertFalse(
                 (target / "skills" / "_references" / "SKILL.md").exists()
@@ -784,8 +784,9 @@ class SyncAgentRulesTest(unittest.TestCase):
             for entry in (source_skills / "antigravity").glob("*/SKILL.md")
         ]
         self.assertIn("rename-worktree-chat", {p.name for p in codex_directories})
-        self.assertIn("rename-worktree-chat", {p.name for p in antigravity_directories})
+        self.assertIn("rename-conversation", {p.name for p in antigravity_directories})
         self.assertNotIn("rename-worktree-chat", {p.name for p in general_directories})
+        self.assertNotIn("rename-conversation", {p.name for p in general_directories})
 
         for menu_number, target in enumerate(targets, start=1):
             with (
@@ -829,10 +830,15 @@ class SyncAgentRulesTest(unittest.TestCase):
                     {path.name for path in target_skills.iterdir()},
                     {"_shared", *(path.name for path in compatible)},
                 )
-                if target in {"codex", "antigravity"}:
+                if target == "codex":
                     self.assertIn("rename-worktree-chat", result.stderr)
+                    self.assertNotIn("rename-conversation", result.stderr)
+                elif target == "antigravity":
+                    self.assertIn("rename-conversation", result.stderr)
+                    self.assertNotIn("rename-worktree-chat", result.stderr)
                 else:
                     self.assertNotIn("rename-worktree-chat", result.stderr)
+                    self.assertNotIn("rename-conversation", result.stderr)
                 self.assert_directory_equal(
                     source_skills / "_shared", target_skills / "_shared"
                 )
@@ -848,7 +854,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             entry.parent for entry in source_skills.glob("general/*/SKILL.md")
         )
         skills.sort(key=lambda skill: skill.name)
-        target_skill = source_skills / "antigravity" / "rename-worktree-chat"
+        target_skill = source_skills / "antigravity" / "rename-conversation"
         menu_number = skills.index(target_skill) + 2
 
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -869,14 +875,14 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
 
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn(f"{menu_number}) rename-worktree-chat", result.stderr)
+            self.assertIn(f"{menu_number}) rename-conversation", result.stderr)
             target_skills = target / "skills"
             self.assertEqual(
                 sorted(path.name for path in target_skills.iterdir()),
-                ["_shared", "rename-worktree-chat"],
+                ["_shared", "rename-conversation"],
             )
             self.assert_directory_equal(
-                target_skill, target_skills / "rename-worktree-chat"
+                target_skill, target_skills / "rename-conversation"
             )
             self.assert_directory_equal(
                 source_skills / "_shared", target_skills / "_shared"
