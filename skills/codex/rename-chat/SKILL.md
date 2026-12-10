@@ -1,5 +1,5 @@
 ---
-name: rename-worktree-chat
+name: rename-chat
 description: 为 Codex 主聊天标题加上工作区标识。用于用户要求按主工作区或 worktree 标识重命名主聊天的场景，包括从侧边聊天发起的请求。
 ---
 

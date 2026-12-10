@@ -1,4 +1,0 @@
-interface:
-  display_name: "Rename Worktree Chat"
-  short_description: "为 Codex 主聊天标题添加主工作区或 worktree 标识"
-  default_prompt: "使用 $rename-worktree-chat 给主聊天标题加上工作区标识。"
