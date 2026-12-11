@@ -1,0 +1,29 @@
+// Antigravity MCP 服务器配置（JSONC）。
+// 同步到 ~/.gemini/config/mcp_config.json 时会剥离注释并整文件覆盖为标准 JSON。
+{
+  // 注册给 Antigravity 使用的 MCP（Model Context Protocol）服务器集合
+  "mcpServers": {
+    // Chrome DevTools MCP 服务：通过 CDP 远程调试端口检查与操作本地浏览器
+    "chrome-devtools-mcp": {
+      // 启动命令：使用 macOS（Apple Silicon Homebrew）安装的 mise 固定 Node 运行时
+      "command": "/opt/homebrew/bin/mise",
+      // 传递给 mise 的命令行参数列表
+      "args": [
+        // mise exec 简写，在指定工具版本环境中执行后续命令
+        "x",
+        // 指定运行 chrome-devtools-mcp 所使用的 Node.js 版本
+        "node@24.22.0",
+        // 分隔 mise 参数与实际要执行的命令
+        "--",
+        // 使用 npx 拉取并运行 MCP 包
+        "npx",
+        // 跳过 npx 首次下载包的交互确认提示
+        "-y",
+        // 指定要启动的 Chrome DevTools MCP 包及最新标签
+        "chrome-devtools-mcp@latest",
+        // 连接到本机已开启远程调试端口（9222）的 Chrome 实例
+        "--browser-url=http://127.0.0.1:9222"
+      ]
+    }
+  }
+}

@@ -9,9 +9,10 @@
 | --- | --- | --- | --- |
 | [Codex](codex/README.md) | [codex/config.toml](codex/config.toml) | `~/.codex/config.toml` | 按模板中的受管键合并 |
 | [OpenCode](opencode/README.md) | [opencode/opencode.jsonc](opencode/opencode.jsonc) | `~/.config/opencode/opencode.jsonc` | 整个文件覆盖 |
+| [Antigravity](antigravity/README.md) | [antigravity/config.jsonc](antigravity/config.jsonc)、[antigravity/mcp_config.jsonc](antigravity/mcp_config.jsonc) | `~/.gemini/config/config.json`、`~/.gemini/config/mcp_config.json` | JSONC 转标准 JSON：`config.json` 按受管键合并；`mcp_config.json` 覆盖 |
 
 具体配置值以源文件为准，合并边界、备份行为和环境准备见各 assistant 的 README。
-当前同步入口只提供这两个 assistant 的 config 选项；rules 和 skills 的目标列表更广。
+当前同步入口提供这三个 assistant 的 config 选项；rules 和 skills 的目标列表更广。
 
 ## 同步
 
@@ -21,7 +22,7 @@
 ./sync-agents.sh
 ```
 
-使用 `CODEX_ROOT` 或 `OPENCODE_ROOT` 环境变量可以改变对应目标根目录。
+使用 `CODEX_ROOT`、`OPENCODE_ROOT` 或 `ANTIGRAVITY_ROOT` 环境变量可以改变对应目标根目录。
 入口为交互式脚本，不接受命令行参数；stdin 关闭时会立即报错退出（exit 1），不会空转重试。通用依赖见
 [仓库 README](../README.md)，实现见 [sync-agents.sh](../sync-agents.sh)。
 

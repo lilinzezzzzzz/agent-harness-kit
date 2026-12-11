@@ -1008,6 +1008,50 @@ class SyncAgentRulesTest(unittest.TestCase):
                 (ROOT / "configs" / "opencode" / "opencode.jsonc").read_bytes(),
             )
 
+    def test_syncs_antigravity_config_to_antigravity_root(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            antigravity_root = directory / ".gemini" / "config"
+            antigravity_root.mkdir(parents=True)
+            (antigravity_root / "config.json").write_text(
+                '{"plugins":{"swarm":{"enabled":true}},"userSettings":{"fontSize":16,"remoteControlHostname":"local-host"}}\n',
+                encoding="utf-8",
+            )
+            (antigravity_root / "mcp_config.json").write_text(
+                '{"mcpServers":{"old":{}}}\n',
+                encoding="utf-8",
+            )
+            environment = os.environ.copy()
+            environment["ANTIGRAVITY_ROOT"] = str(antigravity_root)
+
+            result = subprocess.run(
+                ["bash", str(SYNC_SCRIPT)],
+                input="3\n3\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                cwd=ROOT,
+                env=environment,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(
+                "3) antigravity -> config.json + mcp_config.json", result.stderr
+            )
+            mcp_text = (antigravity_root / "mcp_config.json").read_text(
+                encoding="utf-8"
+            )
+            self.assertNotIn("//", mcp_text.replace("http://", ""))
+            self.assertIn("chrome-devtools-mcp", mcp_text)
+            self.assertIn("http://127.0.0.1:9222", mcp_text)
+            self.assertTrue((antigravity_root / "config.json.backup").is_file())
+            merged_config = (antigravity_root / "config.json").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn('"remoteControlHostname": "local-host"', merged_config)
+            self.assertIn('"fontSize": 12', merged_config)
+            self.assertIn('"swarm"', merged_config)
+
     def test_aborts_when_stdin_closes_at_any_menu(self) -> None:
         cases = {
             "content": "",
