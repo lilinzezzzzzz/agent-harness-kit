@@ -8,6 +8,9 @@ SOURCE_REFERENCES_DIR="$SOURCE_RULES_DIR/references"
 SOURCE_CODEX_CONFIG_FILE="$SCRIPT_DIR/configs/codex/config.toml"
 CODEX_CONFIG_MERGE_SCRIPT="$SCRIPT_DIR/scripts/merge_codex_config.py"
 SOURCE_OPENCODE_CONFIG_FILE="$SCRIPT_DIR/configs/opencode/opencode.jsonc"
+SOURCE_ANTIGRAVITY_CONFIG_FILE="$SCRIPT_DIR/configs/antigravity/config.jsonc"
+SOURCE_ANTIGRAVITY_MCP_CONFIG_FILE="$SCRIPT_DIR/configs/antigravity/mcp_config.jsonc"
+ANTIGRAVITY_CONFIG_MERGE_SCRIPT="$SCRIPT_DIR/scripts/merge_antigravity_config.py"
 SOURCE_SKILLS_DIR="$SCRIPT_DIR/skills"
 SOURCE_GENERAL_SKILLS_DIR="$SOURCE_SKILLS_DIR/general"
 SOURCE_CODEX_SKILLS_DIR="$SOURCE_SKILLS_DIR/codex"
@@ -263,7 +266,8 @@ choose_config_target() {
     while true; do
         echo "1) codex -> config.toml" >&2
         echo "2) opencode -> opencode.jsonc" >&2
-        echo "3) exit" >&2
+        echo "3) antigravity -> config.json + mcp_config.json" >&2
+        echo "4) exit" >&2
         if ! read -r -p "#? " target; then
             abort_closed_input
         fi
@@ -278,7 +282,11 @@ choose_config_target() {
                 printf '%s\n' "opencode"
                 return 0
                 ;;
-            3|exit)
+            3|antigravity)
+                printf '%s\n' "antigravity"
+                return 0
+                ;;
+            4|exit)
                 printf '%s\n' "$EXIT_SENTINEL"
                 return 0
                 ;;
@@ -482,6 +490,25 @@ sync_codex_config_file() {
         "$target_root/config.toml"
 }
 
+sync_antigravity_config_file() {
+    local target_root="$1"
+
+    uv run --frozen --project "$SCRIPT_DIR" \
+        python "$ANTIGRAVITY_CONFIG_MERGE_SCRIPT" \
+        "$SOURCE_ANTIGRAVITY_CONFIG_FILE" \
+        "$target_root/config.json"
+}
+
+sync_antigravity_mcp_config_file() {
+    local target_root="$1"
+
+    uv run --frozen --project "$SCRIPT_DIR" \
+        python "$ANTIGRAVITY_CONFIG_MERGE_SCRIPT" \
+        --overwrite \
+        "$SOURCE_ANTIGRAVITY_MCP_CONFIG_FILE" \
+        "$target_root/mcp_config.json"
+}
+
 sync_rules_target() {
     local rules_target="$1"
 
@@ -618,6 +645,8 @@ main() {
     require_file "$SOURCE_AGENTS_FILE" "Codex AGENTS source file"
     require_file "$SOURCE_CODEX_CONFIG_FILE" "Codex config source file"
     require_file "$SOURCE_OPENCODE_CONFIG_FILE" "OpenCode config source file"
+    require_file "$SOURCE_ANTIGRAVITY_CONFIG_FILE" "Antigravity config source file"
+    require_file "$SOURCE_ANTIGRAVITY_MCP_CONFIG_FILE" "Antigravity MCP config source file"
     require_dir "$SOURCE_RULES_DIR" "Rules source directory"
     require_dir "$SOURCE_REFERENCES_DIR" "Rules references source directory"
     require_dir "$SOURCE_SKILLS_DIR" "Skills source directory"
@@ -648,6 +677,17 @@ main() {
             CODEX_ROOT="$(validated_root "$CODEX_ROOT" CODEX_ROOT)"
 
             sync_codex_config_file "$CODEX_ROOT"
+            return 0
+        fi
+
+        if [[ "$config_target" == "antigravity" ]]; then
+            require_file "$ANTIGRAVITY_CONFIG_MERGE_SCRIPT" "Antigravity config merge script"
+            require_command uv
+
+            ANTIGRAVITY_ROOT="$(validated_root "$ANTIGRAVITY_ROOT" ANTIGRAVITY_ROOT)"
+
+            sync_antigravity_config_file "$ANTIGRAVITY_ROOT"
+            sync_antigravity_mcp_config_file "$ANTIGRAVITY_ROOT"
             return 0
         fi
 

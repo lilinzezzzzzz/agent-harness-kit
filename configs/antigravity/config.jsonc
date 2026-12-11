@@ -1,0 +1,76 @@
+// Antigravity 受管用户配置模板（JSONC）。
+// 同步到 ~/.gemini/config/config.json 时会剥离注释并与目标端递归合并，
+// 保留目标端的 plugins、sidecars、remoteControlHostname 与 globalPermissionGrants。
+{
+  // Antigravity 客户端用户级偏好设置
+  "userSettings": {
+    // -------------------------------------------------------------------------
+    // 提示音设置
+    // -------------------------------------------------------------------------
+
+    // Agent 提示音音量，取值范围 0-100（100 表示最大音量）
+    "agentSoundVolume": 100,
+    // 是否在特殊事件（如任务完成、等待确认等）时播放提示音
+    "enableSoundsForSpecialEvents": true,
+
+    // -------------------------------------------------------------------------
+    // 命令执行、权限与沙盒策略
+    // -------------------------------------------------------------------------
+
+    // 终端命令自动执行策略：EAGER 表示尽可能自动执行安全命令，减少手动确认
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+    // 是否启用终端命令沙盒隔离（false 表示在宿主机环境中直接执行命令）
+    "enableTerminalSandbox": false,
+    // 工作区之外文件的访问策略：ALLOW 表示允许读取/操作工作区外文件
+    "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
+    // Agent 权限预设档位：TURBO 表示高自主执行预设，尽量减少交互确认
+    "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
+    // 权限授权机制是否已迁移至 V2 版本（客户端迁移状态标记）
+    "permissionGrantsV2Migrated": true,
+    // 在权限系统迁移到 V2 时终端沙盒是否处于开启状态（客户端迁移记录标记）
+    "sandboxEnabledAtV2Migration": true,
+
+    // -------------------------------------------------------------------------
+    // 界面显示与深色主题定制
+    // -------------------------------------------------------------------------
+
+    // 是否在界面中显示上下文窗口占用率指示器
+    "contextUsageIndicatorEnabled": true,
+    // 界面对比度级别：STRONG 表示高对比度显示
+    "contrast": "CONTRAST_LEVEL_STRONG",
+    // 对话区域宽度模式：DEFAULT 表示使用默认居中宽度
+    "conversationWidth": "CONVERSATION_WIDTH_DEFAULT",
+    // 界面基础字号（单位：px）
+    "fontSize": 12,
+    // 是否开启屏幕阅读器兼容/无障碍增强模式
+    "screenReaderMode": true,
+    // 是否在对话流中默认展开详细的中间执行步骤（false 表示保持简洁折叠）
+    "verboseConversationSteps": false,
+    // 深色主题自定义色板种子配置
+    "customThemeSeedsDark": {
+      // 深色模式主背景色
+      "background": "#060505",
+      // 深色模式前景色（正文文字）覆盖值
+      "foregroundOverride": "#F8F8F2",
+      // 深色主题基础预设名称
+      "preset": "Monokai",
+      // 主题强调色（按钮、高亮等主色调）
+      "primary": "#0F8B2E"
+    },
+
+    // -------------------------------------------------------------------------
+    // 模型、语音与远程控制
+    // -------------------------------------------------------------------------
+
+    // 编排执行器（Orchestrator Executor）默认模型；MODEL_UNSPECIFIED 表示跟随系统/当前会话选择
+    "orchestratorExecutorModel": "MODEL_UNSPECIFIED",
+    // 编排器（Orchestrator）默认模型；MODEL_UNSPECIFIED 表示跟随系统/当前会话选择
+    "orchestratorModel": "MODEL_UNSPECIFIED",
+    // 是否启用远程控制功能（具体主机名 remoteControlHostname 保留在目标本机配置中）
+    "remoteControlEnabled": true,
+    // 是否允许使用 AI Credits 额度
+    "useAiCredits": true,
+    // 语音播报/对话使用的预设音色名称
+    "voiceName": "Tari"
+  }
+}
