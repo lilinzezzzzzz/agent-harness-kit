@@ -8,9 +8,9 @@ planning is not a separate approval gate for already authorized work.
 
 ## Workflow
 
-1. **Understand**: inspect the applicable instructions, source of truth,
-   contracts, relevant user diffs, consumers, and representative tests. Resolve
-   discoverable facts before asking the user.
+1. **Understand**: inspect the source of truth, contracts, relevant user diffs,
+   consumers, and representative tests. Resolve discoverable facts before
+   asking the user.
 2. **Plan when needed**: identify the outcome, affected files, dependencies,
    verification, and any compatibility, migration, security, data, external
    state, or rollback concern. For a migration or other high-risk work with

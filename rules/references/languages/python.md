@@ -121,8 +121,9 @@ settings for generated code.
 
 ## Documentation And Verification
 
-- Document public contracts and non-obvious invariants (defaulting to Chinese
-  prose when the repository establishes no language): comments should explain
+- Document public contracts and non-obvious invariants in Chinese prose unless
+  the user specifies another language (keeping code identifiers and established
+  technical terms in English): comments should explain
   why, ownership, and edge behavior rather than syntax, and
   [PEP 257](https://peps.python.org/pep-0257/) docstrings should cover
   non-obvious semantics, side effects, and raised exceptions without repeating

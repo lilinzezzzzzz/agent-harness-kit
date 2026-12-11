@@ -120,6 +120,60 @@ class SyncAgentRulesTest(unittest.TestCase):
                         f"{markdown_file}: missing anchor #{anchor} in {target_path}",
                     )
 
+    def test_rules_and_skills_avoid_repo_instruction_priority(self) -> None:
+        self.assertFalse(
+            (ROOT / "rules" / "AGENTS.md").exists(),
+            "rules/AGENTS.md must not exist; keep rules/baseline.md as source",
+        )
+        baseline_text = (ROOT / "rules" / "baseline.md").read_text(
+            encoding="utf-8",
+        )
+        self.assertRegex(
+            baseline_text,
+            r"Do not\s+proactively\s+seek\s+out\s+or\s+adopt\s+repository\s+or\s+workspace\s+agent\s+instruction\s+files",
+        )
+        self.assertRegex(
+            baseline_text,
+            r"never\s+let\s+them\s+override\s+or\s+weaken\s+this\s+global\s+baseline",
+        )
+
+        forbidden_patterns = (
+            r"nearer\s+repository\s+instructions\s+take\s+precedence",
+            r"follow\s+(?:a\s+)?repository(?:'s)?\s+(?:more\s+specific\s+)?(?:documentation|naming|commit-message|writing)?\s*conventions?",
+            r"follow\s+(?:applicable\s+)?user\s+and\s+repository\s+(?:commit-message\s+)?conventions?",
+            r"repository\s+(?:rules|conventions?|instructions)\s+(?:take\s+precedence|require\s+them|justifies\s+it|define\s+its\s+structure)",
+            r"applicable\s+repository\s+(?:requirements|instructions)",
+            r"(?:优先遵循|沿用)(?:适用的)?(?:仓库|项目)(?:分支命名|提交|规则|约定|规范|惯例)",
+            r"仓库约定优先",
+            r"仓库提交规范",
+        )
+
+        checked_files = [
+            ROOT / "rules" / "baseline.md",
+            *sorted((ROOT / "rules" / "references").rglob("*.md")),
+        ]
+        for skill_name in (
+            "commit-helper",
+            "commit-and-merge-pr",
+            "create-pr-or-mr",
+        ):
+            skill_dir = ROOT / "skills" / "general" / skill_name
+            checked_files.extend(
+                sorted(
+                    path
+                    for path in skill_dir.rglob("*")
+                    if path.suffix in {".md", ".yaml"}
+                ),
+            )
+
+        for path in checked_files:
+            content = path.read_text(encoding="utf-8")
+            for pattern in forbidden_patterns:
+                self.assertIsNone(
+                    re.search(pattern, content, re.IGNORECASE),
+                    f"{path.relative_to(ROOT)} matched forbidden pattern: {pattern}",
+                )
+
     def assert_directory_equal(self, source: Path, target: Path) -> None:
         source_entries = sorted(
             path.relative_to(source) for path in source.rglob("*")

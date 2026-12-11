@@ -1,6 +1,6 @@
 ---
 name: commit-helper
-description: 基于 staged changes、指定 diff 或明确的提交范围，遵循适用的用户和仓库提交约定，默认采用 Conventional Commits 生成 commit message，并在用户明确要求提交代码时执行安全的提交流程。当用户要求写 commit message、总结 staged changes、帮忙提交代码、判断 type 或 scope、拆分提交边界时使用此 skill。
+description: 基于 staged changes、指定 diff 或明确的提交范围，遵循用户明确指定的提交约定，未指定时默认采用 Conventional Commits 生成 commit message，并在用户明确要求提交代码时执行安全的提交流程。当用户要求写 commit message、总结 staged changes、帮忙提交代码、判断 type 或 scope、拆分提交边界时使用此 skill。
 ---
 
 # Commit Helper
@@ -17,7 +17,7 @@ These are the skill's evidence and execution rules, not additional Conventional 
 
 ## Conventional Commits Contract
 
-Follow applicable user requirements and repository commit-message conventions. When no format convention is specified, default to [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). The contract below applies when using Conventional Commits; adapt the classification guidance and templates to other applicable formats.
+Follow explicit user commit-message requirements. When no format is specified, default to [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). The contract below applies when using Conventional Commits; adapt the classification guidance and templates to other formats explicitly requested by the user.
 
 ```text
 <type>[optional scope][optional !]: <description>
@@ -38,13 +38,13 @@ Square-bracketed parts above are optional notation, not literal text. This skill
 
 ## Language Policy
 
-Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默认使用英文；用户明确要求或适用的仓库提交规范另有规定时，遵循该要求。技术术语与代码标识符保留更准确的形式。
+Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默认使用英文；用户明确要求其他语言时，遵循该要求。技术术语与代码标识符保留更准确的形式。
 
 **示例：**
 
 - `feat(auth): 添加 JWT 刷新令牌接口` ✓
 - `fix(api): 修复分页参数为空时的 500 错误` ✓
-- `feat(auth): add JWT refresh token endpoint` — 用户明确要求英文或仓库采用英文提交规范时适用。
+- `feat(auth): add JWT refresh token endpoint` — 用户明确要求英文时适用。
 
 ## Workflow
 

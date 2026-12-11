@@ -1,8 +1,7 @@
 # Markdown Documentation Rules
 
 Use these rules to keep technical documents accurate, decision-oriented, and
-maintainable. Follow a repository's more specific documentation convention
-when one exists.
+maintainable.
 
 ## Establish The Document Contract
 

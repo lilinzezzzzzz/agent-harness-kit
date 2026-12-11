@@ -63,12 +63,13 @@ package, error, and concurrency standards below over low-quality local habits.
 ## Documentation And Verification
 
 - Document exported contracts, ownership, invariants, concurrency, and
-  surprising behavior using repository convention; default to Chinese prose
-  when none exists while keeping identifiers and established terms in English.
+  surprising behavior in Chinese prose unless the user specifies another
+  language, keeping identifiers and established terms in English.
 - Use the standard `testing` package and existing helpers; use table-driven
   tests only when they improve clarity, keeping tests deterministic and
   parallel-safe.
 - Select checks per `workflow/verification.md`: run targeted package tests for
   executable changes, static/artifact checks for non-executable edits, and
   broader tests, `go vet`, `-race`, or vulnerability scans only when concrete
-  failure modes or repository rules require them and tooling supports them.
+  failure modes or explicit user requests require them and tooling supports
+  them.

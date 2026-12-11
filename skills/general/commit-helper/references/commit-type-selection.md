@@ -4,7 +4,7 @@ Use this guide to classify the selected change set by its primary intent. Follow
 
 ## Type Mapping
 
-Use these common classifications when applicable to the selected format and repository conventions.
+Use these common classifications when applicable to the selected format.
 
 - `feat`: introduces a new user-facing or developer-facing capability.
 - `fix`: corrects incorrect behavior, regression, data bug, validation gap, or runtime failure.
@@ -30,14 +30,14 @@ These are writing suggestions, not additional syntax requirements.
 
 ## Subject Rules
 
-The imperative style and punctuation guidance below are skill defaults, not additional specification requirements. Follow applicable user or repository writing conventions.
+The imperative style and punctuation guidance below are skill defaults, not additional specification requirements. Follow explicit user writing requirements.
 
 - Use imperative mood.
 - Keep it short and concrete.
 - Describe what changed, not why the person changed it.
 - Follow the skill's language policy.
 - Do not end the subject with punctuation.
-- Honor actual repository length limits; Conventional Commits does not mandate a 50/72-character limit.
+- Follow any explicit length limit requested by the user (or enforced by a commit hook); Conventional Commits does not mandate a 50/72-character limit.
 
 ## Body Rules
 
@@ -50,7 +50,7 @@ The body is optional and free-form; it may have any number of paragraphs. Includ
 
 Body guidance:
 
-- use bullets for parallel subchanges or independently useful facts; use concise prose for a connected rationale, following the user's requested format and applicable repository convention
+- use bullets for parallel subchanges or independently useful facts; use concise prose for a connected rationale, following the user's requested format
 - each bullet should capture one subchange or one piece of critical context
 - keep bullets concise
 - do not restate the subject verbatim
@@ -61,7 +61,7 @@ Body guidance:
 - Replace whitespace in tokens with hyphens, as in `Reviewed-by`. The uppercase `BREAKING CHANGE` token is the exception. Values may span lines until the next valid footer token/separator pair.
 - Follow the main contract for breaking-change markers; include known migration steps when useful.
 - Include issue references only when known and appropriate. In particular, use a closing keyword such as `Closes` only when the change resolves the referenced issue; use `Refs` for an association.
-- For reverts, include the verified reverted commit reference when available. Conventional Commits does not prescribe revert semantics; use the repository's tooling convention for its body/footer rather than assuming an automatic version effect.
+- For reverts, include the verified reverted commit reference when available. Conventional Commits does not prescribe revert semantics; follow any explicit user requirement or release-tooling format for its body/footer rather than assuming an automatic version effect.
 
 ## Edge Cases
 
