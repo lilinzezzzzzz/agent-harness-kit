@@ -9,9 +9,10 @@ when the whole repository has been read.
 
 1. Establish the repository root, workspace state (`git status --short` and
    relevant diffs), and target scope.
-2. Read the instruction chain from the repository root to the target path.
-   Include narrower child instructions when a parent-rule change would affect
-   them.
+2. Consult project documentation and configuration as needed for objective
+   domain background, commands, and constraints; do not proactively search for
+   or load repository agent instruction files unless explicitly requested by
+   the user.
 3. Find the source of truth with `rg`/`rg --files`, then read the target code,
    immediate callers and callees, representative tests, and the config,
    lockfile, or schema that constrains behavior. Do not infer behavior from
@@ -50,18 +51,18 @@ consumer and source-of-truth generator before editing.
 - When docs, tests, schemas, and implementation disagree, distinguish evidence
   of current behavior from authority for intended behavior. Use implementation
   and runtime evidence to establish what happens; use applicable user
-  requirements, accepted contracts, and repository decisions to establish
-  what should happen. Do not resolve the disagreement from runtime behavior
-  alone. Report the inconsistency and its impact; ask only when the intended
-  contract remains materially ambiguous after inspecting available evidence.
+  requirements and accepted public contracts to establish what should happen.
+  Do not resolve the disagreement from runtime behavior alone. Report the
+  inconsistency and its impact; ask only when the intended contract remains
+  materially ambiguous after inspecting available evidence.
 - Before deleting or renaming symbols, files, fields, or routes, search static
   references and account for dynamic registration, reflection, generated code,
   external consumers, and persisted data where applicable.
 
 ## Exit Criteria
 
-Before editing or finalizing a review, be able to state: the files and
-instructions defining current behavior; the intended behavior and affected
+Before editing or finalizing a review, be able to state: the files, config,
+and contracts defining current behavior; the intended behavior and affected
 compatibility or persistence surfaces; the planned file changes (or inspected
 review scope and supporting evidence); and the smallest meaningful
 verification plus any unavailable evidence.

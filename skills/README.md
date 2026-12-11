@@ -110,6 +110,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 - Codex 专用技能放在 `skills/codex/`，Antigravity 专用技能放在 `skills/antigravity/`，通用技能放在 `skills/general/`。
 - 核心工作流放在 `SKILL.md`，较长模板和检查清单放在 `references/`。
 - 修改 `_shared/` 前检查所有引用它的技能，避免共同约定与各技能流程冲突。
+- 编写或更新技能时遵循全局规则优先级，不添加“仓库规则/约定优先”条款（如默认沿用仓库分支命名、提交规范、贡献指南或 PR 模板）；仅在用户显式要求时遵循对应格式，保留客观技术事实与远端平台必需门禁。
 - 更新技能后核对 frontmatter、相对链接和展示元数据；按实际变更验证示例或脚本。
 
 项目概览与同步依赖见[仓库 README](../README.md)。

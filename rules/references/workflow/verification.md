@@ -1,8 +1,8 @@
 # Verification Rules
 
 Verification should produce evidence for the claims made about the change. Run
-the smallest meaningful check first, then expand only when the blast radius or
-repository convention justifies it.
+the smallest meaningful check first, then expand only when the blast radius
+justifies it.
 
 ## Build The Verification Plan
 
@@ -14,7 +14,7 @@ repository convention justifies it.
    type-checking, race detection, security scans, or end-to-end checks may be
    relevant to shared, concurrent, persistence, auth, dependency, or
    cross-service changes. These categories are not a mandatory checklist.
-   Complete explicitly required repository checks.
+   Complete any checks explicitly requested by the user.
 4. Reuse the repository's test runner, environments, and sound fixtures without
    copying weak or flaky habits from neighboring tests. Do not add a new test
    framework merely to validate a small change.

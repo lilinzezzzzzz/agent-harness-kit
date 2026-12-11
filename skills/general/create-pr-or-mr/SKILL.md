@@ -37,26 +37,26 @@ Use this skill to draft the requested PR or MR title, description, or both from 
 
 4. Draft the title when requested.
    - Keep it short, concrete, and Chinese by default; keep technical terms in English when clearer.
-   - Prefer Conventional Commits-style PR titles by default, using `<type>(<scope>): <subject>` when scope adds signal. If the target repo clearly uses a different PR title convention, follow that convention instead.
+   - Unless the user specifies another title format, prefer Conventional Commits-style PR titles using `<type>(<scope>): <subject>` when scope adds signal.
    - Name the concrete change and its evidenced result. Use a user-visible outcome when the diff supports one. For refactoring, maintenance, tests, CI, or documentation, name the technical change directly. Do not imply new functionality, performance gains, or defect fixes solely to make the title sound outcome-oriented.
    - Avoid vague titles such as “优化一些逻辑” or “修复问题”.
 
 5. Draft the requested description.
    - If the user requests only a title, return the title with the required base context; do not generate a description.
-   - Inspect applicable repository PR/MR templates and contribution instructions. Follow the user's requested structure first, then applicable repository requirements. Read [references/output-template.md](./references/output-template.md) for the remaining default shape.
+   - Follow the user's requested structure first, and read [references/output-template.md](./references/output-template.md) for the default shape (only consult a repository PR/MR template when the user explicitly asks to use it).
    - Default to a concise summary centered on what changed.
    - Include technical details only when they explain scope, constraints, compatibility, or implementation choices that reviewers need to know.
-   - Do not include sections such as “背景”“业务价值”“验证” unless the user explicitly asks for them, applicable repository requirements call for them, or the context clearly requires them.
+   - Do not include sections such as “背景”“业务价值”“验证” unless the user explicitly asks for them or the context clearly requires them.
    - Keep the description faithful to the diff. Do not promise behavior that is not evidenced.
 
 ## Output Rules
 
 - Include the exact base ref used near the top when returning the draft.
 - Include the base freshness fields required by the shared remote-base rule.
-- Mention verification when the user asks for it, applicable repository requirements call for it, or omitting it would hide an important risk. Report only evidenced results; a template does not establish that checks ran or passed.
+- Mention verification when the user asks for it or omitting it would hide an important risk. Report only evidenced results; a template does not establish that checks ran or passed.
 - If the branch includes unrelated commits or mixed concerns, say so and draft the description around the actual combined scope rather than pretending the change is narrower.
 - If the user asks for “PR” or “MR”, treat the artifact shape as the same unless the target platform requires a specific term.
 
 ## References
 
-- Read [references/output-template.md](./references/output-template.md) when its default description structure is needed; user and applicable repository requirements take precedence.
+- Read [references/output-template.md](./references/output-template.md) when its default description structure is needed; explicit user requirements take precedence.

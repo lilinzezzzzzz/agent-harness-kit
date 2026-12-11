@@ -1,6 +1,6 @@
 # Commit Message Template
 
-These examples use Conventional Commits. Follow the skill's format policy and adapt the output to other applicable user or repository conventions. Keep it compact unless the change genuinely needs more structure.
+These examples use Conventional Commits. Follow the skill's format policy and adapt the output to other explicit user format requirements. Keep it compact unless the change genuinely needs more structure.
 
 The label `建议的 commit message:` is response text, not part of the commit message. Keep it outside the copyable message block; pass only the message to Git. Placeholders below are illustrative, not literal text to commit.
 

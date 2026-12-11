@@ -1,6 +1,6 @@
 # PR/MR Output Template
 
-Use this template when the user requests a description and neither the user nor applicable repository instructions define its structure. Include only the requested title or description. Use as many points as the actual change needs; the sample rows are not a required count. Omit empty or redundant sections.
+Use this template when the user requests a description without specifying another structure. Include only the requested title or description. Use as many points as the actual change needs; the sample rows are not a required count. Omit empty or redundant sections.
 
 ## Default
 
@@ -49,7 +49,6 @@ Use this version when the user asks for a shorter description.
 - Keep technical identifiers such as `AgentBuild`, `NodeConfig`, `origin/main`, `<remote>/<branch>`, or `tenant RPC` when they carry meaning.
 - Prefer Conventional Commits-style PR titles by default, using `<type>(<scope>): <subject>` when scope adds real signal.
 - Name the concrete change and any evidenced outcome. A precise technical title is appropriate when the change is technical; do not invent a business benefit or imply behavior changed when it did not.
-- If the target repo clearly uses a different PR title convention, follow that convention instead of forcing Conventional Commits.
 
 ## Base Ref Guidance
 
