@@ -1,6 +1,6 @@
 # Git Remote Base Resolution
 
-Use this shared rule whenever a git skill accepts, infers, reviews against, drafts against, checks out from, or restacks onto a base branch or base ref.
+Use this shared rule whenever a git skill accepts, infers, reviews against, drafts against, or checks out from a base branch or base ref.
 
 ## Default Resolution
 
@@ -15,9 +15,8 @@ Use this shared rule whenever a git skill accepts, infers, reviews against, draf
 ## Freshness
 
 - The default base for remote-tracking refs is the latest remote base, not the local cached state.
-- Fetch the specific remote branch first, for example `git fetch origin dev`, then use the fetched remote-tracking ref such as `origin/dev`.
-- A successful fetch is required before describing any result as based on the latest remote commit.
-- After a successful fetch, record the base commit SHA with `git rev-parse --verify <base-ref>`.
+- For a remote branch, use [fetch-remote-base.sh](fetch-remote-base.sh) from this shared directory. Run `bash "<shared-dir>/fetch-remote-base.sh" origin refs/heads/dev` with the verified remote and full branch ref. Check the exit status before using the returned SHA. Local refs and explicit commits do not need this step.
+- Pin comparisons to the verified SHA. A successful fetch alone does not prove that a tracking ref was refreshed: restricted refspecs can leave it stale. If the helper is unavailable, fetch that single full ref, capture `FETCH_HEAD^{commit}` immediately and match it to the exact branch returned by `git ls-remote --refs`. A mismatch or missing ref blocks freshness claims.
 - If fetch is skipped, blocked, or fails, pause steps that require a verified remote base and report the freshness limitation. Continue independent authorized preparation, subject to the calling workflow's explicit gates.
 - Use a cached remote-tracking ref only with explicit user approval; reuse approval that remains applicable, and state that the cached ref may not match the latest remote branch.
 
@@ -25,5 +24,5 @@ Use this shared rule whenever a git skill accepts, infers, reviews against, draf
 
 - State the exact base ref used, for example `origin/dev`.
 - State whether the base ref is `remote-tracking`, `local`, or another explicit ref.
-- For a fetched remote-tracking base, state that fetch was executed and include the fetched base commit SHA.
+- For a fetched remote branch, report the remote, branch and fetched SHA. If the local tracking ref differs or is absent, disclose that and do not describe it as updated.
 - For an explicit downgrade, state `fetch: degraded` or `base_freshness: local-cached`, and say the ref may not match the latest remote branch.

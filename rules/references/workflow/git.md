@@ -20,9 +20,9 @@ must remain within the user's requested workflow.
 
 ## Branches And Refs
 
-- Follow repository naming and base conventions; otherwise use a semantic
-  prefix (`feature/`, `bugfix/`, `hotfix/`, `docs/`, `refactor/`, `test/`,
-  `ci/`, `chore/`, `release/`) matching the task's dominant intent (inspecting
+- Unless the user specifies a branch name or prefix, use a semantic prefix
+  (`feature/`, `bugfix/`, `hotfix/`, `docs/`, `refactor/`, `test/`, `ci/`,
+  `chore/`, `release/`) matching the task's dominant intent (inspecting
   the real diff for existing changes, or naming from the requested task before
   work starts; reserve `refactor/` for behavior-preserving changes and keep
   feature/fix prefixes when docs or tests are supporting work).
@@ -30,7 +30,7 @@ must remain within the user's requested workflow.
   by the current task without resetting or overwriting unrelated branches.
 - Resolve the default branch only when needed, from user input, repository
   config/docs, or remote symbolic HEAD—never assume `main` or `master`, and ask
-  when ambiguity alters the target. For PR review, drafting, or restacking,
+  when ambiguity alters the target. For PR review or drafting,
   resolve unqualified base names (`main`, `master`, `dev`) to up-to-date
   remote-tracking refs and report the resolved ref.
 
@@ -45,8 +45,8 @@ must remain within the user's requested workflow.
   evidence.
 - Before integrating fetched changes, inspect branch, dirty workspace,
   upstream, and divergence; prefer `fetch` plus explicit fast-forward
-  (`pull --ff-only` when no local commits exist), rebase, or merge per policy
-  or user choice—never pull from an inferred remote, while detached without a
+  (`pull --ff-only` when no local commits exist), rebase, or merge per user
+  choice—never pull from an inferred remote, while detached without a
   plan, or by autostashing/stashing/discarding/resolving conflicts on the
   user's behalf.
 
@@ -67,8 +67,8 @@ must remain within the user's requested workflow.
 
 ## Commit Messages
 
-- Follow user and repository commit-message conventions; when none is specified,
-  default to [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+- Follow explicit user commit-message conventions; when none is specified,
+  prefer [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
   as a workflow choice rather than a specification mandate.
 - Format Conventional Commits as `<type>[scope][!]: <description>` with a noun
   type (`feat` for features, `fix` for bug fixes; other types are allowed and
@@ -79,14 +79,15 @@ must remain within the user's requested workflow.
 - Mark breaking changes of any type with `!` (also describing the break in the
   title), an uppercase `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer, or both.
 - Treat language, lowercase types, imperative mood, trailing punctuation, and
-  length limits as writing or repository conventions rather than specification
+  length limits as writing style choices rather than specification
   rules; apart from uppercase breaking-change tokens, do not reject tokens
   solely for casing, and preserve code identifiers as written.
 
 ## Commits And Remote Actions
 
-- Create a commit, cherry-pick, pull, push, tag, merge, or open/update a PR/MR
-  only when explicitly requested or included in an explicitly invoked workflow.
+- Commit, cherry-pick, pull, push, tag, merge or open/update a PR/MR only
+  within the requested scope. An invoked workflow defines the steps.
+  Each restricted action still needs authorization covering its actual target.
 - Base message drafts on the user-designated diff or range (defaulting to the
   staged diff); drafting does not authorize staging or committing. Before
   commit, verify the staged file list and diff for unrelated changes, secrets,
@@ -95,7 +96,11 @@ must remain within the user's requested workflow.
 - When staging is included and authorized for a clear scope, stage only those
   changes and re-inspect the staged diff without pausing merely because nothing
   was initially staged; otherwise do not auto-select files to stage.
-- Preserve repository signing conventions and do not amend commits without
-  explicit direction. Before push, verify the destination remote, branch, and
-  upstream; when force push is approved, prefer `--force-with-lease` and confirm
-  the expected remote ref.
+- Respect existing local Git signing configuration and do not amend commits
+  without explicit direction. Before push, verify the destination remote,
+  branch, and upstream; when force push is approved, prefer `--force-with-lease`
+  and confirm the expected remote ref.
+- Remote branch deletion requires approval for the specific push destination,
+  branch ref and full commit ID. Bind deletion to that approved value using
+  an explicit lease. Never replace it with a fresh value or an unconditional
+  delete on failure. Recheck ambiguous results before any retry.

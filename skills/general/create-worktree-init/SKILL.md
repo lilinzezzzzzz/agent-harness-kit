@@ -1,9 +1,6 @@
 ---
 name: create-worktree-init
-description: >-
-  分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 create-worktree 使用的项目专属
-  init.sh 脚本（~/Developer/.worktrees/<project>/init.sh）。用于盘点被 Git 忽略的本地文件、
-  依赖安装、可选重步骤开关和初始化验证；不用于直接创建或清理 Git worktree。
+description: 分析 Git worktree 初始化需求，起草或按要求更新 create-worktree 使用的项目 init.sh，涵盖忽略文件、依赖和验证。不用于直接创建或清理工作树。
 ---
 
 # Worktree 环境设置
@@ -31,8 +28,8 @@ description: >-
 
 1. **盘点项目与基线。**
    - 确定当前仓库主工作树路径、项目名、目标分支和现有工作树状态。
-   - 检查是否已有 `~/Developer/.worktrees/<project>/init.sh`、`.gitignore`、适用的项目指令、依赖锁文件、版本约束（如 `.python-version`、`.nvmrc`、`mise.toml`、`pyproject.toml`、`package.json`）、初始化文档及配置实际加载路径。
-   - 遵守仓库的搜索排除规则，不输出密钥内容。
+   - 检查是否已有 `~/Developer/.worktrees/<project>/init.sh`、`.gitignore`、可验证的构建命令、依赖锁文件、版本约束（如 `.python-version`、`.nvmrc`、`mise.toml`、`pyproject.toml`、`package.json`）、初始化文档及配置实际加载路径。
+   - 按任务限定搜索范围，检查必要的忽略文件时只核对路径和用途，不输出密钥内容。
 
 2. **分类初始化需求。**
    - **需复制的忽略文件**：核对候选路径在 `SOURCE_WORKTREE` 中存在且被 Git 忽略，不把已跟踪文件纳入复制；在不跟随符号链接的前提下检查文件类型（符号链接标明处理方式，不盲目展开）；目标路径若已存在（含目标分支已跟踪同名文件）默认不覆盖。

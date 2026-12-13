@@ -1,8 +1,7 @@
 # Markdown Documentation Rules
 
 Use these rules to keep technical documents accurate, decision-oriented, and
-maintainable. Follow a repository's more specific documentation convention
-when one exists.
+maintainable.
 
 ## Establish The Document Contract
 
@@ -41,8 +40,8 @@ when one exists.
 | ADR | Context, decision, alternatives considered, trade-offs, consequences, status, and superseding decision |
 | Investigation | Question, known constraints, evidence, candidate explanations or options, conclusion, uncertainty, and follow-up work |
 
-Treat this table as decision concerns rather than mandatory section names; omit
-concerns that do not apply.
+Use the table to identify relevant decisions. Omit irrelevant concerns and
+choose headings that fit the audience unless the user requires a template.
 
 ## Choose Lists By Meaning
 

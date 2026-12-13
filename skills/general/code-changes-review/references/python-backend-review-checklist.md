@@ -47,7 +47,7 @@ Use only the sections relevant to the change. This is a thinking aid for Python 
 
 - Does async code accidentally call blocking I/O such as sync DB access, filesystem work, or network clients on the event loop?
 - Do concurrent tasks improperly share a mutable session such as `AsyncSession`? Are task lifetimes, exception collection, cancellation propagation, and cleanup explicit rather than leaving detached work or swallowing cancellation?
-- Are timeout, retry, cancellation, and deadline semantics explicit for `httpx`, message queues, LLM calls, storage SDKs, or other external dependencies?
+- Are timeout, retry, cancellation, and deadline semantics explicit for HTTP clients such as `httpx2`, message queues, LLM calls, storage SDKs, or other external dependencies?
 - For synchronous external I/O, do the actual execution environment, timeout, and concurrency bounds prevent event-loop blocking or worker exhaustion? Account for existing isolation or offload controls without requiring a particular architecture.
 - Does the code read a whole upload, export, object-store blob, archive, or
   generated file into memory when streaming, chunked reads, or bounded spooling

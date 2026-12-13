@@ -21,10 +21,10 @@ package, error, and concurrency standards below over low-quality local habits.
 ## Packages, APIs, And Ownership
 
 - Keep packages cohesive and acyclic with domain names (placing narrow helpers
-  near consumers rather than in `util`/`common`/`helpers`). Prefer simple
-  functions and concrete types; add small consumer-side interfaces only for
-  multiple implementations or test seams, and minimal-constraint generics only
-  for proven type-safe reuse.
+  near consumers where practical). Prefer simple functions and concrete
+  types. Multiple implementations, a test seam or a meaningful ownership
+  boundary can justify a small consumer-side interface. Choose generics for
+  proven type-safe reuse with minimal constraints.
 - Make zero values useful when practical; constructors should establish
   invariants or dependencies rather than mirroring struct literals.
 - Use pointer receivers for mutation, identity, large values, or sync
@@ -63,12 +63,13 @@ package, error, and concurrency standards below over low-quality local habits.
 ## Documentation And Verification
 
 - Document exported contracts, ownership, invariants, concurrency, and
-  surprising behavior using repository convention; default to Chinese prose
-  when none exists while keeping identifiers and established terms in English.
+  surprising behavior in Chinese prose unless the user specifies another
+  language, keeping identifiers and established terms in English.
 - Use the standard `testing` package and existing helpers; use table-driven
   tests only when they improve clarity, keeping tests deterministic and
   parallel-safe.
 - Select checks per `workflow/verification.md`: run targeted package tests for
   executable changes, static/artifact checks for non-executable edits, and
   broader tests, `go vet`, `-race`, or vulnerability scans only when concrete
-  failure modes or repository rules require them and tooling supports them.
+  failure modes or explicit user requests require them and tooling supports
+  them.

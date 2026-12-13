@@ -170,6 +170,8 @@ local_marker = "keep-me"
             target = codex_root / "config.toml"
             original = """\
 model = "gpt-5.6-sol"
+project_doc_max_bytes = 32768
+service_tier = "priority"
 
 [desktop]
 local_marker = "keep-me"
@@ -197,6 +199,9 @@ local_marker = "keep-me"
                 target.read_text(encoding="utf-8")
             )
             self.assertEqual(merged["model"], managed_source["model"])
+            self.assertEqual(merged["project_doc_max_bytes"], 0)
+            self.assertEqual(merged["service_tier"], "priority")
+            self.assertNotIn("service_tier", managed_source)
             self.assertEqual(merged["agents"]["max_concurrent_threads_per_session"], 3)
             self.assertEqual(merged["model_context_window"], 872000)
             self.assertEqual(merged["desktop"]["local_marker"], "keep-me")

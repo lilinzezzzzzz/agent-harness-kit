@@ -10,9 +10,10 @@ language rules merely because the project contains scripts.
 
 ## Project Structure And Component Boundaries
 
-- Inspect neighboring pages, routing, styling, and data access first; reuse the
-  established component library, design tokens, form helpers, and query tools
-  rather than introducing a second stack for a local feature.
+- Check affected pages, routing, styling and data access. Prefer existing
+  components, tokens, form helpers and query tools when they meet interaction,
+  accessibility and data requirements. Correct gaps locally without imposing
+  a second stack or reproducing inaccessible patterns for consistency.
 - Keep components cohesive and data flow explicit, avoiding both monolithic
   pages and pass-through wrapper layers without a clear responsibility.
 - Purely local calculations and offline business logic follow the project
@@ -35,8 +36,8 @@ language rules merely because the project contains scripts.
 - Match actual request, response, error, pagination, and serialization
   contracts. Reuse generated clients and their source-of-truth workflow when
   present; do not hand-edit generated output or invent fields to complete UI.
-  Load `backend/api-route-design.md` when endpoint contracts are affected, and
-  backend or database rules only when their behavior is materially involved.
+  Apply `application/http-api.md` when endpoint contracts are affected.
+  Consuming a stable API alone does not require service or database rules.
 - Account for loading, empty, error, success, and refreshing states as relevant
   to the feature. Distinguish empty results from failed requests; preserve
   useful existing data and user input where appropriate.
@@ -94,3 +95,8 @@ language rules merely because the project contains scripts.
   focus); a build or screenshot alone does not prove interactions work. Report
   what was checked and what remains unverified if browser validation is
   unavailable.
+- For a reported visual regression, compare the affected state before and
+  after under equivalent conditions where feasible. For transient problems,
+  exercise the sequence (e.g. refresh during editing) and inspect the actual
+  transition. Use a recording when useful and available. A still frame
+  cannot establish focus order, timing or recovery.

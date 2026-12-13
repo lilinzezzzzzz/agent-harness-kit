@@ -28,6 +28,14 @@ Assess severity using impact, affected scope, triggering conditions, and recover
 | `medium` | Missing validation, error-handling gap, performance regression, observability gap, or test gap hiding concrete risk |
 | `low` | Changed-path maintainability issue that materially increases future defect risk |
 
+## Unmet Standards
+
+When a change violates an applicable engineering standard without a proven
+runtime defect, cite the rule, changed location, evidence and smallest
+compatible correction. Keep this separate from defect severity. Do not
+repeat an issue already covered by a finding. Preferences and heuristics
+alone do not belong here.
+
 ## Optional Improvements
 
 Use this section for evidence-backed reductions in complexity or maintenance effort that do not establish a defect requiring correction. Order them by practical benefit and use the same location, problem, evidence, recommendation, and trade-off fields as findings. Label them optional rather than assigning defect severity. Explain the actual benefit and cost; personal style preferences and speculative reuse do not qualify. Do not repeat a finding here or move an unverified defect into this section.

@@ -41,6 +41,7 @@ current step.
 - Design indexes from complete query shapes: equality and range predicates,
   lookups, ordering, pagination, uniqueness, and active-row filters. Inspect
   existing indexes and representative query plans before adding one.
+  For plan analysis or query resource risks use `database/query-performance.md`.
 - Do not index every logical-reference, audit, status, boolean, or soft-delete
   column mechanically. Add an index when lookups, integrity checks, rare-value
   access, cleanup, ordering, or an actual hot path justifies its read benefit.

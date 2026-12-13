@@ -1,6 +1,6 @@
 ---
 name: code-changes-review
-description: Review Web frontend, Python backend, and cross-stack changes for correctness, compatibility, and maintainability. Invoke explicitly with $code-changes-review to review current unstaged changes (检查未暂存改动), current staged changes (检查暂存区), or the complete committed branch against a user-specified base before PR/MR submission. Individual commits, arbitrary diffs, localized checks, and debugging are outside this workflow.
+description: Explicit $code-changes-review only. Review Web frontend, Python backend or cross-stack changes in the unstaged workspace, staged snapshot or committed branch against a user-selected base. Excludes individual commits, localized checks and debugging.
 ---
 
 # Code Changes Review
@@ -9,10 +9,10 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 
 ## Review Principles
 
-- Treat correctness, safety, and compatibility as constraints. Assess readability and maintainability in the context of business semantics, callers, existing interfaces, and project conventions.
+- Treat correctness, safety, and compatibility as constraints. Assess readability and maintainability in the context of business semantics, callers and verified compatibility requirements.
 - Simplify to reduce the cost of understanding and changing code: remove unnecessary concepts, state, branches, indirection, and dependencies. Fewer lines or denser expressions are not goals; function length, parameter count, nesting depth, and complexity scores are clues rather than findings.
 - Recognize necessary business complexity. Favor local, incremental, easy-to-verify adjustments that preserve boundary cases, error handling, and business constraints. Recommend larger refactors only when concrete benefits and prerequisites justify their cost.
-- Report material problems or improvements with a clear practical benefit. Follow existing conventions for stylistic choices; do not invent findings to fill a checklist.
+- Report material problems or improvements with a clear practical benefit. Apply personal quality rules even when nearby code falls short. Report a violated standard with its scope and evidence. Classify severity by actual impact. A different viable library, a line count or a checklist prompt alone is not a defect.
 
 ## Scope Gate
 
@@ -24,8 +24,8 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 
 ### Complete Branch
 
-- Require a base branch or base ref explicitly provided or selected by the user, including an earlier instruction that remains applicable to this review. If missing, ask the user to choose. List relevant known candidates from the PR/MR target, repository conventions, or local refs. Label local and remote-tracking refs explicitly, such as `refs/heads/main` and `origin/main`. Recommend a candidate with a short reason when the available evidence supports it, and accept another base ref from the user. Wait for the user's selection before resolving the comparison range, fetching, or reviewing the branch delta.
-- Independent read-only preparation, such as locating repository instructions and inspecting workspace status, may continue while the base is missing.
+- Require a base branch or base ref explicitly provided or selected by the user, including an earlier instruction that remains applicable to this review. If missing, ask the user to choose. List relevant known candidates from the PR/MR target, remote default branch, or local refs. Label local and remote-tracking refs explicitly, such as `refs/heads/main` and `origin/main`. Recommend a candidate with a short reason when the available evidence supports it, and accept another base ref from the user. Wait for the user's selection before resolving the comparison range, fetching, or reviewing the branch delta.
+- Independent read-only preparation, such as inspecting workspace status and identifying relevant local refs, may continue while the base is missing.
 - After receiving the base, follow the shared ref resolution and freshness rules at `../../_shared/git-remote-base-resolution.md` in the repository or `../_shared/git-remote-base-resolution.md` after installation.
 - Review the committed branch delta from the merge base through the current `HEAD`. Report relevant staged, unstaged, and untracked workspace changes separately; do not silently include them in the branch artifact.
 - Keep evidence tied to the reviewed revision: when workspace changes affect inspected files or validation inputs, use committed content for branch conclusions and state which revision each check actually validates. Do not attribute workspace-only fixes or passing tests to `HEAD`. Preserve user changes; if committed-state validation is unavailable, report that limitation.
@@ -51,7 +51,7 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 
 - Read the diff summary, changed implementation, and relevant runtime path before judging intent.
 - Inventory all changed files, including additions, deletions, renames, configuration, and generated artifacts. Assess each file's risk before selecting paths for deeper inspection. Read large or truncated diffs in batches; disclose uninspected portions rather than implying complete coverage. A per-file report is unnecessary.
-- Establish intended behavior from applicable repository instructions, contracts, and accepted project decisions. Do not impose a preferred architecture or introduce universal redaction, retry, lock, or fallback requirements without a concrete risk in the changed path.
+- Establish intended behavior from user requirements and supported contracts. Treat local examples and tests as evidence of behavior. Check them against the applicable personal rules before recommending reuse. Do not impose a preferred architecture or introduce universal redaction, retry, lock, or fallback requirements without a concrete risk in the changed path.
 - For each material invariant affected by the change, connect the requirement to its enforcing runtime path and a concrete counterexample. Use this mapping to select deeper inspection and checks; no per-file matrix is required.
 - For high-risk changes, identify the key assumption that must hold for affected consumers. Trace the most relevant counterexample through the actual consumer or boundary, including unchanged or indirect paths such as persisted data, serialized fields, or shared configuration. Record a material gap if the consumer or contract is unavailable.
 - Treat PR or MR titles, descriptions, and comments as context. Tie each finding to evidence in the reviewed snapshot.
@@ -77,7 +77,7 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 - Before reporting a material finding, test the weakest link in its reasoning. Check that the trigger is reachable under supported inputs or states and look for an existing guard, caller constraint, or contract that would prevent the claimed outcome. If the evidence cannot establish the core trigger or causal link, report it under Open Questions.
 - Support maintainability conclusions with a concrete execution path, call relationship, or representative business-change scenario. Before recommending deletion, merging, or refactoring, check compatibility, boundary and error semantics, resource cleanup, and concurrency constraints. Explain the benefit, cost, and behavior that must be preserved.
 - For high-risk stateful changes, challenge the conclusions with at least two relevant concrete counterexamples such as partial retry, race, mixed-version rollout, or replay after cleanup. Static reasoning is acceptable; distinguish it from executed tests.
-- Run the smallest safe, non-destructive check that can confirm or falsify a material concern when the reviewed snapshot can be exercised. Use the real entry point or implementation and compare the observed result with the required behavior. Preserve required repository checks and match additional validation to impact and risk. Do not add implementation-mirroring tests for low-impact, reversible changes. After relevant checks pass, broaden or repeat validation only for new changes, failures, or unresolved concerns. Report observed outcomes and material verification gaps.
+- Run the smallest safe, non-destructive check that can confirm or falsify a material concern when the reviewed snapshot can be exercised. Use the real entry point or implementation and compare the observed result with the required behavior. Preserve verified mandatory checks and match additional validation to impact and risk. Do not add implementation-mirroring tests for low-impact, reversible changes. After relevant checks pass, broaden or repeat validation only for new changes, failures, or unresolved concerns. Report observed outcomes and material verification gaps.
 - Attribute failed tests, lint, and type checks to the change, a pre-existing failure, or the environment where evidence permits. When useful and safe, run the same check on the comparison's before-version. Otherwise report attribution as unknown; a failing check alone does not establish a regression. Mocks, SQLite, or other substitutes only validate the behavior and environment they exercise, not production service or database compatibility.
 - Reconcile the material invariants with inspected evidence or explicit coverage gaps before concluding. Passing tests support only the scenarios exercised, not unchecked paths or operation sequences.
 - Before finishing, check the changed path for dead parameters, unreachable branches, and obsolete wrappers. Inspect relevant callers and dynamic registration or configuration before calling code unused; report evidence gaps when its purpose cannot be established.

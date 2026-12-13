@@ -1,4 +1,4 @@
-# Agent Harness Kit
+# Agent Harness Kit 2.1
 
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
@@ -6,10 +6,27 @@
 
 以 `AGENTS.md` 作为协作基线，按任务加载工程规则与技能。规则和技能可同步到
 Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、DeepSeek Harness 和 Antigravity，
-其中 Codex 和 OpenCode 还支持工具配置同步。
+其中 Codex、OpenCode 和 Antigravity 还支持工具配置同步。
 
 目录文档：[Rules](rules/README.md) · [Skills](skills/README.md) ·
-[Configs](configs/README.md)。
+[Configs](configs/README.md) · [行为评估](evals/README.md)。
+
+## 设计取舍
+
+先确定指令来源和适用范围，再按[四类规则](rules/baseline.md#rule-strength-and-decision-authority)
+决定执行方式。强制约束限定能做什么，工程标准规定必须达到的结果，个人偏好指导
+可行方案之间的选择，决策建议帮助判断。项目惯例不能自行降低标准或取代个人偏好。
+
+遇到水平参差的项目，先核实调用方、运行环境、
+强制检查和对外契约，再判断历史写法是否值得复用。例如 SDK 调用方依赖旧参数名时，
+保留关键字调用兼容性，内部仍按个人标准补齐类型、处理错误、验证失败路径。
+只改任务涉及的部分。强制约束无法同时满足时，说明影响和可行选择。
+
+以 Codex 上的 GPT-6.3 Astra 为主要评估对象，同时验收 Antigravity（agy）的兼容性。
+其他目标保留同步能力，文件同步检查不代表通过客户端行为验收。升级时分别选择
+`rules` 与 `skills`，先核对目标目录里的本地修改。只有同步 Codex `config` 才会写入
+新的模型默认值、项目指令加载设置及模板中的其他受管键。参见
+[Codex 配置说明](configs/codex/README.md)。需要比较升级效果时先使用隔离评估，不覆盖日常环境。
 
 ---
 
@@ -21,29 +38,34 @@ agent-harness-kit/
 │   └── rulesets/             # GitHub repository ruleset exports
 ├── pyproject.toml             # uv 项目与 Python 版本约束
 ├── uv.lock                    # uv 锁文件
-├── sync-agents.sh            # 统一同步入口：rules / skills / Codex/OpenCode config
+├── sync-agents.sh            # 交互同步与只读预检
 ├── configs/       # 各 assistant 配置源文件
+│   ├── antigravity/           # 用户配置及 MCP 模板
 │   ├── codex/
 │   │   └── config.toml        # Codex config 受管键模板
 │   └── opencode/
 │       └── opencode.jsonc     # OpenCode 全局配置源文件
 ├── scripts/
-│   └── merge_codex_config.py # 保留本机设置的 TOML 合并器
+│   ├── preview_sync.py        # 比较规则、技能与配置，不写安装目录
+│   ├── merge_antigravity_config.py # 合并 Antigravity 配置并转换 MCP 模板
+│   ├── merge_codex_config.py # 保留本机设置的 TOML 合并器
+│   └── merge_opencode_config.py # 按受管键合并 OpenCode JSONC
 ├── tests/
 │   ├── test_merge_codex_config.py  # Codex config 合并与入口测试
+│   ├── test_sync_preview.py   # 预检只读性与同步结果对照
 │   └── test_sync_agents.py   # rules 目标选择与同步测试
-├── rules/                    # 全局与项目级规则源文件
+├── evals/                    # 隔离对照、合成材料和评分说明，不参与安装
+├── rules/                    # 个人协作与工程规则源文件
 │   ├── baseline.md             # 各 assistant 的 AGENTS.md 源模板
 │   ├── reference-loading-test-prompts.md  # references 路由与精简回归提示词
 │   └── references/           # 按职责分组，按文件加载
-│       ├── workflow/         # 代码库发现、执行、验证与文档
-│       ├── git/              # Git 操作、分支、历史与远端安全
+│       ├── workflow/         # 代码库发现、执行、验证、Git 与技术文档
 │       ├── languages/        # Python、Go 与 JavaScript/TypeScript
-│       ├── frontend/         # 浏览器界面、状态、交互与兼容性
-│       ├── backend/          # 后端可靠性与 API 路由
-│       ├── database/         # 数据库访问与 Schema/迁移
+│       ├── application/      # Web 界面、HTTP 契约、服务可靠性
+│       ├── database/         # 数据访问与事务、查询性能、Schema 与迁移
 │       └── ai/               # AI 应用与 RAG
 ├── skills/
+│   ├── retired.txt           # 只用于预检提示的旧技能目录名
 │   ├── _shared/              # 多个技能共用的规则
 │   ├── antigravity/          # 仅同步到 Antigravity 的技能
 │   ├── codex/                # 仅同步到 Codex 的技能
@@ -70,11 +92,11 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **适用范围**: Codex、WorkBuddy、DeepSeek Harness、Antigravity 和其他支持 `AGENTS.md`
   规则注入的工具
 - **角色定位**: 跨项目安全基线、执行边界和渐进式规则路由
-- **兼容与底线分离**: 运行时、工具链、框架栈与对外公开契约从项目现状出发避免机械套用；代码质量、类型安全、错误处理与个人强约定不向低水平项目的既有坏习惯妥协
+- **规则优先级与兼容分离**: 默认不采用仓库或工作区级 agent 规则文件（除非用户显式要求），避免劣质仓库规则导致表现降级；运行时、工具链、框架栈与对外公开契约等客观技术事实仍以项目实际为准，代码质量、类型安全、错误处理与个人强约定不向低水平项目的既有坏习惯妥协
 - **授权边界**: 只读任务允许安全检查但不实施；变更任务直接完成范围内本地修改
   和非破坏性验证；外部、破坏性、高成本或扩张范围的动作需要确认
 - **规则质量**: 强规则必须有明确作用域、触发条件和可验证结果
-- **Git 规范**: 保护用户工作区和历史，仓库约定优先
+- **Git 规范**: 保护用户工作区和历史，用户显式指定外默认使用语义前缀与 Conventional Commits
 - **渐进式披露**: 执行流程、代码库发现、Git、Python、Go、JavaScript/TypeScript、
   前端 Web、AI 应用、RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁移、
   Markdown 文档和验证细则
@@ -94,20 +116,15 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 - **sync-agents.sh**: 统一同步入口，可交互选择 `rules` 或单个
   `skill`；同步 rules 到 Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、
-  DeepSeek Harness 或 Antigravity 时写入 `AGENTS.md` 和顶层
-  `references/`；同步 Codex config 时只覆盖模板管理的键，并保留本机专属配置
+  DeepSeek Harness 或 Antigravity 时写入 `AGENTS.md` 和对应的引用目录
+  （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。Codex 和 OpenCode 按模板管理配置键，保留本机独有键
 - **api-endpoint-analyzer**: 系统化分析 API endpoint 的请求、响应、业务流程与错误处理
 - **cleanup-worktree**: 只读盘点可清理的 Git worktree，经确认后安全移除 linked worktree 及对应本地、远端分支
 - **code-changes-review**: 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
-- **create-pr-or-mr**: 基于明确 base ref 和真实 git diff 生成精简的 PR/MR 标题与描述
+- **[pr-workflow](skills/general/pr-workflow/SKILL.md)**：起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR，支持自建 GitLab
 - **create-worktree**: 按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 `init.sh` 初始化钩子
 - **create-worktree-init**: 盘点项目 worktree 初始化需求，生成或更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本
-- **rebase-as-new-branch**: 基于显式基础分支重新切出版本化分支，通过 rebase 重建当前分支独有提交并保留原分支
-
-### 扩展模块（预留）
-
-- **skills/**: 个人专业技能模块
 
 ### GitHub rulesets
 
@@ -143,6 +160,40 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 ## 🚀 快速开始
 
+### 同步前检查
+
+在仓库根目录运行。预检只针对 Codex 和 Antigravity（`agy`），依赖 uv 和本机可用的
+Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备份、删除技能或进入交互菜单。
+
+```bash
+./sync-agents.sh --check
+./sync-agents.sh --dry-run
+./sync-agents.sh --dry-run agy rules
+./sync-agents.sh --dry-run codex skills pr-workflow
+./sync-agents.sh --check both config
+```
+
+按顺序可指定目标（`both`、`codex`、`agy` 或 `antigravity`）、内容
+（`all`、`rules`、`skills` 或 `config`），以及仅对 `skills` 有效的技能名。
+默认检查两个目标的全部受管内容。单独选择技能也会检查共享目录。目标根目录沿用
+`CODEX_ROOT` 与 `ANTIGRAVITY_ROOT`。
+
+| 命令 | 输出及退出码 |
+| --- | --- |
+| `--check` | 按类别汇总。内容一致返回 0，有差异或发现已退役技能返回 1 |
+| `--dry-run` | 逐项预演。成功返回 0，即使有差异 |
+| 两种模式 | 参数、读取或解析错误返回 2。输出不含配置值 |
+
+`ADD` 新增，`UPDATE` 覆盖同名文件，`REPLACE` 替换文件或目录，`DELETE` 表示
+镜像会移除本机独有项。目录整体移除或替换计一项。没有上次安装快照时，同名差异
+无法判断由哪一侧修改。同步前检查是否有要保留的本地内容。
+
+`MERGE` 按实际合并器比较受管配置，保留非受管键。agy 的 MCP 文件整份覆盖，
+没有自动备份。`KEEP` 和 `BACKUP` 仅作提示，前者保留，后者说明实际同步会写备份。
+`OK` 表示内容一致，实际交互式同步仍可能重新写入相同文件和备份。
+`RETIRED` 标识[已知旧技能](skills/retired.txt)，只提醒，不会自动删除。
+预检不会锁定目录，实际同步前若本机内容有变化，请重新检查。
+
 ### 1. 应用个人配置
 
 执行统一同步脚本后，按提示选择要同步的内容类型。选择 `config` 时，
@@ -160,12 +211,12 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   Codex 根目录的 `config.toml`，目标中的其他键和区块保持原样
 - **config 受管边界**: 每次以模板中当前存在的键为受管键；从模板删除键不会
   自动删除目标中的同名键，需要时应在目标配置中显式清理
-- **config 备份**: 目标存在时先备份为 `config.toml.backup`；目标和备份
+- **Codex config 备份**: 目标存在时先备份为 `config.toml.backup`；目标和备份
   都保持 `0600` 权限。备份保留最近一次同步前的版本；合并或 TOML 校验
   失败时不覆盖原文件
-- **OpenCode config 流程**: 将 `configs/opencode/opencode.jsonc` 直接同步到
-  `OPENCODE_ROOT/opencode.jsonc`；`OPENCODE_ROOT` 默认是
-  `~/.config/opencode`
+- **OpenCode config 流程** 按模板中的键递归合并至 `OPENCODE_ROOT/opencode.jsonc`，
+  默认目录为 `~/.config/opencode`。受管数组整项替换，仅在更新已有文件时备份至
+  `opencode.jsonc.backup`。无变化时跳过写入。详见 [OpenCode 配置](configs/opencode/README.md)。
 - **rules 流程**: 先选择 `codex`、`antigravity`（别名 `agy`）、`opencode`、`dsh`、
   `workbuddy`、`zcode`、`qoder-cn` 或 `all`（一键同步全部 7 个目标）。Codex、Antigravity、OpenCode、WorkBuddy、ZCode
   和 Qoder CN 的默认根目录可分别通过 `CODEX_ROOT`、`ANTIGRAVITY_ROOT`、`OPENCODE_ROOT`、
@@ -186,19 +237,16 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `~/.dsh/AGENTS.md`（即本脚本写入的 `AGENTS.md`），`references/` 与
   `skills/` 不会被自动加载，而是在任务中按 `AGENTS.md` 的路由和 `SKILL.md`
   的触发条件按需读取；`skills/` 的默认扫描位置是 `~/.dsh/skills/`
-- **覆盖策略**: Codex config 按受管键合并；OpenCode config 和
+- **覆盖策略**: Codex 与 OpenCode config 按受管键合并。
   `AGENTS.md` 直接覆盖；`references/` 全量镜像覆盖，整个目标目录由本仓库管理，
   目标独有文件、子目录和隐藏文件都会被删除，同名文件中的个人修改也会被覆盖。
   需保留的自定义规则应在同步前移出该目录；`skills/` 仍仅覆盖选中的同名项
-- **references 分组迁移**: 规则已按职责迁入子目录，加载路由使用相对于
-  `references/` 的完整路径，例如 `languages/python.md`。rules 同步会同时更新
-  `AGENTS.md` 和整个 `references/`，并清理旧平铺文件（包括旧的 `ai-rag.md`）。
-  项目中手写的旧路径引用需一并迁移；具体分组和迁移说明见
-  [Rules README](rules/README.md)。
-- **完整性校验**: Codex config 使用 TOML 解析和合并结果校验；`AGENTS.md` 使用
+- **references 分组迁移** 见[路径迁移表](rules/README.md#迁移已有引用)。
+  先更新引用旧路径的技能和个人提示词，再同步 rules 并开启新会话。
+- **完整性校验**: Codex 和 OpenCode 分别校验 TOML 和 JSONC 合并结果；`AGENTS.md` 使用
   包含目标路径元数据的完整生成文件校验安装副本，文件使用 SHA-256，目录使用
   `diff -qr`
-- **依赖要求**: 需要 `diff`；`config` 流程选择 `codex` 时额外需要 `uv` 和 Python
+- **依赖要求**: 需要 `diff`；`config` 流程额外需要 `uv` 和 Python
   3.11+。`uv` 根据项目 `pyproject.toml` 创建或复用虚拟环境；文件校验会
   优先使用 `sha256sum`，并兼容 `shasum` 或 `openssl`
 
@@ -241,14 +289,12 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   可直接检查当前未暂存改动（含未被忽略的未跟踪文件）或当前暂存区，也可在提交 PR/MR 前
   基于用户明确指定的 base 审查完整分支的已提交差异。单个 commit、任意 diff 和局部审查使用普通代码检查。
 - `commit-helper`：根据 staged changes 生成 commit message，或在范围清晰时执行提交
-- `create-pr-or-mr`：基于显式 base branch 或 base ref，生成可直接
-  粘贴到 GitHub/GitLab 的 PR/MR 文案
+- `pr-workflow`：基于真实差异写文案，检查已有请求，或按授权创建、更新及合并同仓库
+  PR/MR。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
 - `create-worktree-init`：盘点项目的忽略文件与依赖安装需求，生成或按请求更新
   `~/Developer/.worktrees/<project>/init.sh`，配合 `create-worktree` 自动初始化新工作树
-- `rebase-as-new-branch`：把当前功能分支基于新 base 重建为 `-v2`、
-  `-v3` 等版本化分支，并在确认后执行 rebase
 
 ### 3. 个性化定制
 
@@ -269,11 +315,14 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 **Python 开发**:
 
-- 使用 Python 3.11+、`uv`、`pyproject.toml` 和 Ruff/Pylance-compatible typing；
-  对关联 Optional 状态显式窄化
-- 后端使用 FastAPI、Pydantic v2、SQLAlchemy 2.x 和 Alembic
-- 异步并发与 HTTP 使用 AnyIO 和 HTTPX，保留 cancellation 与 bounded concurrency
-- 测试使用 pytest，并通过 `uv run` 执行项目工具
+- 新项目优先 Python 3.11+、`uv`、`pyproject.toml`、pytest 和 Ruff。
+  已有项目保留兼容的工具链，在 uv 项目中通过 `uv run` 执行项目工具
+- 有相应需求的新服务优先 FastAPI、Pydantic v2、SQLAlchemy 2.x 和 Alembic
+- 结构化并发优先 AnyIO，新选 Python HTTP 客户端时默认使用 HTTPX2（`httpx2`）。
+  无论选用哪种库，都要传播取消、
+  限制并发和资源使用，避免阻塞事件循环
+- 对新增或实质修改的签名准确标注类型，对关联 Optional 状态显式窄化。
+  具体适用范围见 [Python 规则](rules/references/languages/python.md)
 
 **Golang 开发**:
 
@@ -286,7 +335,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 
 **分支命名**:
 
-优先遵循仓库约定；无约定时使用语义前缀：
+除非用户另行指定，否则默认使用语义前缀：
 
 - `feature/<description>`
 - `bugfix/<description>`

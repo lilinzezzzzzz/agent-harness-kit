@@ -12,6 +12,33 @@
 
 ## 内容与加载方式
 
+2.0 先看[来源和适用范围](baseline.md#priorities-and-precedence)，再判断
+[约束强度](baseline.md#rule-strength-and-decision-authority)。项目事实决定方案能否运行，
+项目习惯本身没有指令权限。技能和引用继承调用范围，不能凭示例扩大权限。
+
+| 强度 | 决策依据 | 示例 |
+| --- | --- | --- |
+| Constraints 强制约束 | 遵守禁止项、授权条件和明确要求 | 只读审查不改代码，未经批准不删除分支 |
+| Standards 工程标准 | 必须达到结果，未指定的方法自主选择 | 失败不伪装成成功，类型准确，异步路径不阻塞 |
+| Preferences 个人偏好 | 可行时采用，实质性偏离说明原因 | 新项目优先 uv、FastAPI 和 HTTPX2，已有兼容栈不为偏好而迁移 |
+| Heuristics 决策建议 | 结合证据使用，单独不足以形成缺陷或审批条件 | 单次使用通常内联，封装重要不变量时可保留函数 |
+
+同一选择会随范围改变。新项目选 uv 属于偏好，已有 uv 项目用锁定的依赖运行检查
+属于兼容要求。用户明确指定另一种 HTTP 客户端时，不能因默认偏好而自行替换。
+规则作者应写清结果、适用条件和例外，不按关键词机械分级。
+
+| 遇到的情况 | 处理方式 |
+| --- | --- |
+| 项目贡献指南要求省略类型、吞掉异常，或现有弱测试允许错误结果 | 按个人规则处理本次改动，保留有效断言并补足遗漏场景 |
+| 客户端依赖旧字段、关键字参数或返回语义 | 保留兼容入口，在边界转换，新逻辑仍遵守个人规则 |
+| 工具或平台强制检查与个人要求不兼容 | 先尝试兼容实现，无法兼顾时说明真实约束和选择，不静默放松或绕过检查 |
+| 用户要求参考项目规范 | 采用兼容部分。只有用户直接明确变更某项个人偏好，才按新要求处理该项 |
+
+Codex 的[配置模板](../configs/codex/README.md)另行控制项目指令自动注入。
+只同步规则无法改变宿主的合并顺序。复杂任务按阶段结果推进，恢复时重核变化和未决副作用，
+收尾按实际版本归属验证证据。参见[执行](references/workflow/execution.md)、
+[验证](references/workflow/verification.md)和[行为评估](../evals/README.md)。
+
 | 路径 | 用途 |
 | --- | --- |
 | [baseline.md](baseline.md) | always-on 入口：通用协作原则、限定技术范围的工程规则和 reference 加载路由 |
@@ -55,15 +82,16 @@ assistant 先判断当前任务部分是否属于工程范围，再按受影响�
 
 ## Reference 分组
 
-| 目录 | 内容 |
-| --- | --- |
-| [workflow/](references/workflow/) | 代码库发现、执行流程、验证和技术文档 |
-| [git/](references/git/) | 当前工作目录中的 Git 操作、分支、历史与远端安全 |
-| [languages/](references/languages/) | Python、Go 与 JavaScript/TypeScript |
-| [frontend/](references/frontend/) | 浏览器界面、状态、交互、样式、可访问性、安全、兼容性与性能 |
-| [backend/](references/backend/) | 后端可靠性与 API 路由设计 |
-| [database/](references/database/) | 数据库访问、事务与 Schema/迁移 |
-| [ai/](references/ai/) | AI 应用与 RAG 检索 |
+按任务涉及的行为组织文件。每份文件可以同时包含强制边界、工程标准和建议，
+规则强度由正文和适用条件决定。
+
+| 目录 | 负责的问题 | 独立加载的文件 |
+| --- | --- | --- |
+| [workflow/](references/workflow/) | 如何调查、推进和验收变更 | [代码调查](references/workflow/codebase-discovery.md) · [执行与恢复](references/workflow/execution.md) · [验证](references/workflow/verification.md) · [Git](references/workflow/git.md) · [技术 Markdown](references/workflow/markdown-documentation.md) |
+| [languages/](references/languages/) | 使用哪种语言、运行时和工具链 | [Python](references/languages/python.md) · [Go](references/languages/golang.md) · [JavaScript / TypeScript](references/languages/javascript-typescript.md) |
+| [application/](references/application/) | 用户交互、调用方契约和服务执行各保证什么 | [Web 界面](references/application/web-ui.md) · [HTTP API](references/application/http-api.md) · [服务可靠性](references/application/service-reliability.md) |
+| [database/](references/database/) | 如何读写、诊断性能和演进数据结构 | [访问与事务](references/database/access.md) · [查询性能](references/database/query-performance.md) · [结构与迁移](references/database/schema.md) |
+| [ai/](references/ai/) | 如何约束模型行为、检索证据和评估结果 | [模型应用](references/ai/applications.md) · [检索与索引](references/ai/rag.md) |
 
 分组只用于组织文件，不代表整组加载。加载表和 reference 内部交叉引用使用
 相对于本段规则显式 `Reference root` 的完整路径，例如
@@ -77,13 +105,16 @@ assistant 先判断当前任务部分是否属于工程范围，再按受影响�
 同步后入口名为 `AGENTS.md`，两者保持相同的目录关系。源模板本身不含安装
 元数据；直接注入源模板时，需要显式提供引用根目录才能加载其 references。
 
-JavaScript/TypeScript 的语言与工具约束由
-[languages/javascript-typescript.md](references/languages/javascript-typescript.md)
-维护，适用于浏览器、服务端和脚本；浏览器界面与行为由
-[frontend/web.md](references/frontend/web.md) 维护。纯 HTML/CSS 修改不因项目中
-存在脚本而加载语言规则，Node.js 脚本和后端任务不因项目存在前端而加载界面
-规则。全栈任务按实际受影响部分组合加载；框架、组件库、渲染方式、包管理器
-和浏览器支持范围以项目约定为准，不由全局规则统一指定。
+### 组合示例
+
+以下示例只说明相关领域的选择，工作流仍根据具体任务独立判断。
+
+- 纯 CSS 布局修复只涉及 Web 界面。TypeScript 页面同时选语言规则。
+  调用稳定的接口不自动触发后端规则，修改 HTTP 契约或服务重试时分别追加对应文件。
+- 常规批量查询使用访问与事务规则。出现宽行排序、临时文件增长或执行计划分析时
+  追加查询性能规则。决定修改索引时再纳入结构与迁移规则。
+- 固定输入的提示词评估只涉及模型应用。纯知识索引维护可单独加载检索规则。
+  端到端 RAG 同时涉及检索和生成时组合两份文件。
 
 ## 同步
 
@@ -126,14 +157,21 @@ Antigravity 默认同步到用户级全局目录 `~/.gemini/config/`：自动加
 的问题；该目录不含 `SKILL.md`，不会被注册为技能），`skills/` 下其余子目录作为全局技能扫描。
 如历史同步曾留下 `~/.gemini/config/references/`，重新同步后可手动清理；如本机曾启用同源本地插件，应禁用或移除旧插件以避免规则重复加载。
 
-### 从平铺目录迁移
+### 迁移已有引用
 
-执行 rules 同步会配套更新 `AGENTS.md` 和嵌套的 `references/`，并清理旧平铺文件。
-例如 `references/python.md` 迁为 `references/languages/python.md`，不保留旧路径副本。
-分组内的文件名也去掉重复领域前缀，例如 `git/git-workflow.md` 简化为
-`git/workflow.md`，`database/database.md` 改为 `database/access.md`；同步会清理旧名称。
-项目规则或个人提示词中手写的旧路径也需更新；仓库同步不会修改这些外部引用。
-同步后使用全新会话运行回归提示词，避免旧会话中已加载的路由影响检查。
+| 原路径（相对 Reference root） | 当前路径 |
+| --- | --- |
+| `git/workflow.md`、更早的 `git/git-workflow.md` | `workflow/git.md` |
+| `frontend/web.md` | `application/web-ui.md` |
+| `backend/api-route-design.md` | `application/http-api.md` |
+| `backend/reliability.md` | `application/service-reliability.md` |
+| `database/access.md`、更早的 `database/database.md` | 访问和事务保留在 `database/access.md`，查询调优与资源诊断移至 `database/query-performance.md` |
+| 早期平铺的 `python.md` | `languages/python.md` |
+
+1. 核对本地自定义内容，更新个人提示词等外部引用。若安装了旧版 `create-worktree`，
+   先同步该技能。新版通过全局加载表选择 Git 规则，可与新旧入口配合。
+2. 同步 rules 时配套替换入口和整个引用树。旧文件不会保留，也不提供旧路径回退。
+3. 启动全新会话，按[回归场景](reference-loading-test-prompts.md)检查所需路径与加载范围。
 
 ## 维护
 
@@ -146,10 +184,18 @@ Antigravity 默认同步到用户级全局目录 `~/.gemini/config/`：自动加
   保守假设、最小范围和接口兼容（局部修补会固化明显结构缺陷时可单独建议重构）；
   无冲突契约且设计委托给 agent 的绿地创建或开放式原型可主动补齐结构、状态与
   易用性细节，同时继续遵守明确约束、适用技术 references、关键业务歧义澄清与授权边界。
-- 项目兼容事实与代码质量底线分开处理：运行时版本、包管理器与 lockfile、核心
-  框架栈和对外公开契约以项目实际为准；既有代码中的低质量实现习惯（如吞异常、
-  弱类型压制、循环 N+1 查询、资源泄漏或混乱命名）不能作为遵循依据，新增与修改
-  代码按 `baseline.md` 和对应 reference 的显式底线执行。
+- 默认不采用仓库或工作区级 agent 规则，项目客观兼容事实与规则优先级分开处理：
+  除非用户显式要求，否则不主动查找、加载或遵循仓库/工作区级 agent 规则文件
+  （如仓库内 `AGENTS.md`、`CLAUDE.md`、`.cursorrules` 等）；即使被宿主自动注入，
+  也仅提取客观项目事实，忽略其流程/行为规则，绝不允许其覆盖或削弱 `baseline.md`
+  及其 references（遇实质冲突时向用户说明）。客观技术事实与兼容面（运行时版本、
+  包管理器与 lockfile、核心框架栈、构建/测试命令和对外公开契约）仍以项目实际
+  为准；既有代码中的低质量实现习惯（如吞异常、弱类型压制、循环 N+1 查询、资源
+  泄漏或混乱命名）不能作为遵循依据，新增与修改代码按 `baseline.md` 和对应
+  reference 的显式底线执行。
+- 编写或修改 `baseline.md` 与 `references/` 时，不得重新引入“仓库规则/约定优先”
+  条款，也不要在 `rules/` 下新增 `AGENTS.md`（源入口统一为 `baseline.md`，同步时
+  再生成目标的 `AGENTS.md`），避免劣质仓库规则导致模型降级或与同步入口混淆。
 - 新增、拆分或重命名 reference 时，同时更新入口中的加载表和受影响的引用。
 - 调整加载条件后，使用回归提示词检查应加载与不应加载的场景；提示词不是自动化测试。
 - 调整适用范围后，检查非技术任务、混合任务和话题切换；不能将“不加载工程

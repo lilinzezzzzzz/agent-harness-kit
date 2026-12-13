@@ -10,7 +10,7 @@ description: 为 Antigravity 对话标题加上工作区标识。用于用户要
 ## 接口调用约定
 
 - 对话读写直接遵循 Antigravity 内置 `conversations` 技能，使用 `POST http://$ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/<Method>`，请求头带 `Content-Type: application/json`、`Connect-Protocol-Version: 1`、`x-antigravity-csrf-token: $ANTIGRAVITY_CSRF_TOKEN`。
-- 若终端沙箱返回连接被拒或 HTTP 403（`Port ... not allowed for HTTP`），**仅将该条 `ConversationService` 请求**切到非沙箱重试。
+- 若终端沙箱返回连接被拒或 HTTP 403（`Port ... not allowed for HTTP`），先核实失败原因。仅在宿主允许并满足审批要求时重试该请求。写入结果不明时先重新读取目标标题，避免重复更新。
 - 构造 JSON 请求体时避免手拼未转义字符（标题含引号、反斜杠或中文时用安全序列化，如 `jq -n --arg ...` 或 `python3 -c` 生成 JSON）。
 
 ## 执行步骤

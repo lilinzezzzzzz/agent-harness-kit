@@ -1,19 +1,16 @@
 # Python Rules
 
-Respect the repository's Python version, environment, dependency tool, core
-framework, and test runner, while enforcing the explicit quality, typing,
-formatting, and error-handling rules below even when existing code is lax.
-
-Use [PEP 8](https://peps.python.org/pep-0008/) for style details not specified
-here. Explicit formatting rules take precedence over repository formatter
-settings for generated code.
+Preserve the supported runtime, framework and test runner. Enforce the
+typing, formatting and error-handling standards below even in legacy code
+you change. Keep unrelated cleanup outside the task.
 
 ## Environment And Dependencies
 
 - Use the repository's Python version, pinning, and environment tool; avoid
   unrelated upgrades and verify version-sensitive package details from
-  installed metadata or primary docs. For greenfield work, target Python 3.11+
-  with `uv` and `pyproject.toml`.
+  installed metadata or primary docs. For greenfield work, prefer Python 3.11+
+  with `uv` and `pyproject.toml`. Keep an existing compatible environment
+  manager. A tool preference alone does not justify migrating a project.
 - In `uv` projects, run tools via `uv run ...` (not bare `python`/`pip`/`pytest`/`ruff`),
   manage environments and packages with `uv sync`, `uv add`/`uv remove`, and
   `uv lock`, and inspect `pyproject.toml` and `uv.lock` for unrelated churn.
@@ -39,7 +36,7 @@ settings for generated code.
   `collections.abc` on 3.9+, spelling out type parameters on 3.11–3.12), not
   `Iterator`/`AsyncIterator`. Use `contextlib.AbstractContextManager[T]` or
   `AbstractAsyncContextManager[T]` for factories returning context managers.
-- Choose `TypedDict` for mapping contracts, `dataclass` for plain internal
+- Prefer `TypedDict` for mapping contracts, `dataclass` for plain internal
   records, Pydantic v2 for validated I/O, `Enum`/`StrEnum` for runtime or
   persisted identity, and `Literal` for narrow type-only tags or overloads.
   Make optionality, ownership, mutability, units, time zones, and serialization
@@ -56,6 +53,9 @@ settings for generated code.
   Pylance/type-checker error; correct the control flow or data model instead.
 
 ## Formatting And Naming
+
+Use [PEP 8](https://peps.python.org/pep-0008/) for unspecified details.
+Explicit formatting rules take precedence over local formatter settings.
 
 - Keep short, readable calls on one line. For generated multiline calls,
   function definitions, and list/tuple/set/dict literals, use hanging
@@ -96,12 +96,14 @@ settings for generated code.
   merely log-and-continue / return false success.
 - Manage I/O, sessions, transactions, tasks, and temporary resources with
   context managers or explicit lifecycle ownership.
-- In projects that support async coroutines, prefer AnyIO for structured
-  concurrency and task groups, HTTPX for HTTP clients, and
+- Keep blocking I/O off the event loop, propagate cancellation and bound
+  concurrency, timeouts and resource use regardless of the library.
+- Prefer [HTTPX2](https://pypi.org/project/httpx2/) for new Python HTTP
+  clients. Use the `httpx2` package and import, with `httpx2.AsyncClient`
+  for async requests. Reuse a compatible existing client when switching
+  would impose material integration costs.
+- Prefer AnyIO task groups for structured concurrency and
   `anyio.to_thread.run_sync` for unavoidable blocking I/O in async paths.
-  Apply this preference to new or materially changed code while preserving
-  compatibility and keeping unrelated migrations out of scope. Propagate
-  cancellation and bound concurrency and resource use.
 - Cancelling a task waiting for a worker thread does not stop the thread.
   AnyIO shields that wait from cancellation by default; `abandon_on_cancel=True`
   allows the waiting task to be cancelled while the thread continues running.
@@ -109,7 +111,7 @@ settings for generated code.
   timeouts, cooperative cancellation where supported, and resource ownership
   through completion. See [AnyIO's thread cancellation behavior](https://anyio.readthedocs.io/en/stable/threads.html#running-a-function-in-a-worker-thread).
 
-## Frameworks And Persistence
+## Framework Preferences And Persistence Boundaries
 
 - For greenfield services and persistence, prefer FastAPI (explicit
   request/response models, `Depends`, stable error envelope), Pydantic v2
@@ -121,8 +123,9 @@ settings for generated code.
 
 ## Documentation And Verification
 
-- Document public contracts and non-obvious invariants (defaulting to Chinese
-  prose when the repository establishes no language): comments should explain
+- Document public contracts and non-obvious invariants in Chinese prose unless
+  the user specifies another language (keeping code identifiers and established
+  technical terms in English): comments should explain
   why, ownership, and edge behavior rather than syntax, and
   [PEP 257](https://peps.python.org/pep-0257/) docstrings should cover
   non-obvious semantics, side effects, and raised exceptions without repeating
