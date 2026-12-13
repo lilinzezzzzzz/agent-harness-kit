@@ -1,5 +1,5 @@
 interface:
-  display_name: "Code Changes Review"
+  display_name: "code-changes-review"
   short_description: "审查 Web 前端、Python 后端及联动改动，支持未暂存、暂存区和完整分支"
   default_prompt: "Use $code-changes-review to review my changes. If the scope or required base ref is unclear, show the available options and recommend one when the evidence supports it."
 policy:

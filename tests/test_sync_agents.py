@@ -22,7 +22,7 @@ REQUIRED_SHARED_SKILL_REFERENCES = {
     ),
     "general/code-quality-review/SKILL.md": ("code-quality-review-checklist.md",),
     "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
-    "general/pr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
+    "general/pr-mr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
 }
 
 
@@ -156,8 +156,10 @@ class SyncAgentRulesTest(unittest.TestCase):
 
                 settings = entry.parent / "agents" / "openai.yaml"
                 if settings.is_file():
-                    interface = yaml.safe_load(settings.read_text(encoding="utf-8"))
-                    prompt = interface["interface"]["default_prompt"]
+                    config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+                    interface = config["interface"]
+                    self.assertEqual(interface["display_name"], metadata["name"])
+                    prompt = interface["default_prompt"]
                     self.assertIn(f"${entry.parent.name}", prompt)
 
         review = skills / "general/code-changes-review/agents/openai.yaml"
@@ -860,9 +862,9 @@ class SyncAgentRulesTest(unittest.TestCase):
                     source_skills / "_shared", target_skills / "_shared"
                 )
 
-    def test_pr_workflow_installs_standalone_with_reachable_references(self) -> None:
+    def test_pr_mr_workflow_installs_standalone_with_reachable_references(self) -> None:
         skills = ROOT / "skills"
-        retired = {"create-pr-or-mr", "commit-and-merge-pr"}
+        retired = {"create-pr-or-mr", "commit-and-merge-pr", "pr-workflow"}
         for host, variable, selection in (
             ("codex", "CODEX_ROOT", "1"),
             ("antigravity", "ANTIGRAVITY_ROOT", "2"),
@@ -876,7 +878,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 )
                 self.assertTrue(retired.isdisjoint(names))
                 self.assertIn("commit-helper", names)
-                number = names.index("pr-workflow") + 2
+                number = names.index("pr-mr-workflow") + 2
                 result = subprocess.run(
                     ["bash", str(SYNC_SCRIPT)],
                     input=f"skills\n{selection}\n{number}\n",
@@ -887,12 +889,12 @@ class SyncAgentRulesTest(unittest.TestCase):
                     timeout=10,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                installed = target / "skills" / "pr-workflow"
+                installed = target / "skills" / "pr-mr-workflow"
                 self.assertEqual(
                     {path.name for path in installed.parent.iterdir()},
-                    {"pr-workflow", "_shared"},
+                    {"pr-mr-workflow", "_shared"},
                 )
-                self.assert_shared_skill_references(skills / "general/pr-workflow", installed)
+                self.assert_shared_skill_references(skills / "general/pr-mr-workflow", installed)
                 entry = (installed / "SKILL.md").read_text(encoding="utf-8")
                 links = set(re.findall(r"\]\((references/[^)]+\.md)\)", entry))
                 self.assertEqual(
@@ -916,7 +918,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 metadata = yaml.safe_load(
                     (installed / "agents/openai.yaml").read_text(encoding="utf-8"),
                 )
-                self.assertIn("$pr-workflow", metadata["interface"]["default_prompt"])
+                self.assertIn("$pr-mr-workflow", metadata["interface"]["default_prompt"])
 
     def test_syncs_all_compatible_skills_to_each_target(self) -> None:
         targets = {

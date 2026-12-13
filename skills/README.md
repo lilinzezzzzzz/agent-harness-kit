@@ -15,7 +15,7 @@
 | [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
 | [create-worktree-init](general/create-worktree-init/SKILL.md) | 分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本 |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
-| [pr-workflow](general/pr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查、同仓库发布与合并。按具体请求区分立即合并、自动合并和入队 |
+| [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查、同仓库发布与合并。按具体请求区分立即合并、自动合并和入队 |
 | [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
 | [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，通过 `ConversationService` 读写 |
 
@@ -30,8 +30,8 @@
 | 局部可读性检查、代码质量收尾 | `code-quality-review` 默认只报告。明确要求整理才做等价修改 |
 | 显式调用 `$code-changes-review` | 以选定快照审查，不能将工作区结果归给暂存区或已提交分支 |
 | 解释异步接口是否完成 | `api-endpoint-analyzer` 追踪同一任务的结果，区分受理、完成和未知副作用 |
-| 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-workflow`。不得据此提交或发布 |
-| 创建、更新、检查或合并 PR/MR | `pr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
+| 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-mr-workflow`。不得据此提交或发布 |
+| 创建、更新、检查或合并 PR/MR | `pr-mr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
 | 创建或清理工作树 | 执行前核对钩子和操作范围。删除本地或远端分支须在确认范围内 |
 
 选择技能不改变[个人规则的优先级和强度](../rules/baseline.md#rule-strength-and-decision-authority)。
@@ -43,18 +43,18 @@
 
 | 例子 | 预期结果 |
 | --- | --- |
-| `$pr-workflow 以 dev 为基线，帮我准备 MR 标题和描述` | 核实基线和已提交差异，返回文案，不推送 |
-| `$pr-workflow 把当前提交向 main 提一个 Draft PR` | 核实项目、提交和发布授权，创建或复用远端草稿，不合并 |
-| `$pr-workflow 检查这个 GitLab 项目的 !342 是否能合并` | 只读核对流水线、审批、讨论、冲突和当前提交 |
-| `$pr-workflow 合并 GitHub 的 #34` | 先核验目标、获准提交和门禁，不默认转为自动合并或入队 |
+| `$pr-mr-workflow 以 dev 为基线，帮我准备 MR 标题和描述` | 核实基线和已提交差异，返回文案，不推送 |
+| `$pr-mr-workflow 把当前提交向 main 提一个 Draft PR` | 核实项目、提交和发布授权，创建或复用远端草稿，不合并 |
+| `$pr-mr-workflow 检查这个 GitLab 项目的 !342 是否能合并` | 只读核对流水线、审批、讨论、冲突和当前提交 |
+| `$pr-mr-workflow 合并 GitHub 的 #34` | 先核验目标、获准提交和门禁，不默认转为自动合并或入队 |
 
 只起草时无需平台登录，远端基线仍需按共享规则核实。远端操作可用平台连接器，
 或按平台使用已认证的 `gh`、`glab` 或 API。跨仓库 fork 限只读。
 
 远端基线由[共享抓取脚本](_shared/fetch-remote-base.sh)核对并返回 SHA。
-[条件推送](general/pr-workflow/scripts/push-reviewed-branch.sh)只允许创建空闲的源分支或从已确认提交快进。
+[条件推送](general/pr-mr-workflow/scripts/push-reviewed-branch.sh)只允许创建空闲的源分支或从已确认提交快进。
 两个脚本均通过 Bash 调用。GitLab 描述中的快捷命令可能触发额外操作，写入前按
-[GitLab 指引](general/pr-workflow/references/platforms/gitlab.md)检查正文。
+[GitLab 指引](general/pr-mr-workflow/references/platforms/gitlab.md)检查正文。
 
 删除远端源分支时，`cleanup-worktree` 需要对应的目标和批准时的完整提交 SHA。
 [删除脚本](general/cleanup-worktree/scripts/delete-remote-branch.sh)只接受一个推送地址，
@@ -123,7 +123,8 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | --- | --- |
 | `git-code-reviewer`、`review-changes` | `code-changes-review` |
 | `git-commit-helper` | `commit-helper` |
-| `git-draft-pr-or-mr`、`draft-pr-or-mr`、`create-pr-or-mr`、`commit-and-merge-pr` | `pr-workflow` |
+| `pr-workflow` | `pr-mr-workflow` |
+| `git-draft-pr-or-mr`、`draft-pr-or-mr`、`create-pr-or-mr`、`commit-and-merge-pr` | `pr-mr-workflow` |
 | `rename-worktree-chat`（Antigravity） | `rename-conversation` |
 | `rename-worktree-chat`（Codex） | `rename-chat` |
 | `workspace-context`、`currrent-workspace-context` | `current-workspace-context` |
@@ -131,7 +132,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 对每个装过旧版技能的目标，按以下顺序迁移。
 
 迁移 PR/MR 提示词时保留原请求的动作，例如明确写“仅起草”“创建草稿”或“提交并提 PR”。
-只调用 `$pr-workflow` 不会自动沿用旧名称隐含的动作。单独的本地提交仍使用 `commit-helper`。
+只调用 `$pr-mr-workflow` 不会自动沿用旧名称隐含的动作。单独的本地提交仍使用 `commit-helper`。
 
 1. 同步所需的新技能，核对目标中新目录的内容与技能索引列出的源目录一致。
 2. 检查对应旧目录中是否有自行添加或修改的文件。将需要保留的内容保存到同步目录之外，或合并回维护该技能的源文件。
@@ -146,7 +147,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 
 ## 维护
 
-- 新增技能时保持目录名与 `SKILL.md` 中的 `name` 一致，并更新本页索引。
+- 新增或重命名技能时，保持目录名、`SKILL.md` 的 `name` 和 `agents/openai.yaml`（如有）的 `interface.display_name` 一致，并更新本页索引。
 - Codex 专用技能放在 `skills/codex/`，Antigravity 专用技能放在 `skills/antigravity/`，通用技能放在 `skills/general/`。
 - 核心工作流放在 `SKILL.md`，较长模板和检查清单放在 `references/`。
 - 修改 `_shared/` 前检查所有引用它的技能，避免共同约定与各技能流程冲突。

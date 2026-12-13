@@ -9,12 +9,12 @@ from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 FETCH = SKILLS / "_shared/fetch-remote-base.sh"
-PUSH = SKILLS / "general/pr-workflow/scripts/push-reviewed-branch.sh"
+PUSH = SKILLS / "general/pr-mr-workflow/scripts/push-reviewed-branch.sh"
 SOURCE = "refs/heads/feature/invoice"
 TARGET = "refs/heads/main"
 
 
-class PrWorkflowGitTest(unittest.TestCase):
+class PrMrWorkflowGitTest(unittest.TestCase):
     def setUp(self) -> None:
         workspace = tempfile.TemporaryDirectory()
         self.addCleanup(workspace.cleanup)

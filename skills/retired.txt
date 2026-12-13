@@ -7,6 +7,7 @@ git-code-reviewer
 git-commit-helper
 git-draft-pr-or-mr
 git-restack-from-base
+pr-workflow
 rebase-as-new-branch
 rename-worktree-chat
 review-changes

@@ -1,4 +1,0 @@
-interface:
-  display_name: "PR / MR 工作流"
-  short_description: "起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR"
-  default_prompt: "使用 $pr-workflow 按我的请求处理 GitHub PR 或 GitLab MR。仅起草或查询时不执行发布或合并。"

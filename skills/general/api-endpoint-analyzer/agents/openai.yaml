@@ -1,4 +1,4 @@
 interface:
-  display_name: "API Endpoint Analyzer"
+  display_name: "api-endpoint-analyzer"
   short_description: "基于证据分析 API 契约、跨服务调用链及其业务行为"
   default_prompt: "Use $api-endpoint-analyzer to answer this API endpoint or business behavior question with evidence from contracts, call paths, side effects, errors, and runtime artifacts when available."
