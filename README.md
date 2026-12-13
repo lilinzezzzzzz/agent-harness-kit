@@ -197,7 +197,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 ### 1. 应用个人配置
 
 执行统一同步脚本后，按提示选择要同步的内容类型。选择 `config` 时，
-脚本会继续要求选择目标 assistant（`codex` 或 `opencode`）；选择 `skills` 时，
+脚本会继续要求选择目标 assistant（`codex`、`opencode` 或 `antigravity`）；选择 `skills` 时，
 脚本会提示选择目标和要同步的技能。
 
 ```bash
