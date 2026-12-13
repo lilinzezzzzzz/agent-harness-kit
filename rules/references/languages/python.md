@@ -98,9 +98,12 @@ Explicit formatting rules take precedence over local formatter settings.
   context managers or explicit lifecycle ownership.
 - Keep blocking I/O off the event loop, propagate cancellation and bound
   concurrency, timeouts and resource use regardless of the library.
-- Prefer AnyIO task groups, HTTPX clients and `anyio.to_thread.run_sync` for
-  unavoidable blocking I/O in async paths. Reuse a compatible stack when
-  switching would impose material integration costs.
+- Prefer [HTTPX2](https://pypi.org/project/httpx2/) for new Python HTTP
+  clients. Use the `httpx2` package and import, with `httpx2.AsyncClient`
+  for async requests. Reuse a compatible existing client when switching
+  would impose material integration costs.
+- Prefer AnyIO task groups for structured concurrency and
+  `anyio.to_thread.run_sync` for unavoidable blocking I/O in async paths.
 - Cancelling a task waiting for a worker thread does not stop the thread.
   AnyIO shields that wait from cancellation by default; `abandon_on_cancel=True`
   allows the waiting task to be cancelled while the thread continues running.

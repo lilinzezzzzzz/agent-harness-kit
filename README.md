@@ -279,7 +279,8 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - 新项目优先 Python 3.11+、`uv`、`pyproject.toml`、pytest 和 Ruff。
   已有项目保留兼容的工具链，在 uv 项目中通过 `uv run` 执行项目工具
 - 有相应需求的新服务优先 FastAPI、Pydantic v2、SQLAlchemy 2.x 和 Alembic
-- 异步并发与 HTTP 优先 AnyIO 和 HTTPX。无论选用哪种库，都要传播取消、
+- 结构化并发优先 AnyIO，新选 Python HTTP 客户端时默认使用 HTTPX2（`httpx2`）。
+  无论选用哪种库，都要传播取消、
   限制并发和资源使用，避免阻塞事件循环
 - 对新增或实质修改的签名准确标注类型，对关联 Optional 状态显式窄化。
   具体适用范围见 [Python 规则](rules/references/languages/python.md)
