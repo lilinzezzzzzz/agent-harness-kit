@@ -1,6 +1,6 @@
 {
-  // OpenCode V2 全局配置源文件，同步脚本直接覆盖 ~/.config/opencode/opencode.jsonc。
-  // 需要修改请在仓库内改，直接改本机文件下次同步会被覆盖。
+  // OpenCode V2 受管配置。同步到 ~/.config/opencode/opencode.jsonc 时按对象键递归合并。
+  // 修改受管值请更新仓库模板。本机独有键保留，受管数组整项替换。
   "$schema": "https://opencode.ai/config.json",
 
   // 终端与 shell 工具使用的 shell。

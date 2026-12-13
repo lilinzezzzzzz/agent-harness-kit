@@ -45,7 +45,8 @@ agent-harness-kit/
 │   └── opencode/
 │       └── opencode.jsonc     # OpenCode 全局配置源文件
 ├── scripts/
-│   └── merge_codex_config.py # 保留本机设置的 TOML 合并器
+│   ├── merge_codex_config.py # 保留本机设置的 TOML 合并器
+│   └── merge_opencode_config.py # 按受管键合并 OpenCode JSONC
 ├── tests/
 │   ├── test_merge_codex_config.py  # Codex config 合并与入口测试
 │   └── test_sync_agents.py   # rules 目标选择与同步测试
@@ -111,7 +112,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **sync-agents.sh**: 统一同步入口，可交互选择 `rules` 或单个
   `skill`；同步 rules 到 Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、
   DeepSeek Harness 或 Antigravity 时写入 `AGENTS.md` 和对应的引用目录
-  （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。同步 Codex config 时只覆盖模板管理的键，并保留本机专属配置
+  （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。Codex 和 OpenCode 按模板管理配置键，保留本机独有键
 - **api-endpoint-analyzer**: 系统化分析 API endpoint 的请求、响应、业务流程与错误处理
 - **cleanup-worktree**: 只读盘点可清理的 Git worktree，经确认后安全移除 linked worktree 及对应本地、远端分支
 - **code-changes-review**: 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支
@@ -171,12 +172,12 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   Codex 根目录的 `config.toml`，目标中的其他键和区块保持原样
 - **config 受管边界**: 每次以模板中当前存在的键为受管键；从模板删除键不会
   自动删除目标中的同名键，需要时应在目标配置中显式清理
-- **config 备份**: 目标存在时先备份为 `config.toml.backup`；目标和备份
+- **Codex config 备份**: 目标存在时先备份为 `config.toml.backup`；目标和备份
   都保持 `0600` 权限。备份保留最近一次同步前的版本；合并或 TOML 校验
   失败时不覆盖原文件
-- **OpenCode config 流程**: 将 `configs/opencode/opencode.jsonc` 直接同步到
-  `OPENCODE_ROOT/opencode.jsonc`；`OPENCODE_ROOT` 默认是
-  `~/.config/opencode`
+- **OpenCode config 流程** 按模板中的键递归合并至 `OPENCODE_ROOT/opencode.jsonc`，
+  默认目录为 `~/.config/opencode`。受管数组整项替换，仅在更新已有文件时备份至
+  `opencode.jsonc.backup`。无变化时跳过写入。详见 [OpenCode 配置](configs/opencode/README.md)。
 - **rules 流程**: 先选择 `codex`、`antigravity`（别名 `agy`）、`opencode`、`dsh`、
   `workbuddy`、`zcode`、`qoder-cn` 或 `all`（一键同步全部 7 个目标）。Codex、Antigravity、OpenCode、WorkBuddy、ZCode
   和 Qoder CN 的默认根目录可分别通过 `CODEX_ROOT`、`ANTIGRAVITY_ROOT`、`OPENCODE_ROOT`、
@@ -197,16 +198,16 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `~/.dsh/AGENTS.md`（即本脚本写入的 `AGENTS.md`），`references/` 与
   `skills/` 不会被自动加载，而是在任务中按 `AGENTS.md` 的路由和 `SKILL.md`
   的触发条件按需读取；`skills/` 的默认扫描位置是 `~/.dsh/skills/`
-- **覆盖策略**: Codex config 按受管键合并；OpenCode config 和
+- **覆盖策略**: Codex 与 OpenCode config 按受管键合并。
   `AGENTS.md` 直接覆盖；`references/` 全量镜像覆盖，整个目标目录由本仓库管理，
   目标独有文件、子目录和隐藏文件都会被删除，同名文件中的个人修改也会被覆盖。
   需保留的自定义规则应在同步前移出该目录；`skills/` 仍仅覆盖选中的同名项
 - **references 分组迁移** 见[路径迁移表](rules/README.md#迁移已有引用)。
   先更新引用旧路径的技能和个人提示词，再同步 rules 并开启新会话。
-- **完整性校验**: Codex config 使用 TOML 解析和合并结果校验；`AGENTS.md` 使用
+- **完整性校验**: Codex 和 OpenCode 分别校验 TOML 和 JSONC 合并结果；`AGENTS.md` 使用
   包含目标路径元数据的完整生成文件校验安装副本，文件使用 SHA-256，目录使用
   `diff -qr`
-- **依赖要求**: 需要 `diff`；`config` 流程选择 `codex` 时额外需要 `uv` 和 Python
+- **依赖要求**: 需要 `diff`；`config` 流程额外需要 `uv` 和 Python
   3.11+。`uv` 根据项目 `pyproject.toml` 创建或复用虚拟环境；文件校验会
   优先使用 `sha256sum`，并兼容 `shasum` 或 `openssl`
 

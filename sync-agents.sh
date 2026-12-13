@@ -8,6 +8,7 @@ SOURCE_REFERENCES_DIR="$SOURCE_RULES_DIR/references"
 SOURCE_CODEX_CONFIG_FILE="$SCRIPT_DIR/configs/codex/config.toml"
 CODEX_CONFIG_MERGE_SCRIPT="$SCRIPT_DIR/scripts/merge_codex_config.py"
 SOURCE_OPENCODE_CONFIG_FILE="$SCRIPT_DIR/configs/opencode/opencode.jsonc"
+OPENCODE_CONFIG_MERGE_SCRIPT="$SCRIPT_DIR/scripts/merge_opencode_config.py"
 SOURCE_ANTIGRAVITY_CONFIG_FILE="$SCRIPT_DIR/configs/antigravity/config.jsonc"
 SOURCE_ANTIGRAVITY_MCP_CONFIG_FILE="$SCRIPT_DIR/configs/antigravity/mcp_config.jsonc"
 ANTIGRAVITY_CONFIG_MERGE_SCRIPT="$SCRIPT_DIR/scripts/merge_antigravity_config.py"
@@ -691,8 +692,13 @@ main() {
             return 0
         fi
 
+        require_file "$OPENCODE_CONFIG_MERGE_SCRIPT" "OpenCode config merge script"
+        require_command uv
         OPENCODE_ROOT="$(validated_root "$OPENCODE_ROOT" OPENCODE_ROOT)"
-        sync_path "$SOURCE_OPENCODE_CONFIG_FILE" "$OPENCODE_ROOT/opencode.jsonc"
+        uv run --frozen --project "$SCRIPT_DIR" \
+            python "$OPENCODE_CONFIG_MERGE_SCRIPT" \
+            "$SOURCE_OPENCODE_CONFIG_FILE" \
+            "$OPENCODE_ROOT/opencode.jsonc"
         return 0
     fi
 
