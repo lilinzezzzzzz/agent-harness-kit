@@ -117,7 +117,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **cleanup-worktree**: 只读盘点可清理的 Git worktree，经确认后安全移除 linked worktree 及对应本地、远端分支
 - **code-changes-review**: 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
-- **create-pr-or-mr**: 基于明确 base ref 和真实 git diff 生成精简的 PR/MR 标题与描述
+- **[pr-workflow](skills/general/pr-workflow/SKILL.md)**：起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR，支持自建 GitLab
 - **create-worktree**: 按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 `init.sh` 初始化钩子
 - **create-worktree-init**: 盘点项目 worktree 初始化需求，生成或更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本
 
@@ -250,8 +250,8 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   可直接检查当前未暂存改动（含未被忽略的未跟踪文件）或当前暂存区，也可在提交 PR/MR 前
   基于用户明确指定的 base 审查完整分支的已提交差异。单个 commit、任意 diff 和局部审查使用普通代码检查。
 - `commit-helper`：根据 staged changes 生成 commit message，或在范围清晰时执行提交
-- `create-pr-or-mr`：基于显式 base branch 或 base ref，生成可直接
-  粘贴到 GitHub/GitLab 的 PR/MR 文案
+- `pr-workflow`：基于真实差异写文案，检查已有请求，或按授权创建、更新及合并同仓库
+  PR/MR。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
 - `create-worktree-init`：盘点项目的忽略文件与依赖安装需求，生成或按请求更新

@@ -1,0 +1,129 @@
+"""只使用本地 file 协议，验证 PR/MR 的基线选择与源分支竞争保护。"""
+
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+FETCH = SKILLS / "_shared/fetch-remote-base.sh"
+PUSH = SKILLS / "general/pr-workflow/scripts/push-reviewed-branch.sh"
+SOURCE = "refs/heads/feature/invoice"
+TARGET = "refs/heads/main"
+
+
+class PrWorkflowGitTest(unittest.TestCase):
+    def setUp(self) -> None:
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        self.root = Path(workspace.name)
+        self.remote = self.root / "remote.git"
+        self.env = {
+            "HOME": workspace.name,
+            "PATH": os.environ["PATH"],
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_ALLOW_PROTOCOL": "file",
+            "GIT_AUTHOR_NAME": "Fixture",
+            "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+            "GIT_COMMITTER_NAME": "Fixture",
+            "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+        }
+        self.git("init", "--quiet")
+        self.git("init", "--bare", "--quiet", str(self.remote))
+        self.git("remote", "add", "origin", str(self.remote))
+        tree = self.git("mktree")
+        self.base = self.git("commit-tree", tree, "-m", "base")
+        self.tip = self.git("commit-tree", tree, "-p", self.base, "-m", "reviewed")
+        self.git("push", "origin", f"{self.base}:{TARGET}")
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(
+            ["git", *args],
+            env=self.env,
+            cwd=self.root,
+            text=True,
+            input="",
+            capture_output=True,
+            check=True,
+        ).stdout.strip()
+
+    def run_helper(self, script: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(script), *args],
+            env=self.env,
+            cwd=self.root,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+
+    def push(self, expected: str, head: str) -> subprocess.CompletedProcess[str]:
+        return self.run_helper(PUSH, "--apply", "origin", SOURCE, TARGET, expected, head)
+
+    def test_fetch_uses_new_commit_even_when_tracking_ref_is_excluded(self) -> None:
+        ref = "refs/heads/release/test"
+        cached = "refs/remotes/origin/release/test"
+        self.git("push", "origin", f"{self.tip}:{ref}")
+        self.git("config", "remote.origin.fetch", f"+{TARGET}:refs/remotes/origin/main")
+        self.git("update-ref", cached, self.base)
+        result = self.run_helper(FETCH, "origin", ref)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), self.tip)
+        self.assertEqual(self.git("rev-parse", cached), self.base)
+        missing = self.run_helper(FETCH, "origin", "refs/heads/missing")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertEqual(missing.stdout, "")
+
+    def test_create_does_not_advance_a_branch_claimed_after_review(self) -> None:
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+        self.git("push", "origin", f"{self.base}:{SOURCE}")
+        result = self.push("absent", self.tip)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{self.base}\t{SOURCE}")
+
+    def test_lease_does_not_allow_rewind_or_recreate(self) -> None:
+        self.assertNotEqual(self.push(self.base, self.tip).returncode, 0)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+        self.git("push", "origin", f"{self.tip}:{SOURCE}")
+        self.assertNotEqual(self.push(self.tip, self.base).returncode, 0)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{self.tip}\t{SOURCE}")
+
+    def test_create_and_fast_forward_are_limited_to_the_reviewed_ref(self) -> None:
+        self.git("config", "push.pushOption", "merge_request.create")
+        self.git("config", "push.followTags", "true")
+        self.git("tag", "-a", "local-only", self.tip, "-m", "do not publish")
+        preview = self.run_helper(
+            PUSH,
+            "--dry-run",
+            "origin",
+            SOURCE,
+            TARGET,
+            "absent",
+            self.base,
+        )
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+        created = self.push("absent", self.base)
+        self.assertEqual(created.returncode, 0, created.stderr)
+        updated = self.push(self.base, self.tip)
+        self.assertEqual(updated.returncode, 0, updated.stderr)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{self.tip}\t{SOURCE}")
+        self.assertEqual(self.git("ls-remote", "origin", TARGET), f"{self.base}\t{TARGET}")
+        self.assertFalse(self.git("ls-remote", "--tags", "origin"))
+
+    def test_invalid_scope_fails_closed(self) -> None:
+        for ref, expected, head in (
+            (TARGET, self.base, self.tip),
+            ("refs/tags/v2", "absent", self.tip),
+            (SOURCE, "", self.tip),
+            (SOURCE, "absent", self.tip[:12]),
+        ):
+            with self.subTest(ref=ref, expected=expected, head=head):
+                result = self.run_helper(PUSH, "--apply", "origin", ref, TARGET, expected, head)
+                self.assertEqual(result.returncode, 2)
+        self.git("remote", "set-url", "--add", "--push", "origin", str(self.remote))
+        self.git("remote", "set-url", "--add", "--push", "origin", str(self.root / "other"))
+        self.assertEqual(self.push("absent", self.tip).returncode, 2)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))

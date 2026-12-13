@@ -22,10 +22,7 @@ REQUIRED_SHARED_SKILL_REFERENCES = {
     ),
     "general/code-quality-review/SKILL.md": ("code-quality-review-checklist.md",),
     "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
-    "general/create-pr-or-mr/SKILL.md": ("git-remote-base-resolution.md",),
-    "general/create-pr-or-mr/references/output-template.md": (
-        "git-remote-base-resolution.md",
-    ),
+    "general/pr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
 }
 
 
@@ -862,6 +859,64 @@ class SyncAgentRulesTest(unittest.TestCase):
                 self.assert_directory_equal(
                     source_skills / "_shared", target_skills / "_shared"
                 )
+
+    def test_pr_workflow_installs_standalone_with_reachable_references(self) -> None:
+        skills = ROOT / "skills"
+        retired = {"create-pr-or-mr", "commit-and-merge-pr"}
+        for host, variable, selection in (
+            ("codex", "CODEX_ROOT", "1"),
+            ("antigravity", "ANTIGRAVITY_ROOT", "2"),
+        ):
+            with self.subTest(host=host), tempfile.TemporaryDirectory() as temp:
+                target = Path(temp) / "assistant root"
+                names = sorted(
+                    entry.parent.name
+                    for group in ("general", host)
+                    for entry in (skills / group).glob("*/SKILL.md")
+                )
+                self.assertTrue(retired.isdisjoint(names))
+                self.assertIn("commit-helper", names)
+                number = names.index("pr-workflow") + 2
+                result = subprocess.run(
+                    ["bash", str(SYNC_SCRIPT)],
+                    input=f"skills\n{selection}\n{number}\n",
+                    text=True,
+                    capture_output=True,
+                    cwd=ROOT,
+                    env={**os.environ, variable: str(target), "LC_ALL": "C"},
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                installed = target / "skills" / "pr-workflow"
+                self.assertEqual(
+                    {path.name for path in installed.parent.iterdir()},
+                    {"pr-workflow", "_shared"},
+                )
+                self.assert_shared_skill_references(skills / "general/pr-workflow", installed)
+                entry = (installed / "SKILL.md").read_text(encoding="utf-8")
+                links = set(re.findall(r"\]\((references/[^)]+\.md)\)", entry))
+                self.assertEqual(
+                    links,
+                    {
+                        "references/drafting.md",
+                        "references/publishing.md",
+                        "references/merging.md",
+                        "references/platforms/github.md",
+                        "references/platforms/gitlab.md",
+                    },
+                )
+                for link in links:
+                    self.assertTrue((installed / link).is_file(), link)
+                for script in (
+                    installed / "scripts/push-reviewed-branch.sh",
+                    installed.parent / "_shared/fetch-remote-base.sh",
+                ):
+                    self.assertTrue(script.is_file(), script)
+                    subprocess.run(["bash", "-n", str(script)], check=True)
+                metadata = yaml.safe_load(
+                    (installed / "agents/openai.yaml").read_text(encoding="utf-8"),
+                )
+                self.assertIn("$pr-workflow", metadata["interface"]["default_prompt"])
 
     def test_syncs_all_compatible_skills_to_each_target(self) -> None:
         targets = {
