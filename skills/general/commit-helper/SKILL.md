@@ -1,6 +1,6 @@
 ---
 name: commit-helper
-description: 基于 staged changes、指定 diff 或明确的提交范围，遵循用户明确指定的提交约定，未指定时默认采用 Conventional Commits 生成 commit message，并在用户明确要求提交代码时执行安全的提交流程。当用户要求写 commit message、总结 staged changes、帮忙提交代码、判断 type 或 scope、拆分提交边界时使用此 skill。
+description: 起草 commit message、总结暂存改动、判断 type/scope 或拆分提交。默认用暂存区和 Conventional Commits，仅按明确要求提交。
 ---
 
 # Commit Helper
@@ -17,7 +17,7 @@ These are the skill's evidence and execution rules, not additional Conventional 
 
 ## Conventional Commits Contract
 
-Follow explicit user commit-message requirements. When no format is specified, default to [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). The contract below applies when using Conventional Commits; adapt the classification guidance and templates to other formats explicitly requested by the user.
+Follow explicit user commit-message requirements. When no format is specified, prefer [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). If an enforced check conflicts with this preference, use a compatible format and explain the deviation. Never bypass a hook or replace an explicit user requirement silently. The contract below applies when using Conventional Commits; adapt the classification guidance and templates to other formats explicitly requested by the user.
 
 ```text
 <type>[optional scope][optional !]: <description>

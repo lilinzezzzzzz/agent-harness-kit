@@ -21,8 +21,20 @@
 新增模板键会开始接管目标同名键；从模板删除键不会自动删除目标中的同名键，
 需要移除旧配置时应单独清理目标。
 
+服务档位 `service_tier` 由 Codex 客户端管理。同步时保留本机已有值，未设置时也不会写入默认值。
+
 模板默认使用 `medium` 输出详细度和 `auto_review` 审批审核，保留 `on-request`
 审批策略及 `workspace-write` 沙盒边界。
+
+模板将 `project_doc_max_bytes` 设为 `0`，避免项目指令在全局规则之后自动注入。
+同步 config 会覆盖本机该键。仅同步 rules 或 skills 不会改变宿主加载方式。
+项目构建命令、依赖、配置和发布契约仍需按任务调查。用户明确要求采用特定项目
+指令时，可单独读取并使用兼容部分。此设置不屏蔽项目配置、技能或其他宿主的注入。
+
+在 Codex CLI 0.177.3 上用 `codex debug prompt-input` 验证过全局入口保留、
+项目入口排除。升级宿主后可在仓库根目录运行
+`uv run --locked pytest -q tests/test_evaluation.py -k CodexDiscovery` 复核。
+测试检查模型输入，无法证明模型遵循率。没有 CLI 时会跳过。
 
 旧 `mcp_servers.computer-use` 属于本机集成配置，模板不接管该区块。确认
 `unified-computer-use` 的 `cua_repl` 浏览器与桌面控制可用后，可在已有的本地
@@ -30,7 +42,7 @@
 的 MCP 区块：当前 CLI 即使对停用项也要求有效的传输配置。同步会保留本地停用状态；
 不要删除仍可能被新版服务和 `notify` 使用的 Computer Use 程序。
 
-模板默认使用 `gpt-6.1-sol` 和 `high` 推理档位，设置 `model_context_window = 872000`，按 95% 有效比例
+2.0 将模板默认模型切换为 `gpt-6.3-astra`，保留 `high` 推理档位。仅同步 rules 或 skills 不会切换模型。同步 config 前确认目标客户端可选该模型。模板设置 `model_context_window = 872000`，按 95% 有效比例
 界面约显示 828K。本次更新移除了模板中的 `personality`、`features.js_repl`、
 `tools.view_image` 和 `agents.job_max_runtime_seconds`，
 并将 `agents.max_threads` 改为 `agents.max_concurrent_threads_per_session`。

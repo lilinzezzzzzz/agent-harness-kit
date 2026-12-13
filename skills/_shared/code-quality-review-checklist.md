@@ -2,6 +2,13 @@
 
 Use the relevant questions to assess the selected implementation and its direct effects. In a change review, expand into an existing problem only when the change worsens or depends on it. This is a thinking aid, not a requirement to find a problem in each category.
 
+Judge changes against the user's engineering rules and verified contracts.
+When they appear to conflict, identify the consumer or enforced gate that
+actually depends on the legacy behavior. Prefer a compatible boundary fix.
+Do not recommend spreading a defect for consistency or changing unrelated code.
+Distinguish unmet engineering standards from optional trade-offs. A deviation
+from a default needs an impact assessment, not an automatic finding.
+
 ## 1. Control Flow and State
 
 - Do deep nesting, repeated conditions, scattered special cases, or distant state mutations make supported execution paths hard to follow?

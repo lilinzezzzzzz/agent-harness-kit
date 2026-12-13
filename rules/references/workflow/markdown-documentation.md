@@ -40,8 +40,8 @@ maintainable.
 | ADR | Context, decision, alternatives considered, trade-offs, consequences, status, and superseding decision |
 | Investigation | Question, known constraints, evidence, candidate explanations or options, conclusion, uncertainty, and follow-up work |
 
-Treat this table as decision concerns rather than mandatory section names; omit
-concerns that do not apply.
+Use the table to identify relevant decisions. Omit irrelevant concerns and
+choose headings that fit the audience unless the user requires a template.
 
 ## Choose Lists By Meaning
 

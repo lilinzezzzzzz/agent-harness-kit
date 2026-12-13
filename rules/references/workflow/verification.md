@@ -1,69 +1,52 @@
 # Verification Rules
 
-Verification should produce evidence for the claims made about the change. Run
-the smallest meaningful check first, then expand only when the blast radius
-justifies it.
+Match each material claim to an observation that could disprove it.
+A written plan is optional unless requested.
 
-## Build The Verification Plan
+## Select Evidence
 
-1. State the behavior, contract, or artifact property that could be wrong.
-2. Choose the fastest check capable of falsifying it: focused static check,
-   targeted unit test, integration test, build, render, migration rehearsal, or
-   manual runtime observation.
-3. Select additional checks for concrete failure modes: broader tests, lint,
-   type-checking, race detection, security scans, or end-to-end checks may be
-   relevant to shared, concurrent, persistence, auth, dependency, or
-   cross-service changes. These categories are not a mandatory checklist.
-   Complete any checks explicitly requested by the user.
-4. Reuse the repository's test runner, environments, and sound fixtures without
-   copying weak or flaky habits from neighboring tests. Do not add a new test
-   framework merely to validate a small change.
-5. Once selected checks pass, broaden or repeat them only for new changes,
-   failures, or identified unresolved risks; otherwise proceed to completion.
+- Start with the fastest meaningful check. Use a static check for a structural
+  claim, exercise the relevant boundary for behavior, and test the actual
+  interaction or integration when that is what the user relies on. A build
+  cannot demonstrate usability. Queue acceptance cannot establish completion.
+- Cover concrete failure modes. Expand to broader tests, lint, type checks,
+  race detection, security checks, end-to-end runs or migration rehearsals
+  when impact warrants it. Complete explicitly requested checks within
+  authorization. Verify targets before migrations, backfills, load tests or
+  external effects. Never run destructive tests on production or shared data.
+- For documentation and agent rules, check headings, frontmatter, filenames,
+  links, trigger boundaries, examples and consistency with authoritative
+  sources. Use the owning parser, validator, generator, dry run or diff for
+  configuration and schemas. Regenerate or render changed outputs and inspect
+  them. Static checks alone cannot establish model behavior.
 
-## Test Quality
+## Test The Contract
 
-- Bug fixes should reproduce the failure and prove the corrected behavior when
-  a practical automated test path exists.
-- When evidence shows a repeated mistake with a clear invariant, prefer the
-  smallest in-scope way to enforce it using a project-standard type, schema,
-  static check, or regression test. Verify that a new check catches a known bad
-  case and accepts a valid case.
-- Cover meaningful success, failure, boundary, and state-transition contracts
-  rather than smoke-only status codes, implementation details, or tests that
-  merely mirror the implementation or duplicate adequate existing evidence.
-  Never weaken, skip, or delete a valid contract assertion merely to make
-  checks pass.
-- Keep tests deterministic, isolated, and safe to repeat. Control time,
-  randomness, concurrency, and external I/O with project-standard mechanisms
-  rather than sleep-based waits or order-dependent shared state.
-- Mock at ownership or external-system boundaries. Do not mock the behavior
-  under test or claim integration coverage from fully mocked collaborators.
-- Never run destructive tests against production or shared data. Verify the
-  target environment from evidence before executing migrations, backfills,
-  load tests, or externally visible side effects.
+- Use the existing runner, environments and sound fixtures. Avoid introducing
+  a framework for a small change. Cover meaningful success, failure, boundary
+  and state transitions. Never weaken, skip or delete valid assertions to
+  make a check pass.
+- For bugs, reproduce the failure and verify the fix automatically when
+  practical. If local tests accept a known bad result, cover the gap within
+  scope. For recurring mistakes, enforce the invariant with the smallest
+  suitable type, schema, static check or regression test.
+- Check that a new guard rejects a known bad case for the intended reason
+  and accepts valid alternatives. Avoid assertions tied to incidental
+  implementation choices or duplicating existing coverage.
+- Keep tests deterministic, isolated and repeatable. Control time, randomness,
+  concurrency and external I/O. Avoid sleep-based waits and order dependence.
+  Mock at ownership or external boundaries, never the behavior under test.
+  Fully mocked collaborators cannot establish integration coverage.
 
-## Non-Code Artifacts
+## Attribute Results
 
-- For documentation and agent rules, check frontmatter, headings, internal
-  paths, filenames, examples, trigger coverage, and contradictions with the
-  source of truth.
-- For configuration and schemas, use the owning parser, validator, generator,
-  dry-run, or diff command when available; text inspection alone may miss
-  semantic errors.
-- For generated or visual artifacts, regenerate or render and compare the
-  actual output rather than assuming source validity.
-
-## Evidence And Reporting
-
-- When a check fails, classify it from evidence as introduced by the change,
-  pre-existing, environmental, or uncertain. Fix introduced failures within
-  authorized implementation scope without expanding into unrelated repairs;
-  for review or diagnosis, report the failure and smallest correction. Report
-  any unresolved failure and its impact rather than claiming a pass.
-- Observe exit status and relevant output (an incomplete run is not a pass),
-  and retain the command, environment, outcome, or skip/block reason and
-  remaining risk; do not claim unmeasured coverage or infer runtime
-  compatibility or performance from code inspection alone.
-- Expected failures from a deliberate negative test are evidence only when the
-  failure mode and assertion match the intended contract.
+- Inspect exit status and relevant output. Record which command, revision,
+  environment and inputs were actually checked. An incomplete run is unverified.
+  A deliberate negative test counts only if the expected assertion failed.
+- On failure, distinguish introduced defects, pre-existing issues, environmental
+  failures and uncertainty from evidence. Fix introduced failures within
+  authorized implementation scope. For read-only work, report the failure
+  and smallest correction. Explain unresolved impact and skipped checks.
+- Reuse results while their assumptions hold. After a correction, rerun
+  affected checks and distinguish them from earlier broader runs. Expand
+  or repeat only for changes, failures or remaining material risks.

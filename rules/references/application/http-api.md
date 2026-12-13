@@ -1,16 +1,18 @@
 # API Route Design Rules
 
-Use these rules for HTTP endpoint design and review. First establish the
-repository's published method and path convention; preserve one coherent API
-style instead of imposing a cross-project default.
+Use these rules for the contract visible to HTTP callers. When the task also
+affects how a service enforces permissions, handles retries or recovers from
+failure, apply `application/service-reliability.md` to that behavior.
 
 ## Method And Path Model
 
-- Inspect neighboring routes, OpenAPI, gateway constraints, and client SDKs.
-  Follow the established convention for compatible additions; breaking changes
-  to public contracts (method, path, parameter location, schema, status/error
-  behavior, authorization, idempotency, or side effects) require explicit
-  versioning, deprecation, client rollout, and removal planning.
+- Identify the supported method and path model from published contracts,
+  gateway constraints, active routes and client SDKs. A repeated legacy
+  spelling or unsafe operation alone does not establish a requirement.
+  Apply the rules below to additions within the supported model. Preserve
+  existing callers. Breaking changes to method, path, parameter location,
+  schema, status/error behavior, authorization, idempotency or side effects
+  require explicit versioning, deprecation, client rollout and removal planning.
 - In a GET/POST-only system, use noun-oriented GET paths (without redundant
   `get`, `list`, or `query` verbs) for read-only retrieval and POST with a
   precise trailing action (`/resources/create`, `/resources/{id}/update`,
@@ -41,9 +43,9 @@ style instead of imposing a cross-project default.
   whose state and failure can be queried. Do not imply synchronous completion
   when work merely entered a queue.
 
-## Contract Checklist
+## Contract Consistency
 
-Keep aligned:
+Check the affected parts of the contract against callers and implementation:
 
 - Request and response schemas, content types, status codes, validation, and
   stable error codes or envelopes.

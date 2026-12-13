@@ -21,10 +21,10 @@ package, error, and concurrency standards below over low-quality local habits.
 ## Packages, APIs, And Ownership
 
 - Keep packages cohesive and acyclic with domain names (placing narrow helpers
-  near consumers rather than in `util`/`common`/`helpers`). Prefer simple
-  functions and concrete types; add small consumer-side interfaces only for
-  multiple implementations or test seams, and minimal-constraint generics only
-  for proven type-safe reuse.
+  near consumers where practical). Prefer simple functions and concrete
+  types. Multiple implementations, a test seam or a meaningful ownership
+  boundary can justify a small consumer-side interface. Choose generics for
+  proven type-safe reuse with minimal constraints.
 - Make zero values useful when practical; constructors should establish
   invariants or dependencies rather than mirroring struct literals.
 - Use pointer receivers for mutation, identity, large values, or sync

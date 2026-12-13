@@ -17,13 +17,31 @@
 | [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
 | [create-worktree-init](general/create-worktree-init/SKILL.md) | 分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本 |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
-| [rebase-as-new-branch](general/rebase-as-new-branch/SKILL.md) | 基于用户指定 base，在确认后通过 rebase 将分支独有提交重建到新版本分支，保留原分支 |
 | [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
 | [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，通过 `ConversationService` 读写 |
 
 使用时提供任务所需的上下文，例如目标仓库、提交范围或 base ref。需要显式调用
 的技能应按其 `SKILL.md` 要求指定名称；生成文案与实际提交、变更历史是不同的
 执行范围。
+
+## 2.0 的选择与授权
+
+| 请求 | 选择与边界 |
+| --- | --- |
+| 局部可读性检查、代码质量收尾 | `code-quality-review` 默认只报告。明确要求整理才做等价修改 |
+| 显式调用 `$code-changes-review` | 以选定快照审查，不能将工作区结果归给暂存区或已提交分支 |
+| 解释异步接口是否完成 | `api-endpoint-analyzer` 追踪同一任务的结果，区分受理、完成和未知副作用 |
+| 仅写提交信息或 PR 文案 | 分别用 `commit-helper` 或 `create-pr-or-mr`。不得据此提交或发布 |
+| 创建或清理工作树 | 执行前核对钩子和操作范围。删除本地或远端分支须在确认范围内 |
+
+选择技能不改变[个人规则的优先级和强度](../rules/baseline.md#rule-strength-and-decision-authority)。
+操作范围、快照身份、授权及真实验证是必要条件。模板和命名默认值可按明确要求调整，
+检查清单用于发现风险，不要求凑足发现数量。默认提示词、项目钩子、贡献指南和工具推荐项
+都不能代替用户授权。用[隔离场景](../evals/README.md)分别检查显式调用和自动选择。
+
+删除远端源分支时，`cleanup-worktree` 需要对应的目标和批准时的完整提交 SHA。
+[删除脚本](general/cleanup-worktree/scripts/delete-remote-branch.sh)只接受一个推送地址，
+并用显式 lease 核对远端引用。旧版技能没有这项保护，升级时需同步技能目录。
 
 ## 目录约定
 
@@ -86,7 +104,6 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | `git-code-reviewer`、`review-changes` | `code-changes-review` |
 | `git-commit-helper` | `commit-helper` |
 | `git-draft-pr-or-mr`、`draft-pr-or-mr` | `create-pr-or-mr` |
-| `git-restack-from-base` | `rebase-as-new-branch` |
 | `rename-worktree-chat`（Antigravity） | `rename-conversation` |
 | `rename-worktree-chat`（Codex） | `rename-chat` |
 | `workspace-context`、`currrent-workspace-context` | `current-workspace-context` |

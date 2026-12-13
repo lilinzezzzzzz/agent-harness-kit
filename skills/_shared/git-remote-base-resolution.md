@@ -1,6 +1,6 @@
 # Git Remote Base Resolution
 
-Use this shared rule whenever a git skill accepts, infers, reviews against, drafts against, checks out from, or restacks onto a base branch or base ref.
+Use this shared rule whenever a git skill accepts, infers, reviews against, drafts against, or checks out from a base branch or base ref.
 
 ## Default Resolution
 

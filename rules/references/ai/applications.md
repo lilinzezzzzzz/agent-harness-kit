@@ -1,11 +1,9 @@
 # AI Application Rules
 
-Use these rules for language-independent model application behavior. Retrieval
-and knowledge-index changes belong to `ai/rag.md`; load it only when that behavior
-is in scope, not for every model or embedding call.
-
-Base correctness on explicit contracts, validation, authorization, and
-measured evaluation rather than a single successful example.
+Apply the sections relevant to the model, prompt, tool or evaluation being
+changed. For a prompt-only review, focus on behavior, authority and evaluation.
+Provider budgets and runtime controls matter when integration behavior is in
+scope. Use `ai/rag.md` for retrieval or knowledge-index changes.
 
 ## Model And Prompt Contracts
 
@@ -50,7 +48,9 @@ measured evaluation rather than a single successful example.
   multilingual, long-context, permission, and no-answer behavior as applicable.
 - Measure generation correctness, groundedness in supplied evidence, tool
   success, latency, and cost using task-appropriate metrics and human review
-  where automated judgment is insufficient.
+  where automated judgment is insufficient. Score observable outcomes.
+  Accept equivalent implementations unless a method is explicitly required.
+  Check the evaluator against valid alternatives and known failures.
 - Compare prompt, model, and tool-contract changes against a stable baseline.
   Do not approve a material change from anecdotal examples alone.
 - Test prompt injection, data exfiltration, unsafe tool arguments, duplicate

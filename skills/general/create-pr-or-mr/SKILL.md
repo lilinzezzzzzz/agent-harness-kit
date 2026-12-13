@@ -1,6 +1,6 @@
 ---
 name: create-pr-or-mr
-description: 用户要求起草 PR/MR 标题或描述，或相对指定基线总结当前分支改动时使用。交付可直接粘贴的文案。根据用户指定的 base ref(基准引用) 与 HEAD 之间的实际 git diff 起草；缺少基线时先询问。未限定的基础分支名默认解析为对应的 remote-tracking ref(远程跟踪引用)。
+description: 基于用户指定的 base 和 HEAD 起草 PR/MR 标题、正文或分支改动摘要。仅交付文案，不发布、推送或合并。
 ---
 
 # Draft PR or MR Text
@@ -9,7 +9,7 @@ Use this skill to draft the requested PR or MR title, description, or both from 
 
 ## Core Rules
 
-1. Require an explicit base branch or base ref. If the user does not specify one, ask first instead of inferring.
+1. Require an explicit base branch or base ref. Reuse an earlier explicit selection while it still applies. If missing, ask instead of inferring. Drafting alone never authorizes publication.
 2. Before diffing against any base branch or base ref, load and follow `../../_shared/git-remote-base-resolution.md` in the repository or `../_shared/git-remote-base-resolution.md` after installation.
 3. Base the title and description on the real change set. Use commit messages only as secondary evidence.
 4. Prefer concise change framing over long business narration. Lead with the dominant change set, and include only the technical detail needed for precision, review, or release awareness.

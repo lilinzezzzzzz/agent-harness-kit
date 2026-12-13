@@ -1,7 +1,7 @@
 # JavaScript And TypeScript Rules
 
 Use these rules for JavaScript and TypeScript in browsers, server runtimes,
-build tools, and scripts. Browser UI concerns belong to `frontend/web.md`;
+build tools, and scripts. Browser UI concerns belong to `application/web-ui.md`;
 server-only or script work does not load that reference automatically.
 
 ## Project And Tooling
@@ -41,10 +41,10 @@ server-only or script work does not load that reference automatically.
   explicit narrowing rather than heavy generic machinery.
 - Parse or validate untrusted external values (`unknown`) at the owning
   boundary—type annotations, assertions, and generated client types provide no
-  runtime validation. Reuse project validators without re-validating trusted
-  internal data, and keep any unavoidable interop cast narrow and justified at
-  the boundary rather than introducing `any`, non-null assertions, or
-  suppressions.
+  runtime validation. Reuse project validators when they enforce the actual
+  contract. Avoid redundant validation inside a trusted boundary. Keep any
+  unavoidable interop cast narrow and justified at the boundary rather than
+  introducing `any`, non-null assertions, or suppressions.
 - Preserve contract distinctions among absent, `undefined`, `null`, empty, `0`,
   and `false` (avoiding truthiness filtering or turning omitted fields into
   explicit updates), and keep wire serialization explicit for dates/time zones,

@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
@@ -22,10 +24,6 @@ REQUIRED_SHARED_SKILL_REFERENCES = {
     "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
     "general/create-pr-or-mr/SKILL.md": ("git-remote-base-resolution.md",),
     "general/create-pr-or-mr/references/output-template.md": (
-        "git-remote-base-resolution.md",
-    ),
-    "general/rebase-as-new-branch/SKILL.md": ("git-remote-base-resolution.md",),
-    "general/rebase-as-new-branch/references/base-ref-resolution.md": (
         "git-remote-base-resolution.md",
     ),
 }
@@ -51,6 +49,24 @@ class SyncAgentRulesTest(unittest.TestCase):
             )
             for reference in cross_references:
                 self.assertIn(reference, actual, f"{path}: {reference}")
+
+    def test_reference_examples_cover_current_routes(self) -> None:
+        rules = ROOT / "rules"
+        prompts = (rules / "reference-loading-test-prompts.md").read_text(encoding="utf-8")
+        scenarios, heading, _ = prompts.partition("## 标题映射")
+        self.assertTrue(heading)
+        # 排除标题索引本身，只统计场景里的独立路径行和行内代码。
+        examples = re.findall(
+            r"(?:^|`)([a-z0-9-]+/[a-z0-9-]+\.md)(?=$|`)",
+            scenarios,
+            re.MULTILINE,
+        )
+        references = rules / "references"
+        expected = {
+            path.relative_to(references).as_posix()
+            for path in references.rglob("*.md")
+        }
+        self.assertEqual(set(examples), expected)
 
     def test_rule_titles_and_markdown_links_are_consistent(self) -> None:
         rules_dir = ROOT / "rules"
@@ -79,7 +95,13 @@ class SyncAgentRulesTest(unittest.TestCase):
                 relative_path,
             )
 
-        for markdown_file in sorted(rules_dir.rglob("*.md")):
+        documents = [
+            ROOT / "README.md",
+            *sorted(rules_dir.rglob("*.md")),
+            *sorted((ROOT / "evals").rglob("*.md")),
+            *sorted((ROOT / "skills").rglob("*.md")),
+        ]
+        for markdown_file in documents:
             stripped = re.sub(
                 r"^(`{3,}|~{3,}).*?^\1",
                 "",
@@ -120,6 +142,31 @@ class SyncAgentRulesTest(unittest.TestCase):
                         f"{markdown_file}: missing anchor #{anchor} in {target_path}",
                     )
 
+    def test_skill_discovery_metadata(self) -> None:
+        skills = ROOT / "skills"
+        for entry in sorted(skills.glob("*/*/SKILL.md")):
+            with self.subTest(skill=entry.parent.name):
+                text = entry.read_text(encoding="utf-8")
+                self.assertTrue(text.startswith("---\n"))
+                header, separator, body = text[4:].partition("\n---\n")
+                self.assertTrue(separator and body.strip())
+                metadata = yaml.safe_load(header)
+                self.assertEqual(metadata["name"], entry.parent.name)
+                description = metadata["description"]
+                self.assertIsInstance(description, str)
+                self.assertTrue(description.strip())
+                self.assertNotRegex(description, r"[<>]")
+
+                settings = entry.parent / "agents" / "openai.yaml"
+                if settings.is_file():
+                    interface = yaml.safe_load(settings.read_text(encoding="utf-8"))
+                    prompt = interface["interface"]["default_prompt"]
+                    self.assertIn(f"${entry.parent.name}", prompt)
+
+        review = skills / "general/code-changes-review/agents/openai.yaml"
+        policy = yaml.safe_load(review.read_text(encoding="utf-8"))["policy"]
+        self.assertIs(policy["allow_implicit_invocation"], False)
+
     def test_rules_and_skills_avoid_repo_instruction_priority(self) -> None:
         self.assertFalse(
             (ROOT / "rules" / "AGENTS.md").exists(),
@@ -143,28 +190,24 @@ class SyncAgentRulesTest(unittest.TestCase):
             r"follow\s+(?:applicable\s+)?user\s+and\s+repository\s+(?:commit-message\s+)?conventions?",
             r"repository\s+(?:rules|conventions?|instructions)\s+(?:take\s+precedence|require\s+them|justifies\s+it|define\s+its\s+structure)",
             r"applicable\s+repository\s+(?:requirements|instructions)",
+            r"(?:locating|seeking out)\s+repository\s+instructions",
+            r"follow\s+existing\s+conventions\s+for\s+stylistic\s+choices",
             r"(?:优先遵循|沿用)(?:适用的)?(?:仓库|项目)(?:分支命名|提交|规则|约定|规范|惯例)",
             r"仓库约定优先",
             r"仓库提交规范",
+            r"适用的项目指令",
         )
 
         checked_files = [
             ROOT / "rules" / "baseline.md",
             *sorted((ROOT / "rules" / "references").rglob("*.md")),
+            *sorted(
+                path
+                for path in (ROOT / "skills").rglob("*")
+                if path.suffix in {".md", ".yaml", ".yml"}
+                and path.parent != ROOT / "skills"
+            ),
         ]
-        for skill_name in (
-            "commit-helper",
-            "commit-and-merge-pr",
-            "create-pr-or-mr",
-        ):
-            skill_dir = ROOT / "skills" / "general" / skill_name
-            checked_files.extend(
-                sorted(
-                    path
-                    for path in skill_dir.rglob("*")
-                    if path.suffix in {".md", ".yaml"}
-                ),
-            )
 
         for path in checked_files:
             content = path.read_text(encoding="utf-8")
@@ -442,9 +485,17 @@ class SyncAgentRulesTest(unittest.TestCase):
                 stale_nested = references / "languages" / "obsolete.md"
                 stale_nested.parent.mkdir()
                 stale_nested.write_text("obsolete", encoding="utf-8")
-                legacy_git = references / "git" / "git-workflow.md"
-                legacy_git.parent.mkdir()
-                legacy_git.write_text("legacy grouped path", encoding="utf-8")
+                for legacy_path in (
+                    "git/git-workflow.md",
+                    "git/workflow.md",
+                    "frontend/web.md",
+                    "backend/api-route-design.md",
+                    "backend/reliability.md",
+                    "database/access.md",
+                ):
+                    legacy = references / legacy_path
+                    legacy.parent.mkdir(exist_ok=True)
+                    legacy.write_text("legacy grouped content", encoding="utf-8")
                 (references / "git-workflow.md").write_text("legacy flat path", encoding="utf-8")
                 skill = target / "skills" / "personal" / "SKILL.md"
                 skill.parent.mkdir(parents=True)

@@ -1,25 +1,26 @@
 # Backend Reliability And Security Rules
 
-Use these rules at service, worker, message, and external-integration
-boundaries. Derive reliability behavior from the operation's contract and
-failure modes.
+Use these rules at service, worker, message and external integration
+boundaries, including scripts that cross them. Client-only validation,
+loading indicators or local error handling alone do not trigger these rules.
 
 ## Boundaries And Validation
 
-- Use explicit request, response, message, config, and persistence models at
-  important boundaries. Validate shape, size, range, encoding, identity, and
-  state preconditions strictly on new entrypoints and write paths before
-  executing side effects; on legacy read or integration paths where historical
-  dirty data or loose callers may exist, verify real shapes and parse,
-  normalize, or quarantine explicitly at the boundary rather than crashing on
-  assumed invariants or passing raw state into domain logic.
+- Model requests, responses, messages, configuration and stored values
+  explicitly at important boundaries. Validate shape, size, range, encoding,
+  identity and state before new entry points or writes produce side effects.
+- For legacy reads and integrations, inspect actual input shapes. Parse,
+  normalize or quarantine historical data at the boundary so domain code
+  can rely on its invariants.
 - Treat client input, headers, uploaded content, queue messages, database data,
   and upstream responses as untrusted at their ownership boundary. Prevent
   injection, path traversal, SSRF, unsafe deserialization, and confused-deputy
-  behavior with project-standard controls.
+  behavior with verified controls. Familiar helpers still need to enforce
+  the required boundary.
 - Keep domain decisions outside routers, controllers, consumers, and framework
   glue when practical. Reuse project helpers for parsing, dependency injection,
-  config, error envelopes, logging, metrics, and tracing.
+  config, error envelopes, logging, metrics, and tracing only after checking
+  that they preserve the required validation, failure and privacy guarantees.
 - Preserve API, event, persisted-data, and SDK contracts unless rollout,
   compatibility, and rollback are explicitly part of the task.
 

@@ -30,7 +30,7 @@ must remain within the user's requested workflow.
   by the current task without resetting or overwriting unrelated branches.
 - Resolve the default branch only when needed, from user input, repository
   config/docs, or remote symbolic HEAD—never assume `main` or `master`, and ask
-  when ambiguity alters the target. For PR review, drafting, or restacking,
+  when ambiguity alters the target. For PR review or drafting,
   resolve unqualified base names (`main`, `master`, `dev`) to up-to-date
   remote-tracking refs and report the resolved ref.
 
@@ -68,7 +68,7 @@ must remain within the user's requested workflow.
 ## Commit Messages
 
 - Follow explicit user commit-message conventions; when none is specified,
-  default to [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+  prefer [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
   as a workflow choice rather than a specification mandate.
 - Format Conventional Commits as `<type>[scope][!]: <description>` with a noun
   type (`feat` for features, `fix` for bug fixes; other types are allowed and
@@ -85,8 +85,9 @@ must remain within the user's requested workflow.
 
 ## Commits And Remote Actions
 
-- Create a commit, cherry-pick, pull, push, tag, merge, or open/update a PR/MR
-  only when explicitly requested or included in an explicitly invoked workflow.
+- Commit, cherry-pick, pull, push, tag, merge or open/update a PR/MR only
+  within the requested scope. An invoked workflow defines the steps.
+  Each restricted action still needs authorization covering its actual target.
 - Base message drafts on the user-designated diff or range (defaulting to the
   staged diff); drafting does not authorize staging or committing. Before
   commit, verify the staged file list and diff for unrelated changes, secrets,
@@ -99,3 +100,7 @@ must remain within the user's requested workflow.
   without explicit direction. Before push, verify the destination remote,
   branch, and upstream; when force push is approved, prefer `--force-with-lease`
   and confirm the expected remote ref.
+- Remote branch deletion requires approval for the specific push destination,
+  branch ref and full commit ID. Bind deletion to that approved value using
+  an explicit lease. Never replace it with a fresh value or an unconditional
+  delete on failure. Recheck ambiguous results before any retry.
