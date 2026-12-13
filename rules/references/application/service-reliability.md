@@ -32,6 +32,12 @@ loading indicators or local error handling alone do not trigger these rules.
 - Derive timeouts from an end-to-end budget and propagate deadlines/cancellation.
   Retry only transient failures with bounded attempts, backoff/jitter, and
   cross-layer retry budgets while respecting upstream retry signals.
+- A timeout, disconnect or cancellation after dispatch leaves the remote
+  effect unknown. Distinguish the caller's error and the job's recorded
+  status from the actual write. Reconcile by operation ID, idempotency key
+  or object identity before retrying. If evidence is unavailable, report
+  uncertainty. Repeat a write only if absence is established or duplication
+  is prevented, reusing the original key within its validity window.
 - Guard repeatable writes with idempotency keys, uniqueness/version checks,
   outbox/inbox, or deduplication records (defining in-flight duplicate
   behavior), and design cross-system workflows for partial failure without

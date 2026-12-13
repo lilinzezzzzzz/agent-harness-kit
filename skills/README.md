@@ -113,6 +113,9 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 
 ### 从旧技能名迁移
 
+可先用 `./sync-agents.sh --dry-run both skills` 查看 Codex 和 agy 的技能变更。
+`RETIRED` 仅依据[退役清单](retired.txt)提示，不执行删除。技能更名或退役时维护该清单。
+
 已有安装按目标同步 `all` 后，新旧目录会并存。下表中的名称同时用于
 目标的 `skills/` 子目录和 `$技能名` 显式调用。
 

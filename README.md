@@ -1,4 +1,4 @@
-# Agent Harness Kit 2.0
+# Agent Harness Kit 2.1
 
 [![MIT 许可证](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
@@ -11,7 +11,7 @@ Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、DeepSeek Harness 和 Antigravi
 目录文档：[Rules](rules/README.md) · [Skills](skills/README.md) ·
 [Configs](configs/README.md) · [行为评估](evals/README.md)。
 
-## 2.0 的取舍
+## 设计取舍
 
 先确定指令来源和适用范围，再按[四类规则](rules/baseline.md#rule-strength-and-decision-authority)
 决定执行方式。强制约束限定能做什么，工程标准规定必须达到的结果，个人偏好指导
@@ -38,17 +38,21 @@ agent-harness-kit/
 │   └── rulesets/             # GitHub repository ruleset exports
 ├── pyproject.toml             # uv 项目与 Python 版本约束
 ├── uv.lock                    # uv 锁文件
-├── sync-agents.sh            # 统一同步入口：rules / skills / Codex/OpenCode config
+├── sync-agents.sh            # 交互同步与只读预检
 ├── configs/       # 各 assistant 配置源文件
+│   ├── antigravity/           # 用户配置及 MCP 模板
 │   ├── codex/
 │   │   └── config.toml        # Codex config 受管键模板
 │   └── opencode/
 │       └── opencode.jsonc     # OpenCode 全局配置源文件
 ├── scripts/
+│   ├── preview_sync.py        # 比较规则、技能与配置，不写安装目录
+│   ├── merge_antigravity_config.py # 合并 Antigravity 配置并转换 MCP 模板
 │   ├── merge_codex_config.py # 保留本机设置的 TOML 合并器
 │   └── merge_opencode_config.py # 按受管键合并 OpenCode JSONC
 ├── tests/
 │   ├── test_merge_codex_config.py  # Codex config 合并与入口测试
+│   ├── test_sync_preview.py   # 预检只读性与同步结果对照
 │   └── test_sync_agents.py   # rules 目标选择与同步测试
 ├── evals/                    # 隔离对照、合成材料和评分说明，不参与安装
 ├── rules/                    # 个人协作与工程规则源文件
@@ -61,6 +65,7 @@ agent-harness-kit/
 │       ├── database/         # 数据访问与事务、查询性能、Schema 与迁移
 │       └── ai/               # AI 应用与 RAG
 ├── skills/
+│   ├── retired.txt           # 只用于预检提示的旧技能目录名
 │   ├── _shared/              # 多个技能共用的规则
 │   ├── antigravity/          # 仅同步到 Antigravity 的技能
 │   ├── codex/                # 仅同步到 Codex 的技能
@@ -154,6 +159,40 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 ---
 
 ## 🚀 快速开始
+
+### 同步前检查
+
+在仓库根目录运行。预检只针对 Codex 和 Antigravity（`agy`），依赖 uv 和本机可用的
+Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备份、删除技能或进入交互菜单。
+
+```bash
+./sync-agents.sh --check
+./sync-agents.sh --dry-run
+./sync-agents.sh --dry-run agy rules
+./sync-agents.sh --dry-run codex skills pr-workflow
+./sync-agents.sh --check both config
+```
+
+按顺序可指定目标（`both`、`codex`、`agy` 或 `antigravity`）、内容
+（`all`、`rules`、`skills` 或 `config`），以及仅对 `skills` 有效的技能名。
+默认检查两个目标的全部受管内容。单独选择技能也会检查共享目录。目标根目录沿用
+`CODEX_ROOT` 与 `ANTIGRAVITY_ROOT`。
+
+| 命令 | 输出及退出码 |
+| --- | --- |
+| `--check` | 按类别汇总。内容一致返回 0，有差异或发现已退役技能返回 1 |
+| `--dry-run` | 逐项预演。成功返回 0，即使有差异 |
+| 两种模式 | 参数、读取或解析错误返回 2。输出不含配置值 |
+
+`ADD` 新增，`UPDATE` 覆盖同名文件，`REPLACE` 替换文件或目录，`DELETE` 表示
+镜像会移除本机独有项。目录整体移除或替换计一项。没有上次安装快照时，同名差异
+无法判断由哪一侧修改。同步前检查是否有要保留的本地内容。
+
+`MERGE` 按实际合并器比较受管配置，保留非受管键。agy 的 MCP 文件整份覆盖，
+没有自动备份。`KEEP` 和 `BACKUP` 仅作提示，前者保留，后者说明实际同步会写备份。
+`OK` 表示内容一致，实际交互式同步仍可能重新写入相同文件和备份。
+`RETIRED` 标识[已知旧技能](skills/retired.txt)，只提醒，不会自动删除。
+预检不会锁定目录，实际同步前若本机内容有变化，请重新检查。
 
 ### 1. 应用个人配置
 

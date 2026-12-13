@@ -23,7 +23,9 @@
 ```
 
 使用 `CODEX_ROOT`、`OPENCODE_ROOT` 或 `ANTIGRAVITY_ROOT` 环境变量可以改变对应目标根目录。
-入口为交互式脚本，不接受命令行参数；stdin 关闭时会立即报错退出（exit 1），不会空转重试。通用依赖见
+无参数时进入交互式同步，stdin 关闭时立即报错退出（exit 1）。可先用
+`./sync-agents.sh --dry-run both config` 预演 Codex 和 agy 的配置合并及覆盖。
+详见[同步前检查](../README.md#同步前检查)。通用依赖见
 [仓库 README](../README.md)，实现见 [sync-agents.sh](../sync-agents.sh)。
 
 ## 维护

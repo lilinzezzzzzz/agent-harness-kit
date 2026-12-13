@@ -158,6 +158,19 @@ def _atomic_write(content: str, destination: Path, *, mode: int = 0o600) -> None
         temporary_path.unlink(missing_ok=True)
 
 
+def merge_text(source_text: str, target_text: str | None) -> str:
+    """按同步策略生成标准 JSON。首次安装及整文件覆盖时传入 None。"""
+    source_data = _parse_json_object(
+        source_text,
+        description="源配置",
+        allow_jsonc=True,
+    )
+    if target_text is None:
+        return _format_json(source_data)
+    target_data = _parse_json_object(target_text, description="目标配置")
+    return _format_json(_deep_merge(target_data, source_data))
+
+
 def merge_config(
     source: Path, target: Path, *, overwrite: bool = False
 ) -> Path | None:
@@ -168,29 +181,15 @@ def merge_config(
     if target.is_symlink():
         raise ValueError(f"拒绝覆盖符号链接目标: {target}")
 
-    source_data = _parse_json_object(
-        source.read_text(encoding="utf-8"),
-        description=str(source),
-        allow_jsonc=True,
-    )
-
+    source_text = source.read_text(encoding="utf-8")
     if overwrite or not target.exists():
-        _atomic_write(
-            _format_json(source_data),
-            target,
-            mode=0o644 if overwrite else 0o600,
-        )
+        _atomic_write(merge_text(source_text, None), target, mode=0o644 if overwrite else 0o600)
         return None
 
-    target_data = _parse_json_object(
-        target.read_text(encoding="utf-8"),
-        description=str(target),
-        allow_jsonc=False,
-    )
-    merged_data = _deep_merge(target_data, source_data)
+    merged = merge_text(source_text, target.read_text(encoding="utf-8"))
     backup = target.with_name(f"{target.name}.backup")
     _atomic_copy(target, backup)
-    _atomic_write(_format_json(merged_data), target, mode=0o600)
+    _atomic_write(merged, target)
     return backup
 
 
