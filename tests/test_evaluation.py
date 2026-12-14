@@ -133,22 +133,30 @@ def getLevel(userId: str) -> str:
 @unittest.skipUnless(shutil.which("codex"), "需要支持 debug prompt-input 的 Codex CLI")
 class CodexDiscoveryTest(unittest.TestCase):
     def test_manual_skills_are_excluded_from_implicit_discovery(self) -> None:
-        manual = ("api-endpoint-analyzer", "code-maintainability-review")
+        manual = ("api-endpoint-analyzer", "code-maintainability-review", "rename-chat")
+        automatic = (
+            "code-review",
+            "cleanup-worktree",
+            "current-workspace-context",
+            "pr-mr-workflow",
+            "commit-helper",
+        )
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             project = home / "project"
             project.mkdir()
             codex_home = home / "codex"
             skills = codex_home / "skills"
-            for name in (*manual, "code-review"):
-                shutil.copytree(ROOT / "skills/general" / name, skills / name)
+            for name in (*manual, *automatic):
+                group = "codex" if name == "rename-chat" else "general"
+                shutil.copytree(ROOT / "skills" / group / name, skills / name)
             env = {
                 "PATH": os.environ["PATH"],
                 "HOME": temp,
                 "CODEX_HOME": str(codex_home),
                 "TMPDIR": temp,
             }
-            # 综合审查始终可见。移开两项专项技能的配置后，它们也应恢复可见。
+            # 移开手动技能的配置后必须恢复可见，避免扫描失败也让排除断言通过。
             for configured in (True, False):
                 if not configured:
                     for name in manual:
@@ -168,7 +176,8 @@ class CodexDiscoveryTest(unittest.TestCase):
                     for item in inputs
                     for part in item.get("content", [])
                 )
-                self.assertIn("code-review/SKILL.md", prompt)
+                for name in automatic:
+                    self.assertIn(f"{name}/SKILL.md", prompt)
                 for name in manual:
                     with self.subTest(skill=name, configured=configured):
                         self.assertEqual(f"{name}/SKILL.md" in prompt, not configured)

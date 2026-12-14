@@ -16,8 +16,8 @@
 | [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
 | [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查、同仓库发布与合并。按具体请求区分立即合并、自动合并和入队 |
-| [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 在侧边聊天直接调用，默认重命名所属主聊天。主工作树用 `[primary]`，关联工作树用当前 Git 分支名 |
-| [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 在侧边对话直接调用，默认重命名所属主对话。主工作树用 `[primary]`，关联工作树用当前 Git 分支名 |
+| [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 仅手动触发。在侧边聊天直接调用 `$rename-chat`，默认重命名所属主聊天 |
+| [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 仅手动触发。在侧边对话直接调用 `/rename-conversation`，默认重命名所属主对话，也支持明确指定其他对话 |
 
 使用时提供任务所需的上下文，例如目标仓库、提交范围或 base ref。需要显式调用
 的技能应按其 `SKILL.md` 要求指定名称；生成文案与实际提交、变更历史是不同的
@@ -37,7 +37,10 @@
 | “分析这个接口的完整调用链”“导出任务完成了吗” | 按普通请求处理，不自动启用接口专项技能，也不要求用户补充技能名 |
 | `$api-endpoint-analyzer 判断导出任务是否完成` | 启用专项分析，追踪同一任务的结果，区分受理、完成和未知副作用 |
 | 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-mr-workflow`。不得据此提交或发布 |
+| “总结本次开发”“排查这个 CI 测试失败” | 无 PR/MR 任务时直接处理，不启动 `pr-mr-workflow`。明确要求按该流程做分支摘要时可单独使用 |
 | 创建、更新、检查或合并 PR/MR | `pr-mr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
+| “当前分支是什么”“列出工作树” | `current-workspace-context` 只回答所问。其他任务内部的 Git 检查不额外触发本技能 |
+| “哪些工作树可以清理” | `cleanup-worktree` 只列候选和理由，不执行删除 |
 | “帮我写一个工作树初始化脚本” | `create-worktree-init-script` 默认给出清单和脚本草案，明确要求写入或更新时才落盘，不创建工作树 |
 | 创建或清理工作树 | 执行前核对钩子和操作范围。删除本地或远端分支须在确认范围内 |
 
@@ -49,8 +52,12 @@
 ### 手动调用专项技能
 
 在客户端手动选择技能，或明确点名要求使用该技能。仅讨论技能、引用示例或在材料中出现技能名均不算调用。
-Codex 通过[接口分析配置](general/api-endpoint-analyzer/agents/openai.yaml)和[可维护性审查配置](general/code-maintainability-review/agents/openai.yaml)关闭这两项技能的隐式调用。
-其他客户端若不读取该配置，依靠技能描述和正文限定范围。
+Codex 通过[接口分析配置](general/api-endpoint-analyzer/agents/openai.yaml)、[可维护性审查配置](general/code-maintainability-review/agents/openai.yaml)
+和[标题配置](codex/rename-chat/agents/openai.yaml)关闭隐式调用。其他客户端若不读取该配置，依靠技能描述和正文限定范围。
+
+普通拟标题、改名和摘要请求不套用工作区标签，也不自动转向主会话。手动调用标题技能后，
+主工作树用 `[primary]`，关联工作树用当前 Git 分支名。只要求拟标题时不写入。
+Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)和技能内的调用条件，技能仍可能出现在自动发现列表里。
 
 ### 审查范围
 
@@ -147,7 +154,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 `RETIRED` 仅依据[退役清单](retired.txt)提示，不执行删除。技能更名或退役时维护该清单。
 
 已有安装按目标同步 `all` 后，新旧目录会并存。下表中的名称同时用于
-目标的 `skills/` 子目录和 `$技能名` 显式调用。
+目标的 `skills/` 子目录和显式调用。命令前缀按客户端选择，如 Codex 的 `$` 或 Antigravity 的 `/`。
 
 | 旧名称 | 新名称 |
 | --- | --- |

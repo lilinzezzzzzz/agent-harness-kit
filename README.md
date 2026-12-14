@@ -286,15 +286,19 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 
 - 需要接口专项分析时，手动选择 `api-endpoint-analyzer` 或输入 `$api-endpoint-analyzer 分析这个接口的调用链`。
   普通接口开发、排错、评审和调用链分析照常处理，不自动启用该技能。
-- `cleanup-worktree`：只读盘点当前或指定仓库可清理的 Git worktree，确认后按序移除工作树及对应本地、远端源分支
+- 只查目录、分支、改动状态或工作树名单用 `current-workspace-context`。开发、审查和提交中的例行 Git 检查不启动该技能。
+- 评估清理候选或清理工作树用 `cleanup-worktree`。候选盘点只读，删除工作树和分支以明确确认的范围为准。
+- 仅手动调用 [`$rename-chat`](skills/codex/rename-chat/SKILL.md)（Codex）或
+  [`/rename-conversation`](skills/antigravity/rename-conversation/SKILL.md)（Antigravity）时启用工作区标题规则。
+  从侧边会话直接调用默认操作所属主会话。普通拟标题或改名请求按原意处理。
 - 普通的“review 一下”默认用 `code-review`，按上下文审查本次修复、指定文件、单个提交或给定差异。
   完整快照可选未暂存改动（含未被忽略的未跟踪文件）、暂存区或用户指定基线的完整分支。
 - 普通可维护性问题直接回答。需要专项审查时，手动选择技能或输入 `$code-maintainability-review 检查本次改动`。
   若还要查回归、风险或测试缺口，直接用 `code-review`。
   两者共用一份清单。见[审查范围](skills/README.md#审查范围)。
-- `commit-helper`：根据 staged changes 生成 commit message，或在范围清晰时执行提交
-- `pr-mr-workflow`：基于真实差异写文案，检查已有请求，或按授权创建、更新及合并同仓库
-  PR/MR。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
+- `commit-helper` 默认基于暂存改动生成提交信息，仅按明确要求提交。
+- `pr-mr-workflow` 用于 PR/MR 文案、状态查询、发布与合并，或明确指定该流程的分支摘要。
+  普通开发总结和独立 CI 排错不触发。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
 - `create-worktree-init-script` 盘点项目的忽略文件与依赖安装需求，默认提供脚本草案。

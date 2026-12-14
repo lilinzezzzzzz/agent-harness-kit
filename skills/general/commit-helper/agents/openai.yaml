@@ -1,4 +1,4 @@
 interface:
   display_name: "commit-helper"
   short_description: "默认采用 Conventional Commits 生成提交信息或执行提交"
-  default_prompt: "Use $commit-helper to inspect the user-designated change set, defaulting to staged changes, follow explicit user commit-message requirements, and default to Conventional Commits when no format is specified. Commit only if I explicitly asked for it, honor existing staging authorization within a clear scope, and verify the final staged diff. If I provide a base branch for context, follow the shared remote-base rule."
+  default_prompt: "使用 $commit-helper 检查当前暂存改动，生成合适的 Conventional Commit 提交信息，只有我明确要求时才执行提交。"

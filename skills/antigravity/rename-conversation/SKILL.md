@@ -1,9 +1,12 @@
 ---
 name: rename-conversation
-description: 为 Antigravity 对话拟定或更新带工作区标识的标题。在 side conversation（侧边对话）直接调用时，默认重命名它所属的 main conversation（主对话）。也支持明确指定其他对话。
+description: 仅在用户显式调用 /rename-conversation 或手动选择本技能时，才为 Antigravity 主对话或指定对话拟定或更新带工作区标识的标题。普通拟标题、改名或总结请求不触发。
 ---
 
 # 用工作区标识重命名 Antigravity 对话
+
+仅手动触发。在读取对话或工作树之前，先确认用户直接调用了 `/rename-conversation`、在客户端选用了本技能，或明确点名要求使用它。
+仅引用、讨论技能名或自动加载不算调用。未调用时按原请求处理，不执行下列步骤，不自动添加标签或转向主对话。
 
 结合 Git 工作树判定规则与 Antigravity 内置 `conversations` 技能（`ConversationService` HTTP+JSON 接口）为对话标题加上工作区前缀。共享工作树判定规则路径相对于本 `SKILL.md`：仓库中用 `../../_shared/git-worktree-list.md`，平铺安装后用 `../_shared/git-worktree-list.md`。
 
