@@ -159,7 +159,8 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 ### 从旧技能名迁移
 
 可先用 `./sync-agents.sh --dry-run both skills` 查看 Codex 和 agy 的技能变更。
-`RETIRED` 仅依据[退役清单](retired.txt)提示，不执行删除。技能更名或退役时维护该清单。
+`RETIRED` 仅按[退役清单](retired.txt)匹配目录名，不执行删除。先确认目录来源，保留同名自建技能和本地定制。
+技能更名或退役时维护该清单。
 
 已有安装按目标同步 `all` 后，新旧目录会并存。下表中的名称同时用于
 目标的 `skills/` 子目录和显式调用。命令前缀按客户端选择，如 Codex 的 `$` 或 Antigravity 的 `/`。
@@ -169,6 +170,9 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | `git-code-reviewer`、`review-changes`、`code-changes-review` | `code-review` |
 | `code-quality-review` | `code-maintainability-review`（可维护性只读审查，综合审查用 `code-review`） |
 | `git-commit-helper` | `commit-helper` |
+| `git-create-worktree`、`create-project-worktree` | `create-worktree`（创建新的 Git 工作树） |
+| `cleanup-project-worktree` | `cleanup-worktree`（盘点候选或按确认范围清理） |
+| `worktree-environment-setup` | `create-worktree-init-script`（按当前项目需求起草 Bash 初始化脚本） |
 | `create-worktree-init` | `create-worktree-init-script`（原有 `init.sh` 路径和调用方式不变） |
 | `pr-workflow` | `pr-mr-workflow` |
 | `git-draft-pr-or-mr`、`draft-pr-or-mr`、`create-pr-or-mr`、`commit-and-merge-pr` | `pr-mr-workflow` |
@@ -177,6 +181,10 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | `workspace-context`、`currrent-workspace-context` | `current-workspace-context` |
 
 对每个装过旧版技能的目标，按以下顺序迁移。
+
+迁移早期工作树流程时，先核对原请求是否涉及复用已有工作树、附加会话或管理项目入口。
+这些操作不随技能更名自动执行。旧的 `.worktreeinclude` 和本地环境设置脚本也不会自动转换为
+`init.sh`，需要按[初始化脚本契约](general/create-worktree-init-script/SKILL.md)重新核对复制项和安装步骤。
 
 迁移 PR/MR 提示词时保留原请求的动作，例如明确写“仅起草”“创建草稿”或“提交并提 PR”。
 只调用 `$pr-mr-workflow` 不会自动沿用旧名称隐含的动作。单独的本地提交仍使用 `commit-helper`。
