@@ -1,9 +1,9 @@
 ---
-name: create-worktree-init
-description: 分析 Git worktree 初始化需求，起草或按要求更新 create-worktree 使用的项目 init.sh，涵盖忽略文件、依赖和验证。不用于直接创建或清理工作树。
+name: create-worktree-init-script
+description: 为 create-worktree 起草或按要求更新项目专属的 Bash 初始化脚本 init.sh，涵盖忽略文件、依赖和验证。不用于直接创建或清理工作树。
 ---
 
-# Worktree 环境设置
+# Worktree 初始化脚本
 
 依据项目实际内容，为 `create-worktree` 配套生成可审阅、幂等且安全的项目专属初始化脚本 `init.sh`。
 

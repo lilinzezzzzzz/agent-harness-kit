@@ -125,7 +125,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
 - **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)**：起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR，支持自建 GitLab
 - **create-worktree**: 按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 `init.sh` 初始化钩子
-- **create-worktree-init**: 盘点项目 worktree 初始化需求，生成或更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本
+- **[create-worktree-init-script](skills/general/create-worktree-init-script/SKILL.md)** 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh`
 
 ### GitHub rulesets
 
@@ -297,8 +297,8 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   PR/MR。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
-- `create-worktree-init`：盘点项目的忽略文件与依赖安装需求，生成或按请求更新
-  `~/Developer/.worktrees/<project>/init.sh`，配合 `create-worktree` 自动初始化新工作树
+- `create-worktree-init-script` 盘点项目的忽略文件与依赖安装需求，默认提供脚本草案。
+  按明确要求写入或更新 `~/Developer/.worktrees/<project>/init.sh`，由 `create-worktree` 在创建工作树后执行
 
 ### 3. 个性化定制
 

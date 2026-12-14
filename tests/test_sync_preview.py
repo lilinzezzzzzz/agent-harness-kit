@@ -116,16 +116,19 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual((skills / "pr-workflow/SKILL.md").read_text(encoding="utf-8"), "local")
         self.assertFalse((refs / ".local").exists())
 
-    def test_review_renames_preserve_retired_and_custom_skills(self) -> None:
-        retired = ("code-changes-review", "code-quality-review")
-        current = ("code-review", "code-maintainability-review")
+    def test_skill_renames_preserve_retired_and_custom_skills(self) -> None:
+        renames = {
+            "code-changes-review": "code-review",
+            "code-quality-review": "code-maintainability-review",
+            "create-worktree-init": "create-worktree-init-script",
+        }
         for host, target, number in (
             ("codex", self.codex, "1"),
             ("agy", self.agy, "2"),
         ):
             with self.subTest(host=host):
                 skills = target / "skills"
-                for name in (*retired, "my-review"):
+                for name in (*renames, "my-review"):
                     directory = skills / name
                     directory.mkdir(parents=True)
                     (directory / "SKILL.md").write_text(name, encoding="utf-8")
@@ -134,16 +137,15 @@ class PreviewTest(unittest.TestCase):
                 before = self.snapshot()
                 preview = self.sync("--dry-run", host, "skills")
                 self.assertEqual(self.snapshot(), before)
-                for name in retired:
-                    self.assertIn(f"RETIRED   'skills/{name}'", preview)
+                for old, new in renames.items():
+                    self.assertIn(f"RETIRED   'skills/{old}'", preview)
+                    self.assertIn(f"ADD       'skills/{new}/SKILL.md'", preview)
                 self.assertIn("KEEP      'skills/my-review'", preview)
-                for name in current:
-                    self.assertIn(f"ADD       'skills/{name}/SKILL.md'", preview)
 
                 self.sync(menu=f"skills\n{number}\n1\n")
-                for name in current:
+                for name in renames.values():
                     self.sync("--check", host, "skills", name)
-                for name in (*retired, "my-review"):
+                for name in (*renames, "my-review"):
                     entry = skills / name / "SKILL.md"
                     self.assertEqual(entry.read_text(encoding="utf-8"), name)
                     self.assertEqual((entry.parent / "local.txt").read_bytes(), b"private")

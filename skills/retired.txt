@@ -3,6 +3,7 @@ code-quality-review
 commit-and-merge-pr
 create-branch-from-changes
 create-pr-or-mr
+create-worktree-init
 draft-pr-or-mr
 git-checkout-branch
 git-code-reviewer
