@@ -36,6 +36,8 @@ gh api --hostname "$host" --method PUT "repos/$owner/$repository/pulls/$number/m
 
 - 对要求合并队列的分支，`gh pr merge` 在检查完成时可能直接入队，检查未完成时可能开启自动合并。只授权立即合并时不要调用。只授权入队时，使用支持的 GraphQL `enqueuePullRequest`，提供已核对的 `pullRequestId` 节点 ID 和 `expectedHeadOid`。身份、SHA 或队列保护无法保证时停下。
 - 禁止在 405、409 或门禁变化时自动转为异步接口、排队或换新 SHA 重试。同步接口的 SHA 只保护源提交，不能锁定 base。目标分支改变时重新核实授权。
-- 明确授权自动合并才考虑 `gh pr merge --auto --match-head-commit "$approved_sha"`，指定原项目和编号，确认平台不会在授权外直接合并或入队。禁止用 `--admin` 绕过要求，不默认传 `--delete-branch`。通过 `state`、`mergedAt`、实际合并提交及目标引用核实结果。
+- 明确授权自动合并才考虑 `gh pr merge --auto --match-head-commit "$approved_sha"`，指定原项目和编号，确认平台不会在授权外直接合并或入队。禁止用 `--admin` 绕过要求，不要用会连带删除本地分支的 `--delete-branch`。通过 `state`、`mergedAt`、实际合并提交及目标引用核实结果。
+
+确认合并后执行[远端源分支清理](../merging.md#合并后清理)。若 GitHub 已自动删除，核实后直接报告。不要仅按分支名调用删除接口。
 
 官方说明见 [创建](https://cli.github.com/manual/gh_pr_create)、[合并](https://cli.github.com/manual/gh_pr_merge) 和 [GraphQL PR 操作](https://docs.github.com/en/graphql/reference/pulls)。

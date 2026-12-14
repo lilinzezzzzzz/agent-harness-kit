@@ -123,7 +123,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **[code-review](skills/general/code-review/SKILL.md)** 综合审查代码和测试，支持局部复核与完整 Git 快照审查
 - **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
-- **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)**：起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR，支持自建 GitLab
+- **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 支持 GitHub PR 发布与合并，GitLab MR（含自建实例）创建或复用并核验后结束
 - **create-worktree**: 按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 `init.sh` 初始化钩子
 - **[create-worktree-init-script](skills/general/create-worktree-init-script/SKILL.md)** 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh`
 
@@ -297,9 +297,11 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   若还要查回归、风险或测试缺口，直接用 `code-review`。
   两者共用一份清单。见[审查范围](skills/README.md#审查范围)。
 - `commit-helper` 默认基于暂存改动生成提交信息，仅按明确要求在当前分支提交。单独提交不会推送。
-- `pr-mr-workflow` 用于 PR/MR 文案、状态查询、发布与合并，或明确指定该流程的分支摘要。
+- `pr-mr-workflow` 用于 PR/MR 文案、状态查询、发布、GitHub PR 合并，或明确指定该流程的分支摘要。
   普通开发总结和独立 CI 排错不触发。只要文案就不发布，只查状态就不合并。
   发布时把核准提交直接推到独立的远端源分支，默认不创建或切换本地分支，也不改变上游跟踪关系。
+  GitLab 创建或复用 MR 后返回链接和核验结果，保留源分支，不继续合并。
+  GitHub 核实 PR 合并成功后默认清理获准的远端源分支，用户要求保留或源分支已有新提交时跳过。
   详见[提交与发布示例](skills/README.md#pr-与-mr-示例)和[旧名称迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
