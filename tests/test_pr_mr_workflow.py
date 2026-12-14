@@ -1,6 +1,7 @@
 """只使用本地 file 协议，验证 PR/MR 的基线选择与源分支竞争保护。"""
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -61,6 +62,181 @@ class PrMrWorkflowGitTest(unittest.TestCase):
 
     def push(self, expected: str, head: str) -> subprocess.CompletedProcess[str]:
         return self.run_helper(PUSH, "--apply", "origin", SOURCE, TARGET, expected, head)
+
+    def local_state(self) -> tuple[str, ...]:
+        """跟踪引用可随推送更新，本地分支、上游配置和工作树登记应保持不变。"""
+        return (
+            self.git("symbolic-ref", "HEAD"),
+            self.git(
+                "for-each-ref",
+                "--format=%(refname) %(objectname) %(upstream)",
+                "refs/heads",
+            ),
+            self.git("config", "--local", "--list"),
+            self.git("worktree", "list", "--porcelain", "-z"),
+            self.git("status", "--porcelain", "--untracked-files=no"),
+        )
+
+    def test_publish_from_main_preserves_local_state_with_or_without_upstream(self) -> None:
+        self.git("symbolic-ref", "HEAD", TARGET)
+        self.git("update-ref", TARGET, self.base)
+        self.git("config", "push.autoSetupRemote", "true")
+        (self.root / "invoice").write_text("reviewed\n", encoding="utf-8")
+        self.git("add", "invoice")
+        self.git("commit", "-qm", "reviewed on main")
+        reviewed = self.git("rev-parse", "HEAD")
+        before = self.local_state()
+        created = self.push("absent", reviewed)
+        self.assertEqual(created.returncode, 0, created.stderr)
+        self.assertEqual(self.local_state(), before)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{reviewed}\t{SOURCE}")
+        self.assertEqual(self.git("ls-remote", "origin", TARGET), f"{self.base}\t{TARGET}")
+
+        self.git("branch", "--set-upstream-to=origin/main", "main")
+        self.git("commit", "--allow-empty", "-qm", "reviewed follow-up")
+        follow_up = self.git("rev-parse", "HEAD")
+        self.git("commit", "--allow-empty", "-qm", "unrelated later commit")
+        before = self.local_state()
+        updated = self.push(reviewed, follow_up)
+        self.assertEqual(updated.returncode, 0, updated.stderr)
+        self.assertEqual(self.local_state(), before)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{follow_up}\t{SOURCE}")
+        self.assertEqual(self.git("ls-remote", "origin", TARGET), f"{self.base}\t{TARGET}")
+
+    def test_push_rejects_fetch_mapping_into_local_branches_before_remote_write(self) -> None:
+        self.git("config", "remote.origin.fetch", "+refs/heads/*:refs/heads/*")
+        before = self.local_state()
+        result = self.push("absent", self.tip)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+        self.assertEqual(self.local_state(), before)
+
+    def test_push_rejects_dangling_symbolic_tracking_ref(self) -> None:
+        tracking = "refs/remotes/origin/feature/invoice"
+        self.git("symbolic-ref", tracking, "refs/heads/unexpected")
+        before = self.local_state()
+        result = self.push("absent", self.tip)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(tracking, result.stderr)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+        self.assertEqual(self.local_state(), before)
+        self.assertEqual(self.git("symbolic-ref", tracking), "refs/heads/unexpected")
+
+    def test_push_cannot_rewind_main_through_a_chain_of_tracking_refs(self) -> None:
+        self.git("symbolic-ref", "HEAD", TARGET)
+        self.git("update-ref", TARGET, self.tip)
+        self.git("branch", "--set-upstream-to=origin/main", "main")
+        self.git("commit", "--allow-empty", "-qm", "another session")
+        self.git("push", "origin", f"{self.base}:{SOURCE}")
+        tracking = "refs/remotes/mirror/invoice-copy"
+        mapping = "+refs/heads/feature/*:refs/remotes/mirror/*-copy"
+        self.git("config", "remote.origin.fetch", mapping)
+        self.git(
+            "config",
+            "--add",
+            "remote.origin.fetch",
+            f"+{TARGET}:refs/remotes/origin/main",
+        )
+        self.git("symbolic-ref", tracking, "refs/remotes/mirror/alias")
+        self.git("symbolic-ref", "refs/remotes/mirror/alias", TARGET)
+        before = self.local_state()
+        result = self.push(self.base, self.tip)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(TARGET, result.stderr)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{self.base}\t{SOURCE}")
+        self.assertEqual(self.local_state(), before)
+        self.assertEqual(self.git("symbolic-ref", tracking), TARGET)
+
+    def test_push_rejects_exact_mapping_to_a_symbolic_ref_in_preflight(self) -> None:
+        tracking = "refs/remotes/custom/invoices"
+        self.git("config", "remote.origin.fetch", f"+{SOURCE}:{tracking}")
+        self.git("symbolic-ref", tracking, "refs/heads/unexpected")
+        result = self.run_helper(
+            PUSH,
+            "--dry-run",
+            "origin",
+            SOURCE,
+            TARGET,
+            "absent",
+            self.tip,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(tracking, result.stderr)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+
+    def test_push_fails_closed_on_tracking_ref_cycle(self) -> None:
+        tracking = "refs/remotes/origin/feature/invoice"
+        alias = "refs/remotes/origin/alias"
+        self.git("symbolic-ref", tracking, alias)
+        self.git("symbolic-ref", alias, tracking)
+        result = self.push("absent", self.tip)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+
+    def test_unrelated_symbolic_remote_head_does_not_block_push(self) -> None:
+        self.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        before = self.local_state()
+        result = self.push("absent", self.tip)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{self.tip}\t{SOURCE}")
+        self.assertEqual(self.local_state(), before)
+
+    def test_flat_installation_loads_shared_guard_for_fetch_and_push(self) -> None:
+        skills = self.root / "installed skills"
+        shutil.copytree(SKILLS / "_shared", skills / "_shared")
+        shutil.copytree(PUSH.parent.parent, skills / "pr-mr-workflow")
+        tracking = "refs/remotes/origin/feature/invoice"
+        self.git("symbolic-ref", tracking, TARGET)
+        fetched = self.run_helper(skills / "_shared" / FETCH.name, "origin", TARGET)
+        self.assertEqual(fetched.returncode, 0, fetched.stderr)
+        self.assertEqual(fetched.stdout.strip(), self.base)
+        pushed = self.run_helper(
+            skills / "pr-mr-workflow/scripts" / PUSH.name,
+            "--apply",
+            "origin",
+            SOURCE,
+            TARGET,
+            "absent",
+            self.tip,
+        )
+        self.assertNotEqual(pushed.returncode, 0)
+        self.assertIn(tracking, pushed.stderr)
+        self.assertFalse(self.git("ls-remote", "origin", SOURCE))
+
+    def test_base_fetch_does_not_create_a_local_target_branch(self) -> None:
+        self.git("config", "remote.origin.fetch", "+refs/heads/*:refs/heads/*")
+        before = self.local_state()
+        result = self.run_helper(FETCH, "origin", TARGET)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), self.base)
+        self.assertEqual(self.local_state(), before)
+
+    def test_base_fetch_returns_sha_without_rewinding_symbolic_target(self) -> None:
+        self.git("symbolic-ref", "HEAD", TARGET)
+        self.git("update-ref", TARGET, self.tip)
+        tracking = "refs/remotes/cache/pinned"
+        self.git("config", "remote.origin.fetch", f"+{TARGET}:{tracking}")
+        self.git("symbolic-ref", tracking, TARGET)
+        before = self.local_state()
+        result = self.run_helper(FETCH, "origin", TARGET)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), self.base)
+        self.assertEqual(self.local_state(), before)
+        self.assertEqual(self.git("symbolic-ref", tracking), TARGET)
+
+    def test_nonmatching_local_mapping_preserves_normal_tracking_updates(self) -> None:
+        self.git("config", "--add", "remote.origin.fetch", "+refs/heads/dev:refs/heads/dev")
+        cached = "refs/remotes/origin/main"
+        self.git("push", "origin", f"{self.tip}:{TARGET}")
+        self.git("update-ref", cached, self.base)
+        before = self.local_state()
+        fetched = self.run_helper(FETCH, "origin", TARGET)
+        self.assertEqual(fetched.returncode, 0, fetched.stderr)
+        self.assertEqual(self.git("rev-parse", cached), self.tip)
+        pushed = self.push("absent", self.tip)
+        self.assertEqual(pushed.returncode, 0, pushed.stderr)
+        self.assertEqual(self.git("ls-remote", "origin", SOURCE), f"{self.tip}\t{SOURCE}")
+        self.assertEqual(self.local_state(), before)
 
     def test_fetch_uses_new_commit_even_when_tracking_ref_is_excluded(self) -> None:
         ref = "refs/heads/release/test"

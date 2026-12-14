@@ -296,9 +296,11 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 - 普通可维护性问题直接回答。需要专项审查时，手动选择技能或输入 `$code-maintainability-review 检查本次改动`。
   若还要查回归、风险或测试缺口，直接用 `code-review`。
   两者共用一份清单。见[审查范围](skills/README.md#审查范围)。
-- `commit-helper` 默认基于暂存改动生成提交信息，仅按明确要求提交。
+- `commit-helper` 默认基于暂存改动生成提交信息，仅按明确要求在当前分支提交。单独提交不会推送。
 - `pr-mr-workflow` 用于 PR/MR 文案、状态查询、发布与合并，或明确指定该流程的分支摘要。
-  普通开发总结和独立 CI 排错不触发。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
+  普通开发总结和独立 CI 排错不触发。只要文案就不发布，只查状态就不合并。
+  发布时把核准提交直接推到独立的远端源分支，默认不创建或切换本地分支，也不改变上游跟踪关系。
+  详见[提交与发布示例](skills/README.md#pr-与-mr-示例)和[旧名称迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
 - `create-worktree-init-script` 盘点项目的忽略文件与依赖安装需求，默认提供脚本草案。

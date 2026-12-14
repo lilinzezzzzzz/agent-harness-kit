@@ -78,10 +78,16 @@ Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)�
 
 ### PR 与 MR 示例
 
+默认在当前检出的分支提交，哪怕它是 `main`。创建本地分支、切换分支、设置或更改 upstream（上游跟踪关系）分别需要明确要求。
+例如当前在 `main`，用户指定远端源分支 `feature/invoice`、目标 `main`，获准发布后直接推送
+`<核准提交 SHA>:refs/heads/feature/invoice`。本地仍在 `main`，原来没有 upstream 时也不新增。
+此时远端 `main` 尚未改变。合并后仅在已授权同步、仍在原目标分支、工作区干净且能快进时同步本地。
+
 | 例子 | 预期结果 |
 | --- | --- |
 | `$pr-mr-workflow 以 dev 为基线，帮我准备 MR 标题和描述` | 核实基线和已提交差异，返回文案，不推送 |
-| `$pr-mr-workflow 把当前提交向 main 提一个 Draft PR` | 核实项目、提交和发布授权，创建或复用远端草稿，不合并 |
+| `$commit-helper 提交已暂存的发票修改` | 在当前分支只提交获准内容，不推送 |
+| `$pr-mr-workflow 把当前提交向 main 提一个 Draft PR` | 复用已核准的提交，核实项目和发布授权，创建或复用远端草稿，不合并 |
 | `$pr-mr-workflow 检查这个 GitLab 项目的 !342 是否能合并` | 只读核对流水线、审批、讨论、冲突和当前提交 |
 | `$pr-mr-workflow 合并 GitHub 的 #34` | 先核验目标、获准提交和门禁，不默认转为自动合并或入队 |
 
@@ -90,7 +96,9 @@ Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)�
 
 远端基线由[共享抓取脚本](_shared/fetch-remote-base.sh)核对并返回 SHA。
 [条件推送](general/pr-mr-workflow/scripts/push-reviewed-branch.sh)只允许创建空闲的源分支或从已确认提交快进。
-两个脚本均通过 Bash 调用。GitLab 描述中的快捷命令可能触发额外操作，写入前按
+两个脚本均通过 Bash 调用，并依赖[跟踪引用检查](_shared/git-tracking-refs.sh)。若匹配的 fetch 映射会写到
+`refs/remotes/` 之外、指向符号引用或无法确认目标，抓取时跳过该映射，推送时在远端写入前停止。
+GitLab 描述中的快捷命令可能触发额外操作，写入前按
 [GitLab 指引](general/pr-mr-workflow/references/platforms/gitlab.md)检查正文。
 
 删除远端源分支时，`cleanup-worktree` 需要对应的目标和批准时的完整提交 SHA。
