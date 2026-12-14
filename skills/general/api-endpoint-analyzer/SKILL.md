@@ -1,9 +1,19 @@
 ---
 name: api-endpoint-analyzer
-description: 分析 API 契约、实际调用链、失败和副作用，或追踪跨服务、任务、事件的业务结果。适用于 HTTP、RPC、流式接口和 webhook 的解释、诊断与评审。纯内部算法或数据库问题除外。
+description: 仅在用户显式调用 $api-endpoint-analyzer 或手动选择本技能时使用。分析 API 契约、调用链、失败与副作用，追踪跨服务、任务或事件的业务结果。不得仅凭接口开发、排错、评审或调用链分析需求自动触发。
 ---
 
 # API Endpoint Analyzer
+
+## Explicit invocation only
+
+Use this workflow only when the user explicitly invokes `$api-endpoint-analyzer`,
+asks to use it by name, or selects it in the client. A matching topic, automatic
+loading, or a mention in a quote, example or discussion does not count. Without
+an explicit request, handle the task normally without applying this workflow
+or loading its references. Do not ask the user to invoke it.
+
+## Analysis
 
 Answer the actual question at the boundary where the outcome can be
 established. Analysis is read-only unless the user also requests changes.

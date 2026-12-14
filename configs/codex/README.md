@@ -26,13 +26,14 @@
 模板默认使用 `medium` 输出详细度和 `auto_review` 审批审核，保留 `on-request`
 审批策略及 `workspace-write` 沙盒边界。
 
-模板将 `project_doc_max_bytes` 设为 `0`，避免项目指令在全局规则之后自动注入。
-同步 config 会覆盖本机该键。仅同步 rules 或 skills 不会改变宿主加载方式。
-项目构建命令、依赖、配置和发布契约仍需按任务调查。用户明确要求采用特定项目
-指令时，可单独读取并使用兼容部分。此设置不屏蔽项目配置、技能或其他宿主的注入。
+模板默认允许自动注入项目指令，合计上限为 32 KiB。同步 config 会覆盖本机原有的
+`project_doc_max_bytes = 0`。仅同步 rules 或 skills 不会改变宿主加载方式。
+如需在单个已信任项目中关闭注入，在该项目的 `.codex/config.toml` 顶层设置
+`project_doc_max_bytes = 0`。全局指令仍会加载。项目指令的采纳范围见
+[全局规则](../../rules/README.md)。
 
-在 Codex CLI 0.177.3 上用 `codex debug prompt-input` 验证过全局入口保留、
-项目入口排除。升级宿主后可在仓库根目录运行
+在 Codex CLI 0.177.3 上可用 `codex debug prompt-input` 检查默认注入和项目级禁用。
+在仓库根目录运行
 `uv run --locked pytest -q tests/test_evaluation.py -k CodexDiscovery` 复核。
 测试检查模型输入，无法证明模型遵循率。没有 CLI 时会跳过。
 

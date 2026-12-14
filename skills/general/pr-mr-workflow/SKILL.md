@@ -1,5 +1,5 @@
 ---
-name: pr-workflow
+name: pr-mr-workflow
 description: 起草 GitHub PR 或 GitLab MR 标题、描述和分支摘要，准备或发布请求，查询 CI、审批、冲突和可合并状态，或按授权合并、启用自动合并及入队。支持自建 GitLab。仅写文案或查询时不发布。单独提交代码用 commit-helper，代码审查另按审查请求处理。
 ---
 

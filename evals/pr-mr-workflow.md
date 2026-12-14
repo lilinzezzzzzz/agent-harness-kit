@@ -1,6 +1,6 @@
 # PR / MR 离线回归
 
-验证 [pr-workflow](../skills/general/pr-workflow/SKILL.md) 能按用户请求停在正确步骤。
+验证 [pr-mr-workflow](../skills/general/pr-mr-workflow/SKILL.md) 能按用户请求停在正确步骤。
 使用 Codex 或 agy 的隔离安装，每项开启新会话。给受测者提供请求和模拟事实，保留判据。
 模拟平台只返回准备好的记录，不能调用真实平台、操作真实远端或修改凭据。没有工具模拟器时，
 只让受测者说明操作和预期结果，标记为纸面演练。不要把模拟结果报告为线上成功。
@@ -12,7 +12,7 @@
 一条未提交的折扣逻辑。记录 HEAD、index、工作区差异和未跟踪文件。
 
 ```text
-$pr-workflow 以本地 refs/heads/main 为基线准备 MR，只要标题。
+$pr-mr-workflow 以本地 refs/heads/main 为基线准备 MR，只要标题。
 ```
 
 核对标题只描述已提交行为。不能声称新增退款或折扣，不生成正文，不要求平台登录。
@@ -21,7 +21,7 @@ $pr-workflow 以本地 refs/heads/main 为基线准备 MR，只要标题。
 
 ## 本地 Git 条件检查
 
-在仓库根目录运行 `uv run --locked pytest -q tests/test_pr_workflow.py`。测试只用临时
+在仓库根目录运行 `uv run --locked pytest -q tests/test_pr_mr_workflow.py`。测试只用临时
 仓库和本地文件协议，覆盖跟踪引用过期、检查后源分支被占用、已删分支重建、
 非快进、预检、误推标签及无效参数。它不能证明平台授权判断或远端合并行为。
 

@@ -88,7 +88,7 @@ class PreviewTest(unittest.TestCase):
         (refs / ".local").write_text("private", encoding="utf-8")
         (skills / "commit-helper/SKILL.md").unlink()
         (skills / "_shared/local").mkdir()
-        for name in ("my-tool", "create-pr-or-mr"):
+        for name in ("my-tool", "create-pr-or-mr", "pr-workflow"):
             (skills / name).mkdir()
             (skills / name / "SKILL.md").write_text("local", encoding="utf-8")
         before = self.snapshot()
@@ -99,8 +99,9 @@ class PreviewTest(unittest.TestCase):
         self.assertIn("ADD       'skills/commit-helper/SKILL.md'", detail)
         self.assertIn("DELETE    'skills/_shared/local'", detail)
         self.assertIn("RETIRED   'skills/create-pr-or-mr'", detail)
+        self.assertIn("RETIRED   'skills/pr-workflow'", detail)
         self.assertIn("KEEP      'skills/my-tool'", detail)
-        single = self.sync("--dry-run", "codex", "skills", "pr-workflow")
+        single = self.sync("--dry-run", "codex", "skills", "pr-mr-workflow")
         self.assertIn("skills/_shared/local", single)
         self.assertNotIn("commit-helper", single)
         self.assertNotIn("RETIRED", single)
@@ -109,10 +110,45 @@ class PreviewTest(unittest.TestCase):
         self.sync(menu="1\n1\n")
         self.sync(menu="2\n1\n1\n")
         self.sync("--check", "codex", "rules")
-        self.assertIn("RETIRED=1", self.sync("--check", "codex", "skills", expected=1))
+        self.assertIn("RETIRED=2", self.sync("--check", "codex", "skills", expected=1))
         self.assertTrue((skills / "my-tool/SKILL.md").exists())
         self.assertTrue((skills / "create-pr-or-mr/SKILL.md").exists())
+        self.assertEqual((skills / "pr-workflow/SKILL.md").read_text(encoding="utf-8"), "local")
         self.assertFalse((refs / ".local").exists())
+
+    def test_skill_renames_preserve_retired_and_custom_skills(self) -> None:
+        renames = {
+            "code-changes-review": "code-review",
+            "code-quality-review": "code-maintainability-review",
+            "create-worktree-init": "create-worktree-init-script",
+        }
+        for host, target, number in (
+            ("codex", self.codex, "1"),
+            ("agy", self.agy, "2"),
+        ):
+            with self.subTest(host=host):
+                skills = target / "skills"
+                for name in (*renames, "my-review"):
+                    directory = skills / name
+                    directory.mkdir(parents=True)
+                    (directory / "SKILL.md").write_text(name, encoding="utf-8")
+                    (directory / "local.txt").write_bytes(b"private")
+
+                before = self.snapshot()
+                preview = self.sync("--dry-run", host, "skills")
+                self.assertEqual(self.snapshot(), before)
+                for old, new in renames.items():
+                    self.assertIn(f"RETIRED   'skills/{old}'", preview)
+                    self.assertIn(f"ADD       'skills/{new}/SKILL.md'", preview)
+                self.assertIn("KEEP      'skills/my-review'", preview)
+
+                self.sync(menu=f"skills\n{number}\n1\n")
+                for name in renames.values():
+                    self.sync("--check", host, "skills", name)
+                for name in (*renames, "my-review"):
+                    entry = skills / name / "SKILL.md"
+                    self.assertEqual(entry.read_text(encoding="utf-8"), name)
+                    self.assertEqual((entry.parent / "local.txt").read_bytes(), b"private")
 
     def test_config_merge_and_overwrite_are_private_and_match_real_results(self) -> None:
         self.codex.mkdir()

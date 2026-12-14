@@ -14,15 +14,20 @@ ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
     "antigravity/rename-conversation/SKILL.md": ("git-worktree-list.md",),
-    "codex/rename-chat/SKILL.md": ("worktree-chat-title.md",),
+    "codex/rename-chat/SKILL.md": (
+        "git-worktree-list.md",
+        "worktree-chat-title.md",
+    ),
     "general/cleanup-worktree/SKILL.md": ("git-worktree-list.md",),
-    "general/code-changes-review/SKILL.md": (
+    "general/code-review/SKILL.md": (
         "git-remote-base-resolution.md",
         "code-quality-review-checklist.md",
     ),
-    "general/code-quality-review/SKILL.md": ("code-quality-review-checklist.md",),
+    "general/code-maintainability-review/SKILL.md": (
+        "code-quality-review-checklist.md",
+    ),
     "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
-    "general/pr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
+    "general/pr-mr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
 }
 
 
@@ -156,13 +161,45 @@ class SyncAgentRulesTest(unittest.TestCase):
 
                 settings = entry.parent / "agents" / "openai.yaml"
                 if settings.is_file():
-                    interface = yaml.safe_load(settings.read_text(encoding="utf-8"))
-                    prompt = interface["interface"]["default_prompt"]
+                    config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+                    interface = config["interface"]
+                    self.assertEqual(interface["display_name"], metadata["name"])
+                    prompt = interface["default_prompt"]
                     self.assertIn(f"${entry.parent.name}", prompt)
 
-        review = skills / "general/code-changes-review/agents/openai.yaml"
-        policy = yaml.safe_load(review.read_text(encoding="utf-8"))["policy"]
-        self.assertIs(policy["allow_implicit_invocation"], False)
+    def test_skill_invocation_policies(self) -> None:
+        for name, implicit in (
+            ("api-endpoint-analyzer", False),
+            ("code-review", True),
+            ("code-maintainability-review", False),
+        ):
+            with self.subTest(skill=name):
+                skill = ROOT / "skills/general" / name
+                self.assertTrue((skill / "SKILL.md").is_file())
+                settings = skill / "agents/openai.yaml"
+                config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+                policy = config.get("policy", {})
+                self.assertIs(policy.get("allow_implicit_invocation", True), implicit)
+
+    def test_maintainability_review_keeps_general_review_resources_separate(self) -> None:
+        general = ROOT / "skills/general"
+        focused = general / "code-maintainability-review"
+        settings = focused / "agents/openai.yaml"
+        config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+        prompt = config["interface"]["default_prompt"]
+        self.assertEqual(
+            set(re.findall(r"\$([a-z0-9-]+)", prompt)),
+            {"code-maintainability-review"},
+        )
+
+        # 专项审查共用质量清单，不应引入综合审查的报告模板、风险清单或分支基线流程。
+        resources = general / "code-review/references"
+        excluded = {path.name for path in resources.glob("*.md")}
+        excluded.add("git-remote-base-resolution.md")
+        for document in focused.rglob("*.md"):
+            contents = document.read_text(encoding="utf-8")
+            for filename in excluded:
+                self.assertNotIn(filename, contents, str(document))
 
     def test_rules_and_skills_avoid_repo_instruction_priority(self) -> None:
         self.assertFalse(
@@ -860,9 +897,9 @@ class SyncAgentRulesTest(unittest.TestCase):
                     source_skills / "_shared", target_skills / "_shared"
                 )
 
-    def test_pr_workflow_installs_standalone_with_reachable_references(self) -> None:
+    def test_pr_mr_workflow_installs_standalone_with_reachable_references(self) -> None:
         skills = ROOT / "skills"
-        retired = {"create-pr-or-mr", "commit-and-merge-pr"}
+        retired = {"create-pr-or-mr", "commit-and-merge-pr", "pr-workflow"}
         for host, variable, selection in (
             ("codex", "CODEX_ROOT", "1"),
             ("antigravity", "ANTIGRAVITY_ROOT", "2"),
@@ -876,7 +913,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 )
                 self.assertTrue(retired.isdisjoint(names))
                 self.assertIn("commit-helper", names)
-                number = names.index("pr-workflow") + 2
+                number = names.index("pr-mr-workflow") + 2
                 result = subprocess.run(
                     ["bash", str(SYNC_SCRIPT)],
                     input=f"skills\n{selection}\n{number}\n",
@@ -887,12 +924,12 @@ class SyncAgentRulesTest(unittest.TestCase):
                     timeout=10,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                installed = target / "skills" / "pr-workflow"
+                installed = target / "skills" / "pr-mr-workflow"
                 self.assertEqual(
                     {path.name for path in installed.parent.iterdir()},
-                    {"pr-workflow", "_shared"},
+                    {"pr-mr-workflow", "_shared"},
                 )
-                self.assert_shared_skill_references(skills / "general/pr-workflow", installed)
+                self.assert_shared_skill_references(skills / "general/pr-mr-workflow", installed)
                 entry = (installed / "SKILL.md").read_text(encoding="utf-8")
                 links = set(re.findall(r"\]\((references/[^)]+\.md)\)", entry))
                 self.assertEqual(
@@ -916,7 +953,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 metadata = yaml.safe_load(
                     (installed / "agents/openai.yaml").read_text(encoding="utf-8"),
                 )
-                self.assertIn("$pr-workflow", metadata["interface"]["default_prompt"])
+                self.assertIn("$pr-mr-workflow", metadata["interface"]["default_prompt"])
 
     def test_syncs_all_compatible_skills_to_each_target(self) -> None:
         targets = {

@@ -7,31 +7,38 @@
 
 | Skill | 适用场景 |
 | --- | --- |
-| [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 分析 API 契约、调用链、业务分支、副作用和错误行为 |
+| [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 仅手动触发。分析 API 契约、调用链、业务分支、副作用和错误行为 |
 | [cleanup-worktree](general/cleanup-worktree/SKILL.md) | 从任意会话盘点可清理的 Git worktree；仅盘点时只读列出，确认清理范围后用 `git worktree remove` 移除选定 linked worktree，并按确认范围清理对应本地分支和远端源分支 |
-| [code-changes-review](general/code-changes-review/SKILL.md) | 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支 |
-| [code-quality-review](general/code-quality-review/SKILL.md) | 定向代码质量检查或开发收尾，可覆盖本次全部改动，按请求给建议或做最小等价整理 |
+| [code-review](general/code-review/SKILL.md) | 普通代码审查的默认入口。按上下文复核局部改动或审查完整 Git 快照，覆盖业务正确性、回归、兼容性、安全与运行风险、测试有效性和可维护性 |
+| [code-maintainability-review](general/code-maintainability-review/SKILL.md) | 仅手动触发。只读审查可维护性，按维护收益给出具体建议 |
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
 | [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
-| [create-worktree-init](general/create-worktree-init/SKILL.md) | 分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本 |
+| [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
-| [pr-workflow](general/pr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查、同仓库发布与合并。按具体请求区分立即合并、自动合并和入队 |
-| [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 为 Codex 主聊天标题添加工作区标识，主工作区用 `[primary]`，worktree 用路径标识，支持从侧边聊天发起 |
-| [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 为 Antigravity 对话标题添加工作区标识，主工作树用 `[primary]`，linked worktree 用当前 Git 分支名，通过 `ConversationService` 读写 |
+| [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查、同仓库发布与合并。按具体请求区分立即合并、自动合并和入队 |
+| [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 在侧边聊天直接调用，默认重命名所属主聊天。主工作树用 `[primary]`，关联工作树用当前 Git 分支名 |
+| [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 在侧边对话直接调用，默认重命名所属主对话。主工作树用 `[primary]`，关联工作树用当前 Git 分支名 |
 
 使用时提供任务所需的上下文，例如目标仓库、提交范围或 base ref。需要显式调用
 的技能应按其 `SKILL.md` 要求指定名称；生成文案与实际提交、变更历史是不同的
 执行范围。
 
-## 2.0 的选择与授权
+## 技能选择与授权
 
 | 请求 | 选择与边界 |
 | --- | --- |
-| 局部可读性检查、代码质量收尾 | `code-quality-review` 默认只报告。明确要求整理才做等价修改 |
-| 显式调用 `$code-changes-review` | 以选定快照审查，不能将工作区结果归给暂存区或已提交分支 |
-| 解释异步接口是否完成 | `api-endpoint-analyzer` 追踪同一任务的结果，区分受理、完成和未知副作用 |
-| 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-workflow`。不得据此提交或发布 |
-| 创建、更新、检查或合并 PR/MR | `pr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
+| “review 一下，如果没问题可以提交” | `code-review` 先综合审查上下文中的改动。提交另按授权、条件和实际暂存内容判断 |
+| “只复核刚才的修复” | `code-review` 检查原问题、修复和相关回归，结论限于这次修复 |
+| “审查未暂存改动” | `code-review` 从暂存区比到工作区，包含未被忽略的未跟踪文件 |
+| “检查暂存区” | `code-review` 从 HEAD 比到暂存区，工作区测试不能证明暂存版通过 |
+| “提 MR 前审查整个分支” | `code-review` 从用户选定基线与 HEAD 的共同祖先比到 HEAD，只审查已提交差异 |
+| “只看命名和重复逻辑” | 直接回答，不自动启动专项或综合审查。直接整理或重构代码走常规开发流程 |
+| `$code-maintainability-review 检查本次改动` | 启用可维护性专项审查，只给建议，不修改代码 |
+| “分析这个接口的完整调用链”“导出任务完成了吗” | 按普通请求处理，不自动启用接口专项技能，也不要求用户补充技能名 |
+| `$api-endpoint-analyzer 判断导出任务是否完成` | 启用专项分析，追踪同一任务的结果，区分受理、完成和未知副作用 |
+| 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-mr-workflow`。不得据此提交或发布 |
+| 创建、更新、检查或合并 PR/MR | `pr-mr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
+| “帮我写一个工作树初始化脚本” | `create-worktree-init-script` 默认给出清单和脚本草案，明确要求写入或更新时才落盘，不创建工作树 |
 | 创建或清理工作树 | 执行前核对钩子和操作范围。删除本地或远端分支须在确认范围内 |
 
 选择技能不改变[个人规则的优先级和强度](../rules/baseline.md#rule-strength-and-decision-authority)。
@@ -39,22 +46,45 @@
 检查清单用于发现风险，不要求凑足发现数量。默认提示词、项目钩子、贡献指南和工具推荐项
 都不能代替用户授权。用[隔离场景](../evals/README.md)分别检查显式调用和自动选择。
 
+### 手动调用专项技能
+
+在客户端手动选择技能，或明确点名要求使用该技能。仅讨论技能、引用示例或在材料中出现技能名均不算调用。
+Codex 通过[接口分析配置](general/api-endpoint-analyzer/agents/openai.yaml)和[可维护性审查配置](general/code-maintainability-review/agents/openai.yaml)关闭这两项技能的隐式调用。
+其他客户端若不读取该配置，依靠技能描述和正文限定范围。
+
+### 审查范围
+
+两种审查共用[质量检查清单](_shared/code-quality-review-checklist.md)。即使检查本次全部改动，专项审查也只看以下五项。
+
+- 命名与可读性
+- 控制流与复杂度
+- 职责划分与抽象边界
+- 重复代码与简化机会
+- 可维护性，包括依赖关系、理解成本和修改时需要同步调整的位置
+
+`code-maintainability-review` 只为判断具体建议是否可行而核对行为和兼容性。例如，建议合并两个分支前，
+先确认业务规则是否相同、求值顺序是否影响副作用。偶然发现证据明确的严重缺陷时可单独简短提醒。
+专项审查不要求选择 Git 快照，不按缺陷严重程度分级，也不给出能否提交的结论。
+
+若还需要检查业务正确性、功能回归与兼容性、并发、状态与数据一致性、安全与运行风险或测试有效性与覆盖缺口，
+只用 `code-review`。审查对象不明确时，先只读核对上下文和工作区状态，再确认范围。
+
 ### PR 与 MR 示例
 
 | 例子 | 预期结果 |
 | --- | --- |
-| `$pr-workflow 以 dev 为基线，帮我准备 MR 标题和描述` | 核实基线和已提交差异，返回文案，不推送 |
-| `$pr-workflow 把当前提交向 main 提一个 Draft PR` | 核实项目、提交和发布授权，创建或复用远端草稿，不合并 |
-| `$pr-workflow 检查这个 GitLab 项目的 !342 是否能合并` | 只读核对流水线、审批、讨论、冲突和当前提交 |
-| `$pr-workflow 合并 GitHub 的 #34` | 先核验目标、获准提交和门禁，不默认转为自动合并或入队 |
+| `$pr-mr-workflow 以 dev 为基线，帮我准备 MR 标题和描述` | 核实基线和已提交差异，返回文案，不推送 |
+| `$pr-mr-workflow 把当前提交向 main 提一个 Draft PR` | 核实项目、提交和发布授权，创建或复用远端草稿，不合并 |
+| `$pr-mr-workflow 检查这个 GitLab 项目的 !342 是否能合并` | 只读核对流水线、审批、讨论、冲突和当前提交 |
+| `$pr-mr-workflow 合并 GitHub 的 #34` | 先核验目标、获准提交和门禁，不默认转为自动合并或入队 |
 
 只起草时无需平台登录，远端基线仍需按共享规则核实。远端操作可用平台连接器，
 或按平台使用已认证的 `gh`、`glab` 或 API。跨仓库 fork 限只读。
 
 远端基线由[共享抓取脚本](_shared/fetch-remote-base.sh)核对并返回 SHA。
-[条件推送](general/pr-workflow/scripts/push-reviewed-branch.sh)只允许创建空闲的源分支或从已确认提交快进。
+[条件推送](general/pr-mr-workflow/scripts/push-reviewed-branch.sh)只允许创建空闲的源分支或从已确认提交快进。
 两个脚本均通过 Bash 调用。GitLab 描述中的快捷命令可能触发额外操作，写入前按
-[GitLab 指引](general/pr-workflow/references/platforms/gitlab.md)检查正文。
+[GitLab 指引](general/pr-mr-workflow/references/platforms/gitlab.md)检查正文。
 
 删除远端源分支时，`cleanup-worktree` 需要对应的目标和批准时的完整提交 SHA。
 [删除脚本](general/cleanup-worktree/scripts/delete-remote-branch.sh)只接受一个推送地址，
@@ -121,9 +151,12 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 
 | 旧名称 | 新名称 |
 | --- | --- |
-| `git-code-reviewer`、`review-changes` | `code-changes-review` |
+| `git-code-reviewer`、`review-changes`、`code-changes-review` | `code-review` |
+| `code-quality-review` | `code-maintainability-review`（可维护性只读审查，综合审查用 `code-review`） |
 | `git-commit-helper` | `commit-helper` |
-| `git-draft-pr-or-mr`、`draft-pr-or-mr`、`create-pr-or-mr`、`commit-and-merge-pr` | `pr-workflow` |
+| `create-worktree-init` | `create-worktree-init-script`（原有 `init.sh` 路径和调用方式不变） |
+| `pr-workflow` | `pr-mr-workflow` |
+| `git-draft-pr-or-mr`、`draft-pr-or-mr`、`create-pr-or-mr`、`commit-and-merge-pr` | `pr-mr-workflow` |
 | `rename-worktree-chat`（Antigravity） | `rename-conversation` |
 | `rename-worktree-chat`（Codex） | `rename-chat` |
 | `workspace-context`、`currrent-workspace-context` | `current-workspace-context` |
@@ -131,12 +164,12 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 对每个装过旧版技能的目标，按以下顺序迁移。
 
 迁移 PR/MR 提示词时保留原请求的动作，例如明确写“仅起草”“创建草稿”或“提交并提 PR”。
-只调用 `$pr-workflow` 不会自动沿用旧名称隐含的动作。单独的本地提交仍使用 `commit-helper`。
+只调用 `$pr-mr-workflow` 不会自动沿用旧名称隐含的动作。单独的本地提交仍使用 `commit-helper`。
 
-1. 同步所需的新技能，核对目标中新目录的内容与技能索引列出的源目录一致。
+1. 先检查新名称是否与自建技能重名。同步会替换选中的同名目录，有冲突时先将自建内容移出同步范围。同步所需的新技能，核对安装内容与源目录一致。
 2. 检查对应旧目录中是否有自行添加或修改的文件。将需要保留的内容保存到同步目录之外，或合并回维护该技能的源文件。
 3. 确认所需内容已保留后，逐项删除该目标 `skills/` 下对应的旧目录。
-4. 更新个人提示词、项目指令和自动化中的显式调用，例如将 `$git-code-reviewer` 改为 `$code-changes-review`。
+4. 更新个人提示词、项目指令和自动化中的显式调用，例如将 `$code-changes-review` 改为 `$code-review`。旧版审查技能仍可能被客户端发现，迁移后在新会话核对可用入口。
 
 ### 清理已退役的分支创建技能
 
@@ -146,7 +179,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 
 ## 维护
 
-- 新增技能时保持目录名与 `SKILL.md` 中的 `name` 一致，并更新本页索引。
+- 新增或重命名技能时，保持目录名、`SKILL.md` 的 `name` 和 `agents/openai.yaml`（如有）的 `interface.display_name` 一致，并更新本页索引。
 - Codex 专用技能放在 `skills/codex/`，Antigravity 专用技能放在 `skills/antigravity/`，通用技能放在 `skills/general/`。
 - 核心工作流放在 `SKILL.md`，较长模板和检查清单放在 `references/`。
 - 修改 `_shared/` 前检查所有引用它的技能，避免共同约定与各技能流程冲突。

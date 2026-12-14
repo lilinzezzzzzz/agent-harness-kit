@@ -1,0 +1,6 @@
+interface:
+  display_name: "code-review"
+  short_description: "综合审查代码和测试，支持局部复核、未暂存、暂存区和完整分支审查"
+  default_prompt: "使用 $code-review 综合审查本次改动，按风险列出问题、依据和验证结果。"
+policy:
+  allow_implicit_invocation: true

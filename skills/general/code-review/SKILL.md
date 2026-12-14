@@ -1,11 +1,11 @@
 ---
-name: code-changes-review
-description: Explicit $code-changes-review only. Review Web frontend, Python backend or cross-stack changes in the unstaged workspace, staged snapshot or committed branch against a user-selected base. Excludes individual commits, localized checks and debugging.
+name: code-review
+description: 一般代码审查的默认入口，适用于“review 一下”、提交前检查、复核修复和完整 Git 快照审查。按上下文限定范围，综合检查业务正确性、回归、兼容性、安全与运行风险、测试有效性和可维护性。只问可维护性时直接回答，不自动启动综合审查。
 ---
 
-# Code Changes Review
+# Code Review
 
-Turn a change set into evidence-backed findings. Prioritize correctness and operational risk over style.
+Review business correctness, regressions, compatibility, security, operational risk, test effectiveness and maintainability within the requested scope. Use the shared checklist here without invoking a second review skill.
 
 ## Review Principles
 
@@ -14,15 +14,24 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 - Recognize necessary business complexity. Favor local, incremental, easy-to-verify adjustments that preserve boundary cases, error handling, and business constraints. Recommend larger refactors only when concrete benefits and prerequisites justify their cost.
 - Report material problems or improvements with a clear practical benefit. Apply personal quality rules even when nearby code falls short. Report a violated standard with its scope and evidence. Classify severity by actual impact. A different viable library, a line count or a checklist prompt alone is not a defect.
 
-## Scope Gate
+## Choose the Scope
+
+Use the latest request and its conversation context. A general review needs no skill name. In “review 一下，如果没问题可以提交”, review the established change first. Treat a conditional commit as a separate action subject to the user's condition, authorization and verification of the exact staged content. Do not infer a staged-only review or permission to fix issues from the mention of a commit.
+
+### Focused Review
+
+- When the target is clear (a fix just discussed, function, file, supplied diff or specific commit), review that target directly. For a recheck, revisit the original failure, verify the fix against it and look for nearby regressions. Read callers, contracts and tests as needed without adding unrelated changes to the review.
+- Honor any specified source, such as the index version of a single file. Apply the corresponding evidence rules below to that subset. Do not require a whole-snapshot inventory, mode choice or branch base for a local fix.
+- Continue with [Workflow](#workflow) for this scope. If the target is ambiguous, inspect available context read-only and clarify only the missing boundary. Do not silently expand to a full snapshot.
+
+### Full Git Snapshot
 
 - Select the mode from the user's request. `检查当前 unstaged 改动` selects unstaged review, and `检查当前 staged 代码` or `检查暂存区` selects staged review, even when a base was provided earlier. Use complete-branch mode for a pre-PR/MR review of the committed branch.
-- If the mode is unclear, inspect workspace status read-only and ask the user to choose among the applicable modes. For unstaged review, mention non-ignored untracked files. For staged review, explain that it covers the index. Indicate whether each local scope has eligible changes. For complete-branch review, explain that it requires a base ref and invite the user to provide it with their choice. Recommend a mode with a short reason when the request and observed state support it. Wait for the user's choice before starting the review.
-- Use normal code inspection for individual commits, arbitrary diffs, debugging, design-conformance, and localized reviews.
+- If no focused target or clear snapshot mode is established, inspect workspace status read-only and ask the user to choose among the applicable scopes. For unstaged review, mention non-ignored untracked files. For staged review, explain that it covers the index. Indicate whether each local scope has eligible changes. For complete-branch review, explain that it requires a base ref and invite the user to provide it with their choice. Recommend a mode with a short reason when the request and observed state support it. Wait for the user's choice before starting the review.
 - Once the selected mode's prerequisites are satisfied, complete the authorized review and report without asking whether to proceed.
 - Identify the reviewed snapshot before inspecting content. For branch mode, record the resolved base, merge-base, and HEAD commit SHAs. For staged mode, record HEAD (or its absence) and an index snapshot identifier, such as a tree ID obtained from a temporary copy of the index. For unstaged mode, capture the diff and untracked-file state described below. Preserve the real index and working tree during snapshot identification. If identification is unavailable, disclose the reproducibility limitation.
 
-### Complete Branch
+#### Complete Branch
 
 - Require a base branch or base ref explicitly provided or selected by the user, including an earlier instruction that remains applicable to this review. If missing, ask the user to choose. List relevant known candidates from the PR/MR target, remote default branch, or local refs. Label local and remote-tracking refs explicitly, such as `refs/heads/main` and `origin/main`. Recommend a candidate with a short reason when the available evidence supports it, and accept another base ref from the user. Wait for the user's selection before resolving the comparison range, fetching, or reviewing the branch delta.
 - Independent read-only preparation, such as inspecting workspace status and identifying relevant local refs, may continue while the base is missing.
@@ -30,7 +39,7 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 - Review the committed branch delta from the merge base through the current `HEAD`. Report relevant staged, unstaged, and untracked workspace changes separately; do not silently include them in the branch artifact.
 - Keep evidence tied to the reviewed revision: when workspace changes affect inspected files or validation inputs, use committed content for branch conclusions and state which revision each check actually validates. Do not attribute workspace-only fixes or passing tests to `HEAD`. Preserve user changes; if committed-state validation is unavailable, report that limitation.
 
-### Staged Changes
+#### Staged Changes
 
 - Review only the delta from `HEAD` to the index using `git diff --cached`. No user-provided base, remote ref resolution, or fetch is required; do not load the remote-base guidance for this mode. On an unborn branch, review the staged additions against the empty tree.
 - If the index has no staged changes, report that and stop; do not expand to the branch or workspace. If it contains unresolved merge entries, report that the staged artifact is not ready for review; do not resolve conflicts or change the index.
@@ -38,7 +47,7 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 - Inspect relevant callers, tests, and configuration as context, using the index version when available. Tie findings to the staged delta rather than unrelated existing defects. Keep evidence tied to the inspected index state; if it changes during review, recheck affected conclusions before reporting.
 - State whether checks validated the staged snapshot or the working tree. Working-tree checks may include unstaged edits or untracked inputs and do not by themselves prove the staged snapshot passes. Preserve user changes and the index; if staged-state validation is unavailable, report that limitation.
 
-### Unstaged Changes
+#### Unstaged Changes
 
 - Review the index-to-working-tree delta from the repository root using `git --no-optional-locks diff --no-ext-diff --no-textconv --`. Include non-ignored untracked files as additions using `git ls-files --others --exclude-standard -z` and their working-tree content. Staged-only changes and ignored untracked files are outside this scope. This mode works without `HEAD` on an unborn branch and requires no base, fetch, `git add`, or stash.
 - For a partially staged file, use the index version as the baseline and the working-tree version as the result. Tie findings to the unstaged hunks or untracked additions. Use surrounding code, including staged content, as context where it affects a finding.
@@ -49,8 +58,8 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 
 ### 1. Understand the Change
 
-- Read the diff summary, changed implementation, and relevant runtime path before judging intent.
-- Inventory all changed files, including additions, deletions, renames, configuration, and generated artifacts. Assess each file's risk before selecting paths for deeper inspection. Read large or truncated diffs in batches; disclose uninspected portions rather than implying complete coverage. A per-file report is unnecessary.
+- Read the selected code, relevant runtime path and any available diff before judging intent.
+- For full snapshots, inventory all changed files, including additions, deletions, renames, configuration, and generated artifacts. Assess each file's risk before selecting paths for deeper inspection. Read large or truncated diffs in batches and disclose uninspected portions. A per-file report is unnecessary.
 - Establish intended behavior from user requirements and supported contracts. Treat local examples and tests as evidence of behavior. Check them against the applicable personal rules before recommending reuse. Do not impose a preferred architecture or introduce universal redaction, retry, lock, or fallback requirements without a concrete risk in the changed path.
 - For each material invariant affected by the change, connect the requirement to its enforcing runtime path and a concrete counterexample. Use this mapping to select deeper inspection and checks; no per-file matrix is required.
 - For high-risk changes, identify the key assumption that must hold for affected consumers. Trace the most relevant counterexample through the actual consumer or boundary, including unchanged or indirect paths such as persisted data, serialized fields, or shared configuration. Record a material gap if the consumer or contract is unavailable.
@@ -81,7 +90,7 @@ Turn a change set into evidence-backed findings. Prioritize correctness and oper
 - Attribute failed tests, lint, and type checks to the change, a pre-existing failure, or the environment where evidence permits. When useful and safe, run the same check on the comparison's before-version. Otherwise report attribution as unknown; a failing check alone does not establish a regression. Mocks, SQLite, or other substitutes only validate the behavior and environment they exercise, not production service or database compatibility.
 - Reconcile the material invariants with inspected evidence or explicit coverage gaps before concluding. Passing tests support only the scenarios exercised, not unchecked paths or operation sequences.
 - Before finishing, check the changed path for dead parameters, unreachable branches, and obsolete wrappers. Inspect relevant callers and dynamic registration or configuration before calling code unused; report evidence gaps when its purpose cannot be established.
-- Before reporting, verify the reviewed HEAD in branch and staged modes, the index snapshot in staged mode, and the captured diff and untracked-file state in unstaged mode. If the reviewed state changed, recheck affected conclusions or limit the report to the inspected state. Confirm every changed file received a risk assessment and disclose material coverage gaps.
+- Before reporting, recheck the selected inputs. For full snapshots, verify the reviewed HEAD in branch and staged modes, the index snapshot in staged mode, and the captured diff and untracked-file state in unstaged mode. Confirm every changed file in the snapshot received a risk assessment. If the reviewed state changed, recheck affected conclusions or limit the report to the inspected state. Disclose material coverage gaps.
 
 ### 4. Report
 

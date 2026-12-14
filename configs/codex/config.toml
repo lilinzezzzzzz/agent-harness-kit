@@ -6,8 +6,8 @@ model = "gpt-6.3-astra"
 # 保留日常推理档位，便于同条件比较不同版本的规则和技能。
 model_reasoning_effort = "high"
 
-# 默认不自动注入项目级 Agent 指令。保留全局规则，显式要求时再读取项目指令。
-project_doc_max_bytes = 0
+# 默认自动注入项目指令，合计上限为 32 KiB。
+project_doc_max_bytes = 32768
 
 # 指定 872000 token 的上下文窗口；按 95% 有效比例，界面约显示 828K。
 model_context_window = 872000

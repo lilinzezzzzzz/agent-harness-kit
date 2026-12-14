@@ -118,13 +118,14 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   `skill`；同步 rules 到 Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、
   DeepSeek Harness 或 Antigravity 时写入 `AGENTS.md` 和对应的引用目录
   （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。Codex 和 OpenCode 按模板管理配置键，保留本机独有键
-- **api-endpoint-analyzer**: 系统化分析 API endpoint 的请求、响应、业务流程与错误处理
+- **[api-endpoint-analyzer](skills/general/api-endpoint-analyzer/SKILL.md)** 仅手动触发，分析接口契约、调用链、业务结果和错误处理
 - **cleanup-worktree**: 只读盘点可清理的 Git worktree，经确认后安全移除 linked worktree 及对应本地、远端分支
-- **code-changes-review**: 显式调用，审查 Web 前端、Python 后端及联动改动，支持当前未暂存改动、暂存区及按指定 base 审查的完整分支
+- **[code-review](skills/general/code-review/SKILL.md)** 综合审查代码和测试，支持局部复核与完整 Git 快照审查
+- **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
-- **[pr-workflow](skills/general/pr-workflow/SKILL.md)**：起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR，支持自建 GitLab
+- **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)**：起草、查询、发布和按授权合并 GitHub PR 与 GitLab MR，支持自建 GitLab
 - **create-worktree**: 按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 `init.sh` 初始化钩子
-- **create-worktree-init**: 盘点项目 worktree 初始化需求，生成或更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本
+- **[create-worktree-init-script](skills/general/create-worktree-init-script/SKILL.md)** 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh`
 
 ### GitHub rulesets
 
@@ -169,7 +170,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 ./sync-agents.sh --check
 ./sync-agents.sh --dry-run
 ./sync-agents.sh --dry-run agy rules
-./sync-agents.sh --dry-run codex skills pr-workflow
+./sync-agents.sh --dry-run codex skills pr-mr-workflow
 ./sync-agents.sh --check both config
 ```
 
@@ -283,18 +284,21 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 
 当前已维护的 skill 更适合以下场景：
 
-- `api-endpoint-analyzer`：解释接口契约、梳理调用链、核对实现与文档是否一致
+- 需要接口专项分析时，手动选择 `api-endpoint-analyzer` 或输入 `$api-endpoint-analyzer 分析这个接口的调用链`。
+  普通接口开发、排错、评审和调用链分析照常处理，不自动启用该技能。
 - `cleanup-worktree`：只读盘点当前或指定仓库可清理的 Git worktree，确认后按序移除工作树及对应本地、远端源分支
-- `code-changes-review`：显式调用 `$code-changes-review`，适用于 Web 前端、Python 后端及联动改动。
-  可直接检查当前未暂存改动（含未被忽略的未跟踪文件）或当前暂存区，也可在提交 PR/MR 前
-  基于用户明确指定的 base 审查完整分支的已提交差异。单个 commit、任意 diff 和局部审查使用普通代码检查。
+- 普通的“review 一下”默认用 `code-review`，按上下文审查本次修复、指定文件、单个提交或给定差异。
+  完整快照可选未暂存改动（含未被忽略的未跟踪文件）、暂存区或用户指定基线的完整分支。
+- 普通可维护性问题直接回答。需要专项审查时，手动选择技能或输入 `$code-maintainability-review 检查本次改动`。
+  若还要查回归、风险或测试缺口，直接用 `code-review`。
+  两者共用一份清单。见[审查范围](skills/README.md#审查范围)。
 - `commit-helper`：根据 staged changes 生成 commit message，或在范围清晰时执行提交
-- `pr-workflow`：基于真实差异写文案，检查已有请求，或按授权创建、更新及合并同仓库
+- `pr-mr-workflow`：基于真实差异写文案，检查已有请求，或按授权创建、更新及合并同仓库
   PR/MR。只要文案就不发布，只查状态就不合并。旧技能名见[迁移表](skills/README.md#从旧技能名迁移)。
 - `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
   Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
-- `create-worktree-init`：盘点项目的忽略文件与依赖安装需求，生成或按请求更新
-  `~/Developer/.worktrees/<project>/init.sh`，配合 `create-worktree` 自动初始化新工作树
+- `create-worktree-init-script` 盘点项目的忽略文件与依赖安装需求，默认提供脚本草案。
+  按明确要求写入或更新 `~/Developer/.worktrees/<project>/init.sh`，由 `create-worktree` 在创建工作树后执行
 
 ### 3. 个性化定制
 

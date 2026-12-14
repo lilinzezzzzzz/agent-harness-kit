@@ -1,0 +1,6 @@
+interface:
+  display_name: "code-maintainability-review"
+  short_description: "手动调用，只读检查命名、控制流、职责边界和重复代码，指出简化机会"
+  default_prompt: "使用 $code-maintainability-review 只看本次改动的可维护性，按维护收益给出有依据的改进建议，不修改代码。"
+policy:
+  allow_implicit_invocation: false
