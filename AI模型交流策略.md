@@ -35,10 +35,10 @@ README.md 面向人类、AGENTS.md 面向 coding agent
 ### 代码审查与可维护性检查
 
 普通的“review 一下”默认用 [`$code-review`](skills/general/code-review/SKILL.md) 综合审查，已包含可维护性。
-只需可维护性建议时，用 [`$code-maintainability-review`](skills/general/code-maintainability-review/SKILL.md) 做只读审查。
+普通可维护性问题直接提问。需要只读专项审查时，手动调用 [`$code-maintainability-review`](skills/general/code-maintainability-review/SKILL.md)。
 
 ```text
-只看这段代码的可维护性。哪些命名、控制流或职责划分增加了理解和修改成本？请结合具体位置给出改进建议。
+$code-maintainability-review 哪些命名、控制流或职责划分增加了理解和修改成本？请结合具体位置给出改进建议。
 
 这两段逻辑看起来很像，值得合并吗？请结合它们是否需要一起变化、合并后能否保持原有行为，说明收益和代价。
 ```

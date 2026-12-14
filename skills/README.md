@@ -7,10 +7,10 @@
 
 | Skill | 适用场景 |
 | --- | --- |
-| [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 分析 API 契约、调用链、业务分支、副作用和错误行为 |
+| [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 仅手动触发。分析 API 契约、调用链、业务分支、副作用和错误行为 |
 | [cleanup-worktree](general/cleanup-worktree/SKILL.md) | 从任意会话盘点可清理的 Git worktree；仅盘点时只读列出，确认清理范围后用 `git worktree remove` 移除选定 linked worktree，并按确认范围清理对应本地分支和远端源分支 |
 | [code-review](general/code-review/SKILL.md) | 普通代码审查的默认入口。按上下文复核局部改动或审查完整 Git 快照，覆盖业务正确性、回归、兼容性、安全与运行风险、测试有效性和可维护性 |
-| [code-maintainability-review](general/code-maintainability-review/SKILL.md) | 只读审查可维护性，按维护收益给出具体建议 |
+| [code-maintainability-review](general/code-maintainability-review/SKILL.md) | 仅手动触发。只读审查可维护性，按维护收益给出具体建议 |
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
 | [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
 | [create-worktree-init](general/create-worktree-init/SKILL.md) | 分析 Git 项目的 worktree 初始化需求，生成或按请求更新配合 `create-worktree` 使用的项目专属 `init.sh` 脚本 |
@@ -32,8 +32,10 @@
 | “审查未暂存改动” | `code-review` 从暂存区比到工作区，包含未被忽略的未跟踪文件 |
 | “检查暂存区” | `code-review` 从 HEAD 比到暂存区，工作区测试不能证明暂存版通过 |
 | “提 MR 前审查整个分支” | `code-review` 从用户选定基线与 HEAD 的共同祖先比到 HEAD，只审查已提交差异 |
-| “只看命名和重复逻辑” | `code-maintainability-review` 只给建议，不修改代码。直接整理或重构代码走常规开发流程 |
-| 解释异步接口是否完成 | `api-endpoint-analyzer` 追踪同一任务的结果，区分受理、完成和未知副作用 |
+| “只看命名和重复逻辑” | 直接回答，不自动启动专项或综合审查。直接整理或重构代码走常规开发流程 |
+| `$code-maintainability-review 检查本次改动` | 启用可维护性专项审查，只给建议，不修改代码 |
+| “分析这个接口的完整调用链”“导出任务完成了吗” | 按普通请求处理，不自动启用接口专项技能，也不要求用户补充技能名 |
+| `$api-endpoint-analyzer 判断导出任务是否完成` | 启用专项分析，追踪同一任务的结果，区分受理、完成和未知副作用 |
 | 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-mr-workflow`。不得据此提交或发布 |
 | 创建、更新、检查或合并 PR/MR | `pr-mr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
 | 创建或清理工作树 | 执行前核对钩子和操作范围。删除本地或远端分支须在确认范围内 |
@@ -42,6 +44,12 @@
 操作范围、快照身份、授权及真实验证是必要条件。模板和命名默认值可按明确要求调整，
 检查清单用于发现风险，不要求凑足发现数量。默认提示词、项目钩子、贡献指南和工具推荐项
 都不能代替用户授权。用[隔离场景](../evals/README.md)分别检查显式调用和自动选择。
+
+### 手动调用专项技能
+
+在客户端手动选择技能，或明确点名要求使用该技能。仅讨论技能、引用示例或在材料中出现技能名均不算调用。
+Codex 通过[接口分析配置](general/api-endpoint-analyzer/agents/openai.yaml)和[可维护性审查配置](general/code-maintainability-review/agents/openai.yaml)关闭这两项技能的隐式调用。
+其他客户端若不读取该配置，依靠技能描述和正文限定范围。
 
 ### 审查范围
 

@@ -164,15 +164,19 @@ class SyncAgentRulesTest(unittest.TestCase):
                     prompt = interface["default_prompt"]
                     self.assertIn(f"${entry.parent.name}", prompt)
 
-    def test_review_skills_allow_natural_language_requests(self) -> None:
-        for name in ("code-review", "code-maintainability-review"):
+    def test_skill_invocation_policies(self) -> None:
+        for name, implicit in (
+            ("api-endpoint-analyzer", False),
+            ("code-review", True),
+            ("code-maintainability-review", False),
+        ):
             with self.subTest(skill=name):
                 skill = ROOT / "skills/general" / name
                 self.assertTrue((skill / "SKILL.md").is_file())
                 settings = skill / "agents/openai.yaml"
                 config = yaml.safe_load(settings.read_text(encoding="utf-8"))
                 policy = config.get("policy", {})
-                self.assertIs(policy.get("allow_implicit_invocation", True), True)
+                self.assertIs(policy.get("allow_implicit_invocation", True), implicit)
 
     def test_maintainability_review_keeps_general_review_resources_separate(self) -> None:
         general = ROOT / "skills/general"

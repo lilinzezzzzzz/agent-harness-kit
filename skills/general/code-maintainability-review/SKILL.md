@@ -1,11 +1,17 @@
 ---
 name: code-maintainability-review
-description: 只读的可维护性专项审查。仅检查命名与可读性、控制流与复杂度、职责划分与抽象边界、重复代码与简化机会，以及理解和修改代码的成本。只给建议，不接管代码整理或重构。一般审查或还需检查正确性、回归、风险或测试时用 code-review。
+description: 仅在用户显式调用 $code-maintainability-review 或手动选择本技能时使用。只读审查命名与可读性、控制流与复杂度、职责划分与抽象边界、重复代码与简化机会，以及维护成本。只给建议，不修改代码。
 ---
 
 # Code Maintainability Review
 
-Explain where the selected code is hard to understand or change and how to reduce that cost.
+## Explicit invocation only
+
+Use this workflow only when the user invokes `$code-maintainability-review`,
+explicitly asks to use it by name, or selects it in the client. A matching
+topic, automatic loading, or a mention in a quote, example or discussion
+does not count. For ordinary maintainability questions, answer directly
+without starting a review workflow or asking the user to invoke one.
 
 ## Scope
 
