@@ -39,6 +39,13 @@ require_commit() {
     fi
 }
 
+# 仓库中技能位于 skills/general/，安装后平铺在 skills/。
+skills_root=$(CDPATH= cd -P -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+if [[ "${skills_root##*/}" == general ]]; then
+    skills_root=${skills_root%/*}
+fi
+source "$skills_root/_shared/git-tracking-refs.sh"
+
 require_commit "$head_sha"
 if [[ "$expected" == absent ]]; then
     # 空期望值只允许创建。不得把查询失败解释成不存在。
@@ -55,4 +62,12 @@ args=(--no-follow-tags --recurse-submodules=no --force-with-lease="$source_ref:$
 if [[ "$mode" == --dry-run ]]; then
     args+=(--dry-run)
 fi
-git -c push.pushOption= push "${args[@]}" -- "$remote" "${head_sha}:${source_ref}"
+if mappings=$(git config --get-all "remote.$remote.fetch"); then
+    while IFS= read -r mapping; do
+        check_tracking_destination "$source_ref" "$mapping" || exit 1
+    done <<< "$mappings"
+elif [[ $? != 1 ]]; then
+    echo 'Cannot verify remote fetch mappings.' >&2
+    exit 1
+fi
+git -c push.pushOption= -c push.autoSetupRemote=false push "${args[@]}" -- "$remote" "${head_sha}:${source_ref}"

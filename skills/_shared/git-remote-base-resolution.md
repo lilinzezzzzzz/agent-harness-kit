@@ -16,7 +16,7 @@ Use this shared rule whenever a git skill accepts, infers, reviews against, draf
 
 - The default base for remote-tracking refs is the latest remote base, not the local cached state.
 - For a remote branch, use [fetch-remote-base.sh](fetch-remote-base.sh) from this shared directory. Run `bash "<shared-dir>/fetch-remote-base.sh" origin refs/heads/dev` with the verified remote and full branch ref. Check the exit status before using the returned SHA. Local refs and explicit commits do not need this step.
-- Pin comparisons to the verified SHA. A successful fetch alone does not prove that a tracking ref was refreshed: restricted refspecs can leave it stale. If the helper is unavailable, fetch that single full ref, capture `FETCH_HEAD^{commit}` immediately and match it to the exact branch returned by `git ls-remote --refs`. A mismatch or missing ref blocks freshness claims.
+- Pin comparisons to the verified SHA. Restricted refspecs can leave tracking refs stale. The helper skips updates to symbolic refs, unverifiable destinations and refs outside `refs/remotes/`. If the helper is unavailable, fetch only that full ref with `--refmap=` to avoid updating local branches, capture `FETCH_HEAD^{commit}` immediately and match it to the exact branch returned by `git ls-remote --refs`. A mismatch or missing ref blocks freshness claims.
 - If fetch is skipped, blocked, or fails, pause steps that require a verified remote base and report the freshness limitation. Continue independent authorized preparation, subject to the calling workflow's explicit gates.
 - Use a cached remote-tracking ref only with explicit user approval; reuse approval that remains applicable, and state that the cached ref may not match the latest remote branch.
 

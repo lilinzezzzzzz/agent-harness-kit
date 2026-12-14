@@ -17,4 +17,5 @@
 ## 结果
 
 - 读回服务器的合并状态、实际合并结果提交和目标分支。按 merge、squash、rebase 或快进的真实结果核实，不能要求改写历史后仍含原始 head。报告链接、目标、批准的 head、最终状态和结果 SHA，未确认的字段如实标出。
-- 只有确认已合并、本地同步在授权范围内、仍检出原目标分支、工作区干净且可快进时，才抓取已核对的远端目标并快进。否则保留本地状态并说明原因。分支删除另行授权，遵守个人 Git 条件删除规则。
+- 合并不授权本地切换分支或更改 upstream。只有已确认合并、获准本地同步、开始时就在目标分支且仍在该分支、工作区干净时，才按入口的共享基线规则抓取目标提交。复核分支、HEAD、upstream 和工作区，确认 `git merge-base --is-ancestor HEAD "$verified_target_sha"` 成功后，才用 `git merge --ff-only "$verified_target_sha"` 快进。完成后核对 HEAD 和跟踪关系。
+- 若当前在其他分支，或 squash、rebase 等导致无法快进，保留本地状态并说明差异，不自动 checkout、reset 或 rebase。分支删除另行授权，遵守个人 Git 条件删除规则。

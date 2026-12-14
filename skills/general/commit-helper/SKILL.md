@@ -13,7 +13,8 @@ These are the skill's evidence and execution rules, not additional Conventional 
 
 1. Inspect the real change set before proposing or creating a commit.
 2. Use the change set explicitly designated by the user. When no scope is designated, use staged content by default. Keep provided diffs, committed ranges, staged changes, and unstaged changes distinct; do not silently substitute or combine them. A message drafted from another range does not authorize staging or committing that range.
-3. Do not auto-push or rewrite history unless the user explicitly asks for the corresponding action.
+3. Commit on the currently checked-out branch, including `main`. Creating a local branch, switching branches and changing upstream tracking each require an explicit request for that action. A PR/MR source or target name alone authorizes none of them. Do not create a worktree to prepare a commit. When explicitly creating a branch, use `--no-track` unless tracking was also requested.
+4. Do not auto-push or rewrite history unless the user explicitly asks for the corresponding action. For an authorized PR/MR handoff, pass the verified commit SHA to the publishing workflow. It can push that SHA directly to a separate remote source branch without a local counterpart or `-u`.
 
 ## Conventional Commits Contract
 
@@ -54,6 +55,7 @@ Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默�
    - `提交代码`: inspect staged changes, generate the message, and commit if the staged scope is coherent.
 
 2. Gather evidence from git.
+   - Before staging or committing, record the current branch (`git symbolic-ref --quiet HEAD`), HEAD commit if present and upstream configuration (including absence). A named unborn branch can receive its first commit. With detached HEAD, clarify the commit destination before writing unless the user already specified it. Never guess a branch or bypass a commit restriction.
    - Inspect the designated change set. For staged content, prefer `git status --short`, `git diff --staged --stat`, and `git diff --staged`.
    - If nothing is staged, check whether the user supplied a diff or explicit range. Use that evidence for a message-only request.
    - If committing is requested and staging is already authorized for a clear scope, inspect the relevant unstaged or untracked content, stage only the authorized changes, and re-inspect the final staged diff. Do not pause merely because nothing was initially staged.
@@ -65,6 +67,7 @@ Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默�
    - For Conventional Commits, determine `type`, optional `scope`, optional breaking-change marker `!`, `subject`, optional `body`, and optional footers. Otherwise use the applicable format.
 
 4. Check commit quality.
+   - Recheck the branch, HEAD and upstream before committing. If another session changed them, stop the affected write and reassess the scope. Do not switch back or repair tracking on its behalf.
    - Check that the selected change set supports a coherent message; before committing, ensure the final staged diff represents one authorized concern and the message describes it. Do not include unrelated staged changes.
    - Check whether the change is breaking, revert-like, dependency-only, test-only, docs-only, or mixed.
    - Check the message against the applicable format policy, using the contract above when Conventional Commits applies.
@@ -72,6 +75,7 @@ Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默�
 
 5. Verify execution when a commit was requested.
    - Observe the command result and inspect the resulting commit, including its SHA, message, and committed scope, before reporting success.
+   - Verify the branch and upstream still match the authorized state. Report unexpected changes and pause any dependent push.
    - Inspect remaining staged and unstaged changes without altering them.
    - If execution fails or its result is ambiguous, inspect the current state before retrying. Do not repeat a possibly completed commit, bypass hooks, or amend history merely to obtain success. Report the specific blocker and continue independent authorized work.
 

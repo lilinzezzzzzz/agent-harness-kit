@@ -168,18 +168,37 @@ class SyncAgentRulesTest(unittest.TestCase):
                     self.assertIn(f"${entry.parent.name}", prompt)
 
     def test_skill_invocation_policies(self) -> None:
-        for name, implicit in (
-            ("api-endpoint-analyzer", False),
-            ("code-review", True),
-            ("code-maintainability-review", False),
+        for relative_path, implicit in (
+            ("general/api-endpoint-analyzer", False),
+            ("general/code-review", True),
+            ("general/code-maintainability-review", False),
+            ("codex/rename-chat", False),
+            ("general/cleanup-worktree", True),
+            ("general/current-workspace-context", True),
+            ("general/pr-mr-workflow", True),
+            ("general/commit-helper", True),
         ):
-            with self.subTest(skill=name):
-                skill = ROOT / "skills/general" / name
+            with self.subTest(skill=relative_path):
+                skill = ROOT / "skills" / relative_path
                 self.assertTrue((skill / "SKILL.md").is_file())
                 settings = skill / "agents/openai.yaml"
                 config = yaml.safe_load(settings.read_text(encoding="utf-8"))
                 policy = config.get("policy", {})
                 self.assertIs(policy.get("allow_implicit_invocation", True), implicit)
+
+    def test_title_skills_advertise_their_manual_commands(self) -> None:
+        for group, name, prefix in (
+            ("codex", "rename-chat", "$"),
+            ("antigravity", "rename-conversation", "/"),
+        ):
+            with self.subTest(skill=name):
+                entry = ROOT / "skills" / group / name / "SKILL.md"
+                header, body = entry.read_text(encoding="utf-8")[4:].split("\n---\n", 1)
+                metadata = yaml.safe_load(header)
+                self.assertIn(prefix + name, metadata["description"])
+                self.assertIn(prefix + name, body)
+                if group == "antigravity":
+                    self.assertIs(metadata.get("disable-slash-command", False), False)
 
     def test_maintainability_review_keeps_general_review_resources_separate(self) -> None:
         general = ROOT / "skills/general"
