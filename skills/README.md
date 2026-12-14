@@ -15,7 +15,7 @@
 | [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
 | [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
-| [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查、同仓库发布与合并。按具体请求区分立即合并、自动合并和入队 |
+| [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查与同仓库发布。仅 GitHub 支持合并 |
 | [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 仅手动触发。在侧边聊天直接调用 `$rename-chat`，默认重命名所属主聊天 |
 | [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 仅手动触发。在侧边对话直接调用 `/rename-conversation`，默认重命名所属主对话，也支持明确指定其他对话 |
 
@@ -38,7 +38,7 @@
 | `$api-endpoint-analyzer 判断导出任务是否完成` | 启用专项分析，追踪同一任务的结果，区分受理、完成和未知副作用 |
 | 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-mr-workflow`。不得据此提交或发布 |
 | “总结本次开发”“排查这个 CI 测试失败” | 无 PR/MR 任务时直接处理，不启动 `pr-mr-workflow`。明确要求按该流程做分支摘要时可单独使用 |
-| 创建、更新、检查或合并 PR/MR | `pr-mr-workflow` 只执行请求覆盖的步骤。查看状态只读，创建远端草稿属于发布 |
+| 创建 PR/MR 或检查状态 | `pr-mr-workflow` 查看状态只读，创建远端草稿属于发布。GitLab 创建或复用 MR 后核验并结束 |
 | “当前分支是什么”“列出工作树” | `current-workspace-context` 只回答所问。其他任务内部的 Git 检查不额外触发本技能 |
 | “哪些工作树可以清理” | `cleanup-worktree` 只列候选和理由，不执行删除 |
 | “帮我写一个工作树初始化脚本” | `create-worktree-init-script` 默认给出清单和脚本草案，明确要求写入或更新时才落盘，不创建工作树 |
@@ -81,7 +81,13 @@ Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)�
 默认在当前检出的分支提交，哪怕它是 `main`。创建本地分支、切换分支、设置或更改 upstream（上游跟踪关系）分别需要明确要求。
 例如当前在 `main`，用户指定远端源分支 `feature/invoice`、目标 `main`，获准发布后直接推送
 `<核准提交 SHA>:refs/heads/feature/invoice`。本地仍在 `main`，原来没有 upstream 时也不新增。
-此时远端 `main` 尚未改变。合并后仅在已授权同步、仍在原目标分支、工作区干净且能快进时同步本地。
+此时远端 `main` 尚未改变。GitLab 创建或复用 MR 后核对链接、分支和 SHA，保留源分支并结束。
+不等待 CI、合并、开启自动合并、加入 Merge Train、清理分支或同步本地目标分支。
+
+GitHub PR 合并确认默认包含清理本次远端源分支，列明推送目标、完整源引用和 head SHA，已有对应授权时无需重复确认。
+只有核实合并成功后才执行[条件清理](general/pr-mr-workflow/references/merging.md#合并后清理)。
+用户要求保留、分支已推进或其他请求仍依赖该分支时不删。保留本地分支、工作树和上游配置。
+GitHub 合并后仅在已授权同步、仍在原目标分支、工作区干净且能快进时同步本地。
 
 | 例子 | 预期结果 |
 | --- | --- |
@@ -89,13 +95,15 @@ Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)�
 | `$commit-helper 提交已暂存的发票修改` | 在当前分支只提交获准内容，不推送 |
 | `$pr-mr-workflow 把当前提交向 main 提一个 Draft PR` | 复用已核准的提交，核实项目和发布授权，创建或复用远端草稿，不合并 |
 | `$pr-mr-workflow 检查这个 GitLab 项目的 !342 是否能合并` | 只读核对流水线、审批、讨论、冲突和当前提交 |
-| `$pr-mr-workflow 合并 GitHub 的 #34` | 先核验目标、获准提交和门禁，不默认转为自动合并或入队 |
+| `$pr-mr-workflow 合并 GitHub 的 #34` | 核验目标、提交和门禁，确认合并成功后清理获准的远端源分支 |
+| `$pr-mr-workflow 向 main 创建 GitLab MR 并合并` | 创建或复用 MR，核验后返回链接，说明未执行合并，保留源分支 |
 
 只起草时无需平台登录，远端基线仍需按共享规则核实。远端操作可用平台连接器，
 或按平台使用已认证的 `gh`、`glab` 或 API。跨仓库 fork 限只读。
 
 远端基线由[共享抓取脚本](_shared/fetch-remote-base.sh)核对并返回 SHA。
-[条件推送](general/pr-mr-workflow/scripts/push-reviewed-branch.sh)只允许创建空闲的源分支或从已确认提交快进。
+[条件推送脚本](general/pr-mr-workflow/scripts/push-reviewed-branch.sh)在发布时仅创建或快进源分支，仅 GitHub PR 合并后使用 `--delete-merged` 模式清理。
+清理和清理预检都必须传入授权时固定的完整推送地址，防止远端名被重新指向其他仓库。
 两个脚本均通过 Bash 调用，并依赖[跟踪引用检查](_shared/git-tracking-refs.sh)。若匹配的 fetch 映射会写到
 `refs/remotes/` 之外、指向符号引用或无法确认目标，抓取时跳过该映射，推送时在远端写入前停止。
 GitLab 描述中的快捷命令可能触发额外操作，写入前按
