@@ -118,9 +118,13 @@ class PreviewTest(unittest.TestCase):
 
     def test_skill_renames_preserve_retired_and_custom_skills(self) -> None:
         renames = {
+            "cleanup-project-worktree": "cleanup-worktree",
             "code-changes-review": "code-review",
             "code-quality-review": "code-maintainability-review",
+            "create-project-worktree": "create-worktree",
             "create-worktree-init": "create-worktree-init-script",
+            "git-create-worktree": "create-worktree",
+            "worktree-environment-setup": "create-worktree-init-script",
         }
         for host, target, number in (
             ("codex", self.codex, "1"),
@@ -143,7 +147,9 @@ class PreviewTest(unittest.TestCase):
                 self.assertIn("KEEP      'skills/my-review'", preview)
 
                 self.sync(menu=f"skills\n{number}\n1\n")
-                for name in renames.values():
+                summary = self.sync("--check", host, "skills", expected=1)
+                self.assertIn(f"RETIRED={len(renames)}", summary)
+                for name in sorted(set(renames.values())):
                     self.sync("--check", host, "skills", name)
                 for name in (*renames, "my-review"):
                     entry = skills / name / "SKILL.md"
