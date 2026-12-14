@@ -1,3 +1,5 @@
+code-changes-review
+code-quality-review
 commit-and-merge-pr
 create-branch-from-changes
 create-pr-or-mr

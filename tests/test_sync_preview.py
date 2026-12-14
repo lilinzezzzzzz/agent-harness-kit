@@ -116,6 +116,38 @@ class PreviewTest(unittest.TestCase):
         self.assertEqual((skills / "pr-workflow/SKILL.md").read_text(encoding="utf-8"), "local")
         self.assertFalse((refs / ".local").exists())
 
+    def test_review_renames_preserve_retired_and_custom_skills(self) -> None:
+        retired = ("code-changes-review", "code-quality-review")
+        current = ("code-review", "code-maintainability-review")
+        for host, target, number in (
+            ("codex", self.codex, "1"),
+            ("agy", self.agy, "2"),
+        ):
+            with self.subTest(host=host):
+                skills = target / "skills"
+                for name in (*retired, "my-review"):
+                    directory = skills / name
+                    directory.mkdir(parents=True)
+                    (directory / "SKILL.md").write_text(name, encoding="utf-8")
+                    (directory / "local.txt").write_bytes(b"private")
+
+                before = self.snapshot()
+                preview = self.sync("--dry-run", host, "skills")
+                self.assertEqual(self.snapshot(), before)
+                for name in retired:
+                    self.assertIn(f"RETIRED   'skills/{name}'", preview)
+                self.assertIn("KEEP      'skills/my-review'", preview)
+                for name in current:
+                    self.assertIn(f"ADD       'skills/{name}/SKILL.md'", preview)
+
+                self.sync(menu=f"skills\n{number}\n1\n")
+                for name in current:
+                    self.sync("--check", host, "skills", name)
+                for name in (*retired, "my-review"):
+                    entry = skills / name / "SKILL.md"
+                    self.assertEqual(entry.read_text(encoding="utf-8"), name)
+                    self.assertEqual((entry.parent / "local.txt").read_bytes(), b"private")
+
     def test_config_merge_and_overwrite_are_private_and_match_real_results(self) -> None:
         self.codex.mkdir()
         self.agy.mkdir()

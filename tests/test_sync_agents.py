@@ -16,11 +16,13 @@ REQUIRED_SHARED_SKILL_REFERENCES = {
     "antigravity/rename-conversation/SKILL.md": ("git-worktree-list.md",),
     "codex/rename-chat/SKILL.md": ("worktree-chat-title.md",),
     "general/cleanup-worktree/SKILL.md": ("git-worktree-list.md",),
-    "general/code-changes-review/SKILL.md": (
+    "general/code-review/SKILL.md": (
         "git-remote-base-resolution.md",
         "code-quality-review-checklist.md",
     ),
-    "general/code-quality-review/SKILL.md": ("code-quality-review-checklist.md",),
+    "general/code-maintainability-review/SKILL.md": (
+        "code-quality-review-checklist.md",
+    ),
     "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
     "general/pr-mr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
 }
@@ -162,9 +164,35 @@ class SyncAgentRulesTest(unittest.TestCase):
                     prompt = interface["default_prompt"]
                     self.assertIn(f"${entry.parent.name}", prompt)
 
-        review = skills / "general/code-changes-review/agents/openai.yaml"
-        policy = yaml.safe_load(review.read_text(encoding="utf-8"))["policy"]
-        self.assertIs(policy["allow_implicit_invocation"], False)
+    def test_review_skills_allow_natural_language_requests(self) -> None:
+        for name in ("code-review", "code-maintainability-review"):
+            with self.subTest(skill=name):
+                skill = ROOT / "skills/general" / name
+                self.assertTrue((skill / "SKILL.md").is_file())
+                settings = skill / "agents/openai.yaml"
+                config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+                policy = config.get("policy", {})
+                self.assertIs(policy.get("allow_implicit_invocation", True), True)
+
+    def test_maintainability_review_keeps_general_review_resources_separate(self) -> None:
+        general = ROOT / "skills/general"
+        focused = general / "code-maintainability-review"
+        settings = focused / "agents/openai.yaml"
+        config = yaml.safe_load(settings.read_text(encoding="utf-8"))
+        prompt = config["interface"]["default_prompt"]
+        self.assertEqual(
+            set(re.findall(r"\$([a-z0-9-]+)", prompt)),
+            {"code-maintainability-review"},
+        )
+
+        # 专项审查共用质量清单，不应引入综合审查的报告模板、风险清单或分支基线流程。
+        resources = general / "code-review/references"
+        excluded = {path.name for path in resources.glob("*.md")}
+        excluded.add("git-remote-base-resolution.md")
+        for document in focused.rglob("*.md"):
+            contents = document.read_text(encoding="utf-8")
+            for filename in excluded:
+                self.assertNotIn(filename, contents, str(document))
 
     def test_rules_and_skills_avoid_repo_instruction_priority(self) -> None:
         self.assertFalse(

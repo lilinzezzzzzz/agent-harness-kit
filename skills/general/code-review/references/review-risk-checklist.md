@@ -35,6 +35,7 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 
 ## Evidence and Verification
 
+- Would the tests fail on the original defect or a plausible regression? Check whether the exercised entry point, inputs, assertions and mocks can distinguish the required result, error and side effects from a broken implementation.
 - Does each finding cite inspected evidence and a direct user, operational, or concrete maintenance impact?
 - Were immediate callers, callees, and nearest tests inspected when the conclusion depends on shared behavior?
 - Were plausible counterexamples used to challenge high-risk conclusions?
@@ -47,4 +48,4 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 - Do not split one root cause into multiple findings unless remediation differs.
 - Do not recommend broad refactors unrelated to the changed risk surface.
 - Evaluate the failure behavior and existing controls, not the presence of a particular mechanism. Missing a circuit breaker, lock, or fallback is not itself a defect if the required boundary is already enforced appropriately.
-- Do not report speculative or pre-existing issues unless the change worsens or depends on them.
+- Keep speculative concerns out of findings. In a delta review, report a pre-existing issue only if the change worsens or depends on it. When reviewing a function or file directly, assess the behavior in scope without claiming it was newly introduced.

@@ -8,7 +8,7 @@ Report issues to address and optional improvements separately. Preserve supporti
 
 Order findings by severity, then impact. Use one item per root cause:
 
-A finding must connect a specific change to a reachable trigger or concrete maintenance scenario, an incorrect outcome or material risk, and inspected evidence. For maintainability issues, explain how the structure increases the chance of missed updates, inconsistency, or future defects; a size metric or style preference is insufficient. Static reasoning can establish a finding without an executed reproduction. If the core trigger or causal link is only hypothetical, use Open Questions instead. Cite the smallest relevant code location in the reviewed version, rather than an entire function or file.
+A finding must connect the reviewed code or change to a reachable trigger or concrete maintenance scenario, an incorrect outcome or material risk, and inspected evidence. For maintainability issues, explain how the structure increases the chance of missed updates, inconsistency, or future defects. A size metric or style preference is insufficient. Static reasoning can establish a finding without an executed reproduction. If the core trigger or causal link is only hypothetical, use Open Questions instead. Cite the smallest relevant code location in the reviewed version.
 
 ```text
 1. [high] Concise defect title
@@ -48,6 +48,8 @@ Always state:
 
 - Review mode and artifact or comparison range.
 - Included and excluded workspace changes when relevant.
+
+For focused review, identify the target and version or supplied material. For a recheck, say whether the original failure is resolved and what evidence supports that conclusion. Limit the verdict to that scope.
 
 For complete-branch review, also state the user-provided base, exact resolved ref, whether it is remote-tracking, local, or another explicit ref, fetch status and base commit SHA (or the approved cached-ref downgrade and freshness warning), actual merge-base SHA, and reviewed HEAD SHA.
 

@@ -28,6 +28,10 @@ class EvaluationProfileTest(unittest.TestCase):
                     self.skipTest("缺少用于 B 组的历史提交，需要完整 Git 历史")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertFalse(any((output / "A").iterdir()))
+                expected_fees = (EVALS / "fixtures/fees.md").read_bytes()
+                for group in ("A", "B", "C"):
+                    fees = output / f"{group}-input/fees.md"
+                    self.assertEqual(fees.read_bytes(), expected_fees)
                 for group in ("B", "C"):
                     profile = output / group
                     instructions = (profile / "AGENTS.md").read_text(encoding="utf-8")
