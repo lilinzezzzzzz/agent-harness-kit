@@ -173,7 +173,7 @@ class CodexDiscoveryTest(unittest.TestCase):
                     with self.subTest(skill=name, configured=configured):
                         self.assertEqual(f"{name}/SKILL.md" in prompt, not configured)
 
-    def test_project_guidance_is_excluded_but_global_baseline_survives(self) -> None:
+    def test_project_guidance_loads_by_default_and_can_be_disabled_per_project(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             project = home / "project"
@@ -197,9 +197,19 @@ class CodexDiscoveryTest(unittest.TestCase):
                 check=True,
             )
             rules = (codex_home / "AGENTS.md").read_text(encoding="utf-8").strip()
-            for configured in (False, True):
-                if configured:
-                    shutil.copyfile(ROOT / "configs/codex/config.toml", codex_home / "config.toml")
+            template = (ROOT / "configs/codex/config.toml").read_text(encoding="utf-8")
+            project_path = json.dumps(str(project.resolve()))
+            (codex_home / "config.toml").write_text(
+                f'{template}\n[projects.{project_path}]\ntrust_level = "trusted"\n',
+                encoding="utf-8",
+            )
+            for disabled in (False, True):
+                if disabled:
+                    (project / ".codex").mkdir()
+                    (project / ".codex/config.toml").write_text(
+                        "project_doc_max_bytes = 0\n",
+                        encoding="utf-8",
+                    )
                 result = subprocess.run(
                     ["codex", "debug", "prompt-input", "Probe"],
                     cwd=project,
@@ -218,4 +228,4 @@ class CodexDiscoveryTest(unittest.TestCase):
                     if "text" in part
                 ]
                 self.assertTrue(any(rules in message for message in messages))
-                self.assertEqual(any(marker in message for message in messages), not configured)
+                self.assertEqual(any(marker in message for message in messages), not disabled)

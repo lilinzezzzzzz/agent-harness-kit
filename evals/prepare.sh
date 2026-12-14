@@ -50,7 +50,7 @@ prepare_profile "$output/previous" B
 prepare_profile "$root" C
 if [[ "$target" = 1 ]]; then
     # 仅 Codex 带项目指令加载策略，不复制用户配置或凭据。
-    grep -E '^project_doc_max_bytes[[:space:]]*=[[:space:]]*0[[:space:]]*$' \
+    grep -E '^project_doc_max_bytes[[:space:]]*=[[:space:]]*[0-9]+[[:space:]]*$' \
         "$root/configs/codex/config.toml" > "$output/C/config.toml"
 fi
 for profile in A B C; do
