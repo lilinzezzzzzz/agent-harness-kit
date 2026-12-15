@@ -49,7 +49,9 @@ Always state:
 - Review mode and artifact or comparison range.
 - Included and excluded workspace changes when relevant.
 
-For focused review, identify the target and version or supplied material. For a recheck, say whether the original failure is resolved and what evidence supports that conclusion. Limit the verdict to that scope.
+For focused review, identify the target and version or supplied material. Limit the verdict to that scope. A successful check of one issue gives no assurance about the rest of the change.
+
+On follow-up, account for each prior finding in scope using current evidence. Say briefly which are resolved, still reproducible or unverified and why. A missing diff hunk or a fix in another snapshot cannot establish resolution. Report remaining defects once under Findings, alongside any newly discovered issues. Distinguish a previously missed defect from a regression introduced by the fix when version evidence allows.
 
 For complete-branch review, also state the user-provided base, exact resolved ref, whether it is remote-tracking, local, or another explicit ref, fetch status and base commit SHA (or the approved cached-ref downgrade and freshness warning), actual merge-base SHA, and reviewed HEAD SHA.
 

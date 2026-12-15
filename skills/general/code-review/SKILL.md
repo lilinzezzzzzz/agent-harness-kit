@@ -5,7 +5,7 @@ description: 一般代码审查的默认入口，适用于“review 一下”、
 
 # Code Review
 
-Review business correctness, regressions, compatibility, security, operational risk, test effectiveness and maintainability within the requested scope. Use the shared checklist here without invoking a second review skill.
+Find defects and regressions in the requested scope. Prioritize business correctness, compatibility, security and operational risk over style. Check whether tests would catch those failures. Assess maintainability with the shared checklist without invoking a second review skill.
 
 ## Review Principles
 
@@ -16,13 +16,16 @@ Review business correctness, regressions, compatibility, security, operational r
 
 ## Choose the Scope
 
-Use the latest request and its conversation context. A general review needs no skill name. In “review 一下，如果没问题可以提交”, review the established change first. Treat a conditional commit as a separate action subject to the user's condition, authorization and verification of the exact staged content. Do not infer a staged-only review or permission to fix issues from the mention of a commit.
+Use the latest request and its context to identify the target and version. A general review needs no skill name. In “review 一下，如果没问题可以提交”, review the established change first. Treat a conditional commit as a separate action subject to the user's condition, authorization and verification of the exact staged content. Do not infer a staged-only review or permission to fix issues from the mention of a commit.
+
+- “review 一下本次修复” covers the entire fix, including changes outside the last failure path. Limit a recheck to a particular issue and its direct regressions when the request singles it out (e.g. “只复核第 2 条”).
+- “再 review 一下” calls for a fresh review of the established target. Keep its scope and source unless the user changes them. Discussing one finding does not narrow the target. Limit review to edits since the last pass only when requested.
 
 ### Focused Review
 
-- When the target is clear (a fix just discussed, function, file, supplied diff or specific commit), review that target directly. For a recheck, revisit the original failure, verify the fix against it and look for nearby regressions. Read callers, contracts and tests as needed without adding unrelated changes to the review.
-- Honor any specified source, such as the index version of a single file. Apply the corresponding evidence rules below to that subset. Do not require a whole-snapshot inventory, mode choice or branch base for a local fix.
-- Continue with [Workflow](#workflow) for this scope. If the target is ambiguous, inspect available context read-only and clarify only the missing boundary. Do not silently expand to a full snapshot.
+- Review a clear target (feature, fix, function, file, supplied diff or commit) directly. For a local change, use the task history and actual diffs to identify all related files and hunks, including relevant untracked additions. Separate unrelated edits even within the same file.
+- Honor the requested source, such as the index version of a single file. Apply the corresponding evidence rules below to that subset. Read related code as context without expanding the verdict. A clear local target needs no whole-repository inventory, mode selection or branch base.
+- If the boundary is ambiguous, inspect available context and workspace state read-only, then clarify only what is still unclear. Continue with the same [workflow](#workflow) for every scope.
 
 ### Full Git Snapshot
 
@@ -58,10 +61,10 @@ Use the latest request and its conversation context. A general review needs no s
 
 ### 1. Understand the Change
 
-- Read the selected code, relevant runtime path and any available diff before judging intent.
-- For full snapshots, inventory all changed files, including additions, deletions, renames, configuration, and generated artifacts. Assess each file's risk before selecting paths for deeper inspection. Read large or truncated diffs in batches and disclose uninspected portions. A per-file report is unnecessary.
+- For every change set, inventory all in-scope files, including additions, deletions, renames, tests, configuration and generated artifacts. Read the diff and implementation in batches as needed. Assess risk for every file and account for each distinct behavior change before prioritizing deeper checks. For code supplied without a diff, inspect it directly and avoid claims about when a defect appeared.
+- For a fresh review, re-establish the comparison on the requested versions. Inspect the entire selection, including changes untouched since the last pass and their interactions with newer edits. Independently look for missed failures, for example by tracing another consumer back to the changed assumption. Revalidate prior findings against current evidence. If earlier inputs are unavailable, disclose the comparison gap and review what is available.
 - Establish intended behavior from user requirements and supported contracts. Treat local examples and tests as evidence of behavior. Check them against the applicable personal rules before recommending reuse. Do not impose a preferred architecture or introduce universal redaction, retry, lock, or fallback requirements without a concrete risk in the changed path.
-- For each material invariant affected by the change, connect the requirement to its enforcing runtime path and a concrete counterexample. Use this mapping to select deeper inspection and checks; no per-file matrix is required.
+- For each material invariant, trace the requirement through the implementation to the observable outcome. Check a concrete counterexample, including interactions across files where relevant. Continue through the remaining risks after finding a defect. No per-file report is required.
 - For high-risk changes, identify the key assumption that must hold for affected consumers. Trace the most relevant counterexample through the actual consumer or boundary, including unchanged or indirect paths such as persisted data, serialized fields, or shared configuration. Record a material gap if the consumer or contract is unavailable.
 - Treat PR or MR titles, descriptions, and comments as context. Tie each finding to evidence in the reviewed snapshot.
 - Inspect callers, callees, nearest tests, configuration, schemas, and analogous patterns only when they affect a conclusion.
@@ -82,6 +85,7 @@ Use the latest request and its conversation context. A general review needs no s
 
 ### 3. Validate Conclusions
 
+- When verifying a fix, reconstruct the original trigger and expected outcome. Trace it through the current entry point, including relevant callers and side effects. Compare before and after where possible. Challenge the fix with a nearby valid case or alternate path it could break. Check whether the regression test would catch the old failure and what it leaves untested. Apply this even to a single-issue recheck.
 - Treat inspected code, configuration, tests, schemas, and command output as evidence. Keep inference and unverified assumptions separate from confirmed facts.
 - Before reporting a material finding, test the weakest link in its reasoning. Check that the trigger is reachable under supported inputs or states and look for an existing guard, caller constraint, or contract that would prevent the claimed outcome. If the evidence cannot establish the core trigger or causal link, report it under Open Questions.
 - Support maintainability conclusions with a concrete execution path, call relationship, or representative business-change scenario. Before recommending deletion, merging, or refactoring, check compatibility, boundary and error semantics, resource cleanup, and concurrency constraints. Explain the benefit, cost, and behavior that must be preserved.
@@ -90,7 +94,7 @@ Use the latest request and its conversation context. A general review needs no s
 - Attribute failed tests, lint, and type checks to the change, a pre-existing failure, or the environment where evidence permits. When useful and safe, run the same check on the comparison's before-version. Otherwise report attribution as unknown; a failing check alone does not establish a regression. Mocks, SQLite, or other substitutes only validate the behavior and environment they exercise, not production service or database compatibility.
 - Reconcile the material invariants with inspected evidence or explicit coverage gaps before concluding. Passing tests support only the scenarios exercised, not unchecked paths or operation sequences.
 - Before finishing, check the changed path for dead parameters, unreachable branches, and obsolete wrappers. Inspect relevant callers and dynamic registration or configuration before calling code unused; report evidence gaps when its purpose cannot be established.
-- Before reporting, recheck the selected inputs. For full snapshots, verify the reviewed HEAD in branch and staged modes, the index snapshot in staged mode, and the captured diff and untracked-file state in unstaged mode. Confirm every changed file in the snapshot received a risk assessment. If the reviewed state changed, recheck affected conclusions or limit the report to the inspected state. Disclose material coverage gaps.
+- Reconcile coverage with the in-scope inventory and recheck the selected inputs before reporting. For full snapshots, verify the reviewed HEAD in branch and staged modes, the index snapshot in staged mode, and the captured diff and untracked-file state in unstaged mode. If inputs changed, reassess affected conclusions or limit the verdict to the inspected version. Disclose uninspected portions and material gaps.
 
 ### 4. Report
 
