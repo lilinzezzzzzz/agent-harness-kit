@@ -73,7 +73,12 @@ def compare_tree(source: Path, target: Path) -> list[Change]:
     return changes
 
 
-def compare_skills(root: Path, sources: list[Path], selected: str) -> list[Change]:
+def compare_skills(
+    host: str,
+    root: Path,
+    sources: list[Path],
+    selected: str,
+) -> list[Change]:
     dest = root / "skills"
     if dest.is_symlink():
         raise PreviewError("skills 目录是符号链接")
@@ -90,7 +95,7 @@ def compare_skills(root: Path, sources: list[Path], selected: str) -> list[Chang
     for entry in sorted(dest.iterdir()):
         if entry.name in names or entry.name in {"_shared", "_references"}:
             continue
-        if entry.name in retired:
+        if entry.name in retired or f"{host}/{entry.name}" in retired:
             changes.append(Change("RETIRED", entry, "旧技能，仅提示，保留"))
         elif not entry.name.startswith("."):
             changes.append(Change("KEEP", entry, "不在同步范围"))
@@ -192,7 +197,7 @@ def main() -> int:
             changed |= report(section, root, changes, verbose)
         if scope in ("all", "skills"):
             section = "skills"
-            changes = compare_skills(root, [Path(s) for s in sources.splitlines()], skill)
+            changes = compare_skills(host, root, [Path(s) for s in sources.splitlines()], skill)
             changed |= report(section, root, changes, verbose)
         if scope in ("all", "config"):
             section = "config"

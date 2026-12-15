@@ -66,7 +66,7 @@ agent-harness-kit/
 │       └── ai/               # AI 应用与 RAG
 ├── skills/
 │   ├── retired.txt           # 只用于预检提示的旧技能目录名
-│   ├── _shared/              # 多个技能共用的规则
+│   ├── _shared/              # 多个技能共用的规则与脚本
 │   ├── antigravity/          # 仅同步到 Antigravity 的技能
 │   ├── codex/                # 仅同步到 Codex 的技能
 │   ├── general/              # 通用技能
@@ -119,13 +119,14 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   DeepSeek Harness 或 Antigravity 时写入 `AGENTS.md` 和对应的引用目录
   （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。Codex 和 OpenCode 按模板管理配置键，保留本机独有键
 - **[api-endpoint-analyzer](skills/general/api-endpoint-analyzer/SKILL.md)** 仅手动触发，分析接口契约、调用链、业务结果和错误处理
-- **cleanup-worktree**: 只读盘点可清理的 Git worktree，经确认后安全移除 linked worktree 及对应本地、远端分支
+- **cleanup-worktree**: 只读盘点 Git 工作树及其兼容链接，按确认范围移除工作树、链接和对应本地、远端分支
 - **[code-review](skills/general/code-review/SKILL.md)** 综合审查代码和测试，支持局部复核与完整 Git 快照审查
 - **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
 - **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 支持 GitHub PR 发布与合并，GitLab MR（含自建实例）创建或复用并核验后结束
-- **create-worktree**: 按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 `init.sh` 初始化钩子
-- **[create-worktree-init-script](skills/general/create-worktree-init-script/SKILL.md)** 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh`
+- **[create-worktree](skills/general/create-worktree/SKILL.md)** 供 Codex 以外的助手在统一目录或指定路径创建 Git 工作树，运行已核对的项目 `init.sh`
+- **[codex-create-worktree](skills/codex/codex-create-worktree/SKILL.md)** 按 Codex 会话要求选择检出位置、复用项目初始化并核验会话关联
+- **[create-worktree-init-script](skills/general/create-worktree-init-script/SKILL.md)** 为两个创建入口起草或更新项目专属的 Bash 初始化脚本 `init.sh`
 
 ### GitHub rulesets
 
@@ -155,7 +156,8 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   直接塞进说明文档
 - skill 命名与目录名保持一致，避免同步或调用时混淆
 - `sync-agents.sh` 为所有目标扫描 `skills/general/`，为 Codex 额外扫描
-  `skills/codex/`，为 Antigravity 额外扫描 `skills/antigravity/`。分组下包含 `SKILL.md` 的直接子目录会出现在技能菜单中。
+  `skills/codex/`，为 Antigravity 额外扫描 `skills/antigravity/`。菜单只列出目标支持的技能。
+  Codex 排除通用 `create-worktree`，只使用 `codex-create-worktree` 创建工作树。
 
 ---
 
@@ -171,6 +173,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 ./sync-agents.sh --dry-run
 ./sync-agents.sh --dry-run agy rules
 ./sync-agents.sh --dry-run codex skills pr-mr-workflow
+./sync-agents.sh --dry-run codex skills codex-create-worktree
 ./sync-agents.sh --check both config
 ```
 
@@ -224,7 +227,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   `WORKBUDDY_ROOT`、`ZCODE_ROOT` 和 `QODER_CN_ROOT` 覆盖；Qoder CN 默认使用
   `~/.qoder-cn`，DeepSeek Harness 固定同步到 `~/.dsh`，Antigravity 默认同步到
   `~/.gemini/config`
-- **skills 流程**中，所有目标的菜单都提供通用技能，Codex 和 Antigravity 的菜单还分别提供各自专属技能。
+- **skills 流程**中，各目标只列出兼容的通用技能和专属技能。Codex 创建工作树只列出 `codex-create-worktree`。
   在目标菜单可直接选 `all`（数字菜单 `2` -> `8`）一键同步全部 7 个目标各自支持的全部技能，也可先选单个目标再选单个技能或 `all`。分组与安装路径见
   [技能同步说明](skills/README.md#同步)。
 - **目标选择**: rules 和 skills 按顺序提供 `codex`、`antigravity`、`opencode`、`dsh`、
@@ -303,10 +306,14 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   GitLab 创建或复用 MR 后返回链接和核验结果，保留源分支，不继续合并。
   GitHub 核实 PR 合并成功后默认清理获准的远端源分支，用户要求保留或源分支已有新提交时跳过。
   详见[提交与发布示例](skills/README.md#pr-与-mr-示例)和[旧名称迁移表](skills/README.md#从旧技能名迁移)。
-- `create-worktree`：按统一目录规范 `~/Developer/.worktrees/<project>/<flat-branch>` 创建新
-  Git worktree，列出本地基础分支并自动对齐远端最新提交，完成后按需执行项目 `init.sh` 钩子
+- Codex 使用 `$codex-create-worktree`，其他助手使用 `create-worktree`。没有指定检出位置或宿主限制时，默认检出到
+  `~/Developer/.worktrees/<project>/<flat-branch>`。两者共用[创建脚本](skills/_shared/create-worktree.sh)，
+  `--path` 只改变实际目录，仍从管理目录读取 `init.sh`，默认不建软链接。
+  需要统一目录入口时可显式追加 `--link-default`。[cleanup-worktree](skills/general/cleanup-worktree/SKILL.md)
+  按确认范围核验并清理该入口。工作树工具统一使用 **Bash + Git + Python 3.9+**，通过 `python3` 调用标准库。
+  工具本身无需 uv、虚拟环境或第三方包。项目 `init.sh` 的依赖单独核对。
 - `create-worktree-init-script` 盘点项目的忽略文件与依赖安装需求，默认提供脚本草案。
-  按明确要求写入或更新 `~/Developer/.worktrees/<project>/init.sh`，由 `create-worktree` 在创建工作树后执行
+  按明确要求写入或更新 `~/Developer/.worktrees/<project>/init.sh`，由共享创建脚本在创建工作树后执行
 
 ### 3. 个性化定制
 

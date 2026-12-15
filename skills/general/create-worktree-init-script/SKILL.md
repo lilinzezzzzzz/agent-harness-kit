@@ -1,11 +1,11 @@
 ---
 name: create-worktree-init-script
-description: 为 create-worktree 起草或按要求更新项目专属的 Bash 初始化脚本 init.sh，涵盖忽略文件、依赖和验证。不用于直接创建或清理工作树。
+description: 为 Git 工作树起草或按要求更新项目专属的 Bash 初始化脚本 init.sh，涵盖忽略文件、依赖和验证。不用于直接创建或清理工作树。
 ---
 
 # Worktree 初始化脚本
 
-依据项目实际内容，为 `create-worktree` 配套生成可审阅、幂等且安全的项目专属初始化脚本 `init.sh`。
+依据项目实际内容，为 `codex-create-worktree`（Codex）或 `create-worktree`（其他助手）生成可审阅、幂等且安全的项目专属初始化脚本 `init.sh`。
 
 ## 范围与授权边界
 
@@ -16,7 +16,7 @@ description: 为 create-worktree 起草或按要求更新项目专属的 Bash �
 
 ## `init.sh` 钩子契约
 
-`create-worktree` 创建新 worktree 后，若 `~/Developer/.worktrees/<project>/init.sh` 存在，会执行 `bash <init.sh>` 并注入以下环境变量，同时将 `--` 之后的参数原样透传为 `"$@"`：
+两个入口共用创建脚本。默认从 `~/Developer/.worktrees/<project>/init.sh` 读取钩子，管理根目录可由 `--base-dir` 或 `WORKTREE_BASE` 指定。实际检出位置可以在管理目录之外，无需额外链接。钩子存在时执行 `bash <init.sh>`，注入以下环境变量并原样透传 `--` 后的参数。
 
 - `WORKTREE_PATH`：新创建的 worktree 绝对路径
 - `SOURCE_WORKTREE`：主工作树绝对路径（作为忽略文件复制来源）

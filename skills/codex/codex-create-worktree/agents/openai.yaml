@@ -1,0 +1,4 @@
+interface:
+  display_name: "codex-create-worktree"
+  short_description: "按 Codex 会话要求创建 Git 工作树，运行项目初始化并核验会话关联"
+  default_prompt: "使用 $codex-create-worktree 核对当前会话约束，确认分支、基线、实际目录及初始化计划后创建工作树，并按要求关联当前会话。"
