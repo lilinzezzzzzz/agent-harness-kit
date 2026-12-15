@@ -391,6 +391,10 @@ discover_compatible_skills() {
             echo "Duplicate skill name across skills/general/ and skills/${selected_target}/: $skill_name" >&2
             return 1
         fi
+        # Codex 只提供 codex-create-worktree。其他目标保留通用创建入口。
+        if [[ "$selected_target" == codex && "$skill_name" == create-worktree ]]; then
+            continue
+        fi
         printf '%s\t%s\n' "$skill_name" "$skill_dir"
     done <<< "$skill_directories" | sort -t $'\t' -k1,1 | cut -f2-
 }

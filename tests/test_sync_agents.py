@@ -881,7 +881,9 @@ class SyncAgentRulesTest(unittest.TestCase):
         source_skills = ROOT / "skills"
         skills = [entry.parent for entry in source_skills.glob("codex/*/SKILL.md")]
         skills.extend(
-            entry.parent for entry in source_skills.glob("general/*/SKILL.md")
+            entry.parent
+            for entry in source_skills.glob("general/*/SKILL.md")
+            if entry.parent.name != "create-worktree"
         )
         # The former flat layout sorted sibling paths, so numbering followed skill names.
         skills.sort(key=lambda skill: skill.name)
@@ -906,6 +908,7 @@ class SyncAgentRulesTest(unittest.TestCase):
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"{menu_number}) {skill.name}", result.stderr)
+                self.assertNotRegex(result.stderr, r"\d+\) create-worktree(?:\s|$)")
                 target_skills = target / "skills"
                 self.assertEqual(
                     sorted(path.name for path in target_skills.iterdir()),
@@ -929,6 +932,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                     entry.parent.name
                     for group in ("general", host)
                     for entry in (skills / group).glob("*/SKILL.md")
+                    if host != "codex" or entry.parent.name != "create-worktree"
                 )
                 self.assertTrue(retired.isdisjoint(names))
                 self.assertIn("commit-helper", names)
@@ -1000,6 +1004,8 @@ class SyncAgentRulesTest(unittest.TestCase):
             for entry in (source_skills / "antigravity").glob("*/SKILL.md")
         ]
         self.assertIn("rename-chat", {p.name for p in codex_directories})
+        self.assertIn("codex-create-worktree", {p.name for p in codex_directories})
+        self.assertIn("create-worktree", {p.name for p in general_directories})
         self.assertIn("rename-conversation", {p.name for p in antigravity_directories})
         self.assertNotIn("rename-chat", {p.name for p in general_directories})
         self.assertNotIn("rename-conversation", {p.name for p in general_directories})
@@ -1039,6 +1045,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 target_skills = target_roots[target] / "skills"
                 compatible = list(general_directories)
                 if target == "codex":
+                    compatible.remove(source_skills / "general/create-worktree")
                     compatible.extend(codex_directories)
                 elif target == "antigravity":
                     compatible.extend(antigravity_directories)
@@ -1423,6 +1430,7 @@ class SyncAgentRulesTest(unittest.TestCase):
                 target_skills = root / "skills"
                 compatible = list(general_directories)
                 if name == "codex":
+                    compatible.remove(source_skills / "general/create-worktree")
                     compatible.extend(codex_directories)
                 elif name == "antigravity":
                     compatible.extend(antigravity_directories)

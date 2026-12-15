@@ -8,12 +8,13 @@
 | Skill | 适用场景 |
 | --- | --- |
 | [api-endpoint-analyzer](general/api-endpoint-analyzer/SKILL.md) | 仅手动触发。分析 API 契约、调用链、业务分支、副作用和错误行为 |
-| [cleanup-worktree](general/cleanup-worktree/SKILL.md) | 从任意会话盘点可清理的 Git worktree；仅盘点时只读列出，确认清理范围后用 `git worktree remove` 移除选定 linked worktree，并按确认范围清理对应本地分支和远端源分支 |
+| [cleanup-worktree](general/cleanup-worktree/SKILL.md) | 只读盘点实际 Git 工作树及兼容链接，按确认范围移除工作树、链接、本地分支和远端源分支 |
 | [code-review](general/code-review/SKILL.md) | 普通代码审查的默认入口。按上下文复核局部改动或审查完整 Git 快照，覆盖业务正确性、回归、兼容性、安全与运行风险、测试有效性和可维护性 |
 | [code-maintainability-review](general/code-maintainability-review/SKILL.md) | 仅手动触发。只读审查可维护性，按维护收益给出具体建议 |
 | [commit-helper](general/commit-helper/SKILL.md) | 根据 staged changes 或明确范围生成 Conventional Commit 信息，用户要求提交时执行提交流程 |
-| [create-worktree](general/create-worktree/SKILL.md) | 按统一路径规范（`~/Developer/.worktrees/<project>/<flat-branch>`）创建新 Git worktree，自动对齐远端基础分支并按需执行项目 `init.sh` 钩子 |
-| [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为 `create-worktree` 起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
+| [codex-create-worktree](codex/codex-create-worktree/SKILL.md)（Codex） | 按当前会话要求选择工作树路径并核验关联，复用项目 `init.sh`，默认不建管理目录链接 |
+| [create-worktree](general/create-worktree/SKILL.md)（其他助手） | 在统一或自定义目录创建 Git 工作树，按需执行项目 `init.sh` 钩子 |
+| [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为两个创建入口起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
 | [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查与同仓库发布。仅 GitHub 支持合并 |
 | [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 仅手动触发。在侧边聊天直接调用 `$rename-chat`，默认重命名所属主聊天 |
@@ -42,7 +43,8 @@
 | “当前分支是什么”“列出工作树” | `current-workspace-context` 只回答所问。其他任务内部的 Git 检查不额外触发本技能 |
 | “哪些工作树可以清理” | `cleanup-worktree` 只列候选和理由，不执行删除 |
 | “帮我写一个工作树初始化脚本” | `create-worktree-init-script` 默认给出清单和脚本草案，明确要求写入或更新时才落盘，不创建工作树 |
-| 创建或清理工作树 | 执行前核对钩子和操作范围。删除本地或远端分支须在确认范围内 |
+| 创建工作树 | Codex 用 `codex-create-worktree`，其他助手用 `create-worktree`。两个入口共用[创建脚本](_shared/create-worktree.sh)和[工作树核验脚本](_shared/worktree-link.py) |
+| 清理工作树 | 执行前核对实际路径和可选的管理目录链接。删除链接、本地或远端分支须在确认范围内 |
 
 选择技能不改变[个人规则的优先级和强度](../rules/baseline.md#rule-strength-and-decision-authority)。
 操作范围、快照身份、授权及真实验证是必要条件。模板和命名默认值可按明确要求调整，
@@ -150,9 +152,11 @@ skills/
 显示的数字选择，`all` 在目标菜单表示全部目标，在技能菜单表示所选目标支持的全部技能。支持的目标及根目录环境变量见
 [Rules 的同步说明](../rules/README.md#同步)。
 
-[同步脚本](../sync-agents.sh)为所有目标列出 `skills/general/` 下的通用技能，为 Codex 额外列出
+[同步脚本](../sync-agents.sh)为各目标筛选 `skills/general/` 下的通用技能，为 Codex 额外列出
 `skills/codex/` 下的 Codex 专用技能，为 Antigravity 额外列出 `skills/antigravity/` 下的
-Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录对应一个可选技能。
+Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录是候选技能。
+Codex 的菜单、同步和预检都排除通用 `create-worktree`，创建工作树只提供 `codex-create-worktree`。
+其他目标保留通用入口。所有目标继续使用 `create-worktree-init-script` 和 `cleanup-worktree`。
 
 所有技能均安装到目标的 `skills/<skill-name>/`。例如，
 `skills/codex/rename-chat/` 安装到 `~/.codex/skills/rename-chat/`，
@@ -167,7 +171,7 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 ### 从旧技能名迁移
 
 可先用 `./sync-agents.sh --dry-run both skills` 查看 Codex 和 agy 的技能变更。
-`RETIRED` 仅按[退役清单](retired.txt)匹配目录名，不执行删除。先确认目录来源，保留同名自建技能和本地定制。
+`RETIRED` 按[退役清单](retired.txt)匹配目录名或 `目标/目录名`，不执行删除。例如 `codex/create-worktree` 仅提示 Codex 上的旧入口。先确认目录来源，保留同名自建技能和本地定制。
 技能更名或退役时维护该清单。
 
 已有安装按目标同步 `all` 后，新旧目录会并存。下表中的名称同时用于
@@ -178,7 +182,8 @@ Antigravity 专用技能。每个分组下含有 `SKILL.md` 的直接子目录�
 | `git-code-reviewer`、`review-changes`、`code-changes-review` | `code-review` |
 | `code-quality-review` | `code-maintainability-review`（可维护性只读审查，综合审查用 `code-review`） |
 | `git-commit-helper` | `commit-helper` |
-| `git-create-worktree`、`create-project-worktree` | `create-worktree`（创建新的 Git 工作树） |
+| `create-worktree`（仅 Codex） | `codex-create-worktree` |
+| `git-create-worktree`、`create-project-worktree` | Codex 用 `codex-create-worktree`，其他助手用 `create-worktree` |
 | `cleanup-project-worktree` | `cleanup-worktree`（盘点候选或按确认范围清理） |
 | `worktree-environment-setup` | `create-worktree-init-script`（按当前项目需求起草 Bash 初始化脚本） |
 | `create-worktree-init` | `create-worktree-init-script`（原有 `init.sh` 路径和调用方式不变） |

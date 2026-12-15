@@ -1,4 +1,4 @@
 interface:
   display_name: "create-worktree"
-  short_description: "按统一路径规范创建新 Git worktree，自动对齐远端基础分支并执行项目 init.sh 钩子"
-  default_prompt: "使用 $create-worktree 为当前仓库创建新的 Git worktree，先列出本地基础分支并确认新分支名、基础分支和目标路径后再执行。"
+  short_description: "按统一或自定义目录创建 Git 工作树并运行项目初始化"
+  default_prompt: "使用 $create-worktree 为当前仓库创建 Git 工作树，核对分支、基线、目标目录和初始化计划。"

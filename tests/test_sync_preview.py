@@ -121,9 +121,7 @@ class PreviewTest(unittest.TestCase):
             "cleanup-project-worktree": "cleanup-worktree",
             "code-changes-review": "code-review",
             "code-quality-review": "code-maintainability-review",
-            "create-project-worktree": "create-worktree",
             "create-worktree-init": "create-worktree-init-script",
-            "git-create-worktree": "create-worktree",
             "worktree-environment-setup": "create-worktree-init-script",
         }
         for host, target, number in (
@@ -131,6 +129,9 @@ class PreviewTest(unittest.TestCase):
             ("agy", self.agy, "2"),
         ):
             with self.subTest(host=host):
+                creation = "codex-create-worktree" if host == "codex" else "create-worktree"
+                renames["create-project-worktree"] = creation
+                renames["git-create-worktree"] = creation
                 skills = target / "skills"
                 for name in (*renames, "my-review"):
                     directory = skills / name
@@ -155,6 +156,27 @@ class PreviewTest(unittest.TestCase):
                     entry = skills / name / "SKILL.md"
                     self.assertEqual(entry.read_text(encoding="utf-8"), name)
                     self.assertEqual((entry.parent / "local.txt").read_bytes(), b"private")
+
+    def test_creation_skill_is_target_specific_and_legacy_codex_copy_is_preserved(self) -> None:
+        legacy = self.codex / "skills/create-worktree/SKILL.md"
+        legacy.parent.mkdir(parents=True)
+        legacy.write_text("personal changes", encoding="utf-8")
+        before = self.snapshot()
+        codex = self.sync("--dry-run", "codex", "skills")
+        self.assertIn("RETIRED   'skills/create-worktree'", codex)
+        self.assertIn("ADD       'skills/codex-create-worktree/SKILL.md'", codex)
+        self.assertNotIn("skills/create-worktree/SKILL.md", codex)
+        agy = self.sync("--dry-run", "agy", "skills")
+        self.assertIn("ADD       'skills/create-worktree/SKILL.md'", agy)
+        self.assertNotIn("skills/codex-create-worktree", agy)
+        self.sync("--check", "codex", "skills", "create-worktree", expected=2)
+        self.sync("--dry-run", "agy", "skills", "codex-create-worktree", expected=2)
+        self.assertEqual(self.snapshot(), before)
+
+        self.sync(menu="skills\n1\n1\n")
+        self.assertEqual(legacy.read_text(encoding="utf-8"), "personal changes")
+        self.sync("--check", "codex", "skills", "codex-create-worktree")
+        self.assertIn("RETIRED=1", self.sync("--check", "codex", "skills", expected=1))
 
     def test_config_merge_and_overwrite_are_private_and_match_real_results(self) -> None:
         self.codex.mkdir()
