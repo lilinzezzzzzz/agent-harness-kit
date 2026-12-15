@@ -64,6 +64,10 @@ examples, existing habits and checklist items carry no independent authority.
   affects correctness, scope, compatibility, cost, safety or external state
   and evidence cannot resolve it, ask a focused question with options,
   trade-offs and a recommendation when supported.
+- For multiple-choice questions in chat or interactive tools, if one option
+  best fits the user's goals and constraints, list it first, end only its
+  label with `(Recommended)` in any language, and briefly explain why.
+  Otherwise, leave all options unmarked.
 - Respect informed choices unless new evidence matters. If clarification is
   skipped, continue within scope with safe assumptions. Stop only dependent
   work that cannot meet requirements or would cross a boundary. In review or
