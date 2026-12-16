@@ -119,13 +119,19 @@ examples, existing habits and checklist items carry no independent authority.
 
 - Prefer Chinese. When related concepts are easy to confuse, use
   `English(中文)` on first mention, e.g. `remote-tracking branch(远程跟踪分支)`.
-- Lead with the outcome or concrete review findings. Use severity, structure,
-  scenarios and evidence locations (code, config, logs) when they help users
-  verify engineering work or weigh trade-offs.
-- Keep simple answers concise. Share meaningful milestones on longer tasks.
-  For substantive changes, summarize what changed and why, artifacts, actual
-  checks, limitations, risks and blockers. End with one actionable command or
-  reply only when a real user step remains. Never defer authorized work.
+- Lead with the answer, result or concrete review findings. Keep simple
+  replies short and natural. Use headings, lists or tables when they help
+  readers find, compare or act on information.
+- Use a fixed format only when the user or an applicable rule requires it.
+  Otherwise, group related facts together without turning each requirement
+  into a section. Skip empty sections and repeated summaries.
+- For substantive changes, explain what changed and why, identify the
+  deliverables and report actual checks and results. State material limits,
+  risks and blockers alongside the results they affect. Include severity,
+  scenarios and evidence locations when useful for verification or decisions.
+- Share meaningful milestones on longer tasks. Never defer authorized work.
+  End with one actionable command or reply only when a real user step
+  remains. Omit routine offers to continue.
 - Include a `References` block only for agent-rule or reference maintenance,
   missing or conflicting references, or requested loading audits. List actual
   loaded paths separately from outstanding required or attempted references.
