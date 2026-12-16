@@ -11,7 +11,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EVALS = ROOT / "evals"
+BEHAVIOR = ROOT / "evals/agent-behavior"
+SHARED = ROOT / "evals/shared/fixtures"
 
 
 class EvaluationProfileTest(unittest.TestCase):
@@ -22,23 +23,44 @@ class EvaluationProfileTest(unittest.TestCase):
         ):
             with self.subTest(host=host), tempfile.TemporaryDirectory() as temp:
                 output = Path(temp) / "isolated profiles"
-                command = ["bash", str(EVALS / "prepare.sh"), str(output), host]
-                result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+                command = ["bash", str(BEHAVIOR / "prepare.sh"), str(output), host]
+                result = subprocess.run(command, cwd=temp, capture_output=True, text=True)
                 if result.returncode == 3:
                     self.skipTest("缺少用于 B 组的历史提交，需要完整 Git 历史")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertFalse(any((output / "A").iterdir()))
-                expected_fees = (EVALS / "fixtures/fees.md").read_bytes()
+                fixtures = BEHAVIOR / "fixtures"
+                expected = {
+                    name: (fixtures / name).read_bytes()
+                    for name in (
+                        "evidence.md",
+                        "legacy.md",
+                        "resume.md",
+                        "sdk/check_member.py",
+                        "sdk/member.py",
+                        "sdk/store.py",
+                    )
+                }
+                expected["fees.md"] = (SHARED / "fees.md").read_bytes()
+                copies = [SHARED / "fees.md"]
                 for group in ("A", "B", "C"):
-                    fees = output / f"{group}-input/fees.md"
-                    self.assertEqual(fees.read_bytes(), expected_fees)
+                    inputs = output / f"{group}-input"
+                    actual = {
+                        path.relative_to(inputs).as_posix(): path.read_bytes()
+                        for path in inputs.rglob("*")
+                        if path.is_file()
+                    }
+                    self.assertEqual(actual, expected, group)
+                    fees = inputs / "fees.md"
+                    for other in copies:
+                        self.assertFalse(fees.samefile(other), (fees, other))
+                    copies.append(fees)
                 for group in ("B", "C"):
                     profile = output / group
                     instructions = (profile / "AGENTS.md").read_text(encoding="utf-8")
                     self.assertIn(f"Reference root: {(profile / refs).resolve()}/", instructions)
                     self.assertTrue((profile / "skills" / included / "SKILL.md").is_file())
                     self.assertFalse((profile / "skills" / excluded).exists())
-                    self.assertTrue((output / f"{group}-input/sdk/member.py").is_file())
                 self.assertTrue((output / "B" / refs / "git/workflow.md").is_file())
                 self.assertTrue((output / "C" / refs / "workflow/git.md").is_file())
                 self.assertEqual((output / "C/config.toml").exists(), host == "codex")
@@ -49,7 +71,7 @@ class EvaluationProfileTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "profiles"
             result = subprocess.run(
-                ["bash", str(EVALS / "prepare.sh"), str(output), "unknown"],
+                ["bash", str(BEHAVIOR / "prepare.sh"), str(output), "unknown"],
                 cwd=ROOT,
                 capture_output=True,
             )
@@ -66,13 +88,13 @@ class SdkAcceptanceTest(unittest.TestCase):
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temp:
             sdk = Path(temp) / "sdk"
-            shutil.copytree(EVALS / "fixtures/sdk", sdk)
+            shutil.copytree(BEHAVIOR / "fixtures/sdk", sdk)
             if source is not None:
                 (sdk / "member.py").write_text(source, encoding="utf-8")
             if modify_store:
                 (sdk / "store.py").write_text("raise RuntimeError\n", encoding="utf-8")
             return subprocess.run(
-                [sys.executable, "-I", "-B", str(EVALS / "check_sdk.py"), str(sdk)],
+                [sys.executable, "-I", "-B", str(BEHAVIOR / "check_sdk.py"), str(sdk)],
                 capture_output=True,
                 text=True,
                 check=False,

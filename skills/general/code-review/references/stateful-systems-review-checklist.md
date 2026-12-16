@@ -1,18 +1,17 @@
 # Stateful Systems Review Checklist
 
-Use only the sections relevant to the change. This is a thinking aid for changes that touch persisted state, caches, indexes, denormalized data, status transitions, repair jobs, or other multi-step workflows.
+Use only the sections relevant to the changed state and its consumers.
 
 ## 1. State Model
 
-- What is the authoritative state for the behavior under review?
-- What derived or secondary state exists, such as caches, indexes, counters, denormalized rows, search documents, or status fields?
-- Which operations create, refresh, delete, expire, or repair each derived artifact?
-- Can the derived state be reconstructed safely from the authoritative source if it becomes stale or missing?
+- Which values represent distinct sources, versions, phases or identities even when their contents coincide? For each, identify its authority, writer, lifetime and final consumer. Include derived state such as caches, indexes, counters and status fields.
+- Trace each value through writes, copies, merges, overwrites, clearing and invalidation. Which source wins on conflict or omission? Can sharing a mutable object or refreshing one value destroy evidence another decision still needs?
+- Can missing or stale derived state be repaired from the authoritative source?
 
 ## 2. Lifecycle Symmetry
 
-- When the main entity is created, updated, deleted, expired, retried, replayed, or rolled back, do all secondary states stay consistent?
-- Are failure and partial-success paths symmetric with the happy path, or can one side effect succeed while another is skipped?
+- For multi-step operations, shared derived results or significant side effects, work backward from the final consumer or effect. Trace creation, updates, consumption, invalidation and cleanup only as far as needed to confirm or rule out the risk.
+- Can one step consume or clear a result before another needs it? After a failure, retry or rollback, what was skipped, repeated or applied out of order? Compare the actual targets with the intended scope, including related objects that must remain untouched.
 - For distributed writes that can run from multiple workers, requests, retries,
   callbacks, or schedulers, is there an explicit lock, ownership claim,
   unique constraint, compare-and-set, lease, or transaction boundary?
@@ -23,14 +22,13 @@ Use only the sections relevant to the change. This is a thinking aid for changes
 
 ## 3. Counterexamples
 
-Where mutable reference data, persisted decisions, or compatibility paths interact, include a sequence that changes state between an initial operation and a later supported call among the selected counterexamples. Prioritize identity, consistency, history preservation, and backward compatibility; do not enumerate every combination.
+Apply [Validate Conclusions](../SKILL.md#3-validate-conclusions). Select sequences by risk and combine steps only where they interact. When mutable reference data, persisted decisions or compatibility paths interact, include a state change between supported calls. Compare the expected and actual observations at each affected consumer.
 
-- Counterexample: the authoritative write succeeds, but the index or cache update fails. What stale state remains and who repairs it?
-- Counterexample: a read races with delete, expiry, or recreation. What can the caller observe?
-- Counterexample: old and new versions run together during rollout. Can producers and consumers interoperate safely?
-- Counterexample: a retry or replay happens after partial success. Can the operation duplicate work, regress state, or mask data loss?
-
-Apply the counterexample requirement in [SKILL.md, Validate Conclusions](../SKILL.md#3-validate-conclusions), selecting scenarios relevant to the changed invariants.
+- If a decision compares the current value with both the original and the previous round, try **original → previous → current**. With `A → B → B`, the current value differs only from the original. With `A → B → A`, it differs only from the previous round. Can a repeated operation or consecutive transition overwrite either baseline before comparison?
+- Give two distinct objects equal content. Can an update, deduplication or cleanup affect the wrong identity? Can a concurrent delete and recreation transfer an old decision to a new object?
+- Change or remove supporting evidence between a check or confirmation and the action. Does the contract bind the action to a snapshot or to current facts? What enforces that at the point of effect?
+- Retry or replay after partial success, such as a completed write and failed index update. Can work repeat, regress or remain invisible? Who repairs it?
+- Write during a mixed-version upgrade, then read or replay after rollback. Can each supported version still interpret the state?
 
 ## 4. Compatibility and Rollout
 
@@ -44,4 +42,4 @@ Apply the counterexample requirement in [SKILL.md, Validate Conclusions](../SKIL
 
 - Did you read the immediate callers, immediate callees, and nearest tests for the changed helper or workflow?
 - Is there an analogous implementation or older pattern elsewhere in the repository, and if so, does this change intentionally diverge from it?
-- If no targeted validation was run, which invariants, counterexamples, or lifecycle edges remain unverified?
+- Which material lifecycle risks remain unverified even if the selected checks passed?

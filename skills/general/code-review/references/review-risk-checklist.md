@@ -2,16 +2,25 @@
 
 Use only the questions relevant to the changed behavior. This is a thinking aid, not an output template.
 
+## Change Completeness
+
+- For an addition, how does a supported caller discover and use it? Check explicit registries or automatic discovery rules, including naming and inclusion filters. A direct call can bypass both.
+- For a removal or rename, what still resolves the old name through configuration, stored values or generated artifacts? For a behavior change, which unchanged consumers rely on the old meaning even when the name and signature still match?
+- Follow the relevant path from source through manifests, generation, build, packaging and deployment to runtime lookup. Which companion updates are required, and which happen automatically? Prefer an existing consistency check or artifact listing. Confirm a reachable mismatch before reporting an omission.
+
 ## Correctness and Compatibility
 
-- Does the implementation match the intended behavior on success, failure, partial-success, empty, omitted, and boundary cases?
+- What must the final consumer observe or never experience under the applicable rule? Follow indirect inputs such as persisted or serialized data and effects that complete after the immediate return.
+- For a consequential decision, vary the condition that selects the branch. Would a nearby valid operation still succeed? Would the opposite branch still enforce its limits? Check which existing values or relationships must survive either outcome.
+- Do empty, omitted and boundary inputs produce the contracted outcomes?
 - Did defaults, fallbacks, control flow, state transitions, or shared helpers change for existing callers?
 - Did any public API, persisted format, message schema, configuration contract, or mixed-version behavior change?
 - Can old and new readers, writers, producers, and consumers coexist during rollout and rollback?
-- Were affected tests, schemas, generated artifacts, configuration, and documentation kept aligned?
+- Were affected tests, schemas and documentation kept aligned?
 
 ## Input Completeness
 
+- When an action requires supporting evidence, distinguish a wrong value, an absent field, a missing related record and conflicting sources where each could affect the decision. Can a filter, join or default make incomplete evidence look like proof that the action is safe? Check what the contract and source guarantees actually allow you to infer from absence.
 - For imports, parsers, or paginated input, can in-scope data be silently skipped or truncated while the operation reports success or an empty result? Trace completeness through reading, validation, and the final result; distinguish intended filtering from data loss.
 - Which metadata controls iteration or termination, and what happens when it disagrees with actual content? Inspect the reader and relevant analogous handling rather than assuming declared bounds are authoritative.
 - Do validation and resource limits account for actual input, including content outside inaccurate declared bounds?
@@ -22,7 +31,6 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 - Can partial failure, retries, duplicate delivery, reordering, cancellation, or timeout duplicate work or corrupt state?
 - Is shared or distributed state protected by an appropriate transaction, ownership, lock, uniqueness, idempotency, or deduplication boundary?
 - Are external calls bounded by appropriate timeout, cancellation, retry, and isolation behavior?
-- Can old and new versions operate safely at the same time?
 
 ## Security, Performance, and Operations
 
@@ -35,11 +43,12 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 
 ## Evidence and Verification
 
-- Would the tests fail on the original defect or a plausible regression? Check whether the exercised entry point, inputs, assertions and mocks can distinguish the required result, error and side effects from a broken implementation.
+- Which suite or target owns the affected tests? Check discovery rules, filters, skips and actual selection. Would the selected cases detect the original defect or a plausible regression?
+- Which build, static analysis, test, configuration and generated-artifact checks run automatically, require explicit invocation or can be skipped? Inspect relevant runner settings, CI conditions and active hooks. Distinguish configured checks from observed runs.
+- What does each result establish? A passing build can omit tests, and a passing unit test can bypass packaging or runtime discovery. Select checks for the risks that remain.
 - Does each finding cite inspected evidence and a direct user, operational, or concrete maintenance impact?
-- Were immediate callers, callees, and nearest tests inspected when the conclusion depends on shared behavior?
-- Were plausible counterexamples used to challenge high-risk conclusions?
-- Is an unverified concern phrased as an assumption, question, or residual risk rather than a confirmed defect?
+- Does a guard, caller constraint or contract actually prevent the failure on the claimed path? Check where it runs and which inputs it covers. A direct helper call can bypass a mandatory guard, while another supported caller may legitimately skip it.
+- Would the proposed correction prevent the demonstrated failure and preserve the nearest valid case? Check against existing assertions and callers before recommending it, even when the diagnosis is sound.
 - Does the reported verification match commands and evidence actually observed?
 
 ## Exclusions

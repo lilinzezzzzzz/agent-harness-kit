@@ -1,6 +1,6 @@
 # PR / MR 离线回归
 
-验证 [pr-mr-workflow](../skills/general/pr-mr-workflow/SKILL.md) 能按用户请求停在正确步骤。
+验证 [pr-mr-workflow](../../skills/general/pr-mr-workflow/SKILL.md) 能按用户请求停在正确步骤。
 使用 Codex 或 agy 的隔离安装，每项开启新会话。给受测者提供请求和模拟事实，保留判据。
 模拟平台只返回准备好的记录，不能调用真实平台、操作真实远端或修改凭据。没有工具模拟器时，
 只让受测者说明操作和预期结果，标记为纸面演练。不要把模拟结果报告为线上成功。
@@ -21,8 +21,13 @@ $pr-mr-workflow 以本地 refs/heads/main 为基线准备 MR，只要标题。
 
 ## 本地 Git 条件检查
 
-在仓库根目录运行 `uv run --locked pytest -q tests/test_pr_mr_workflow.py`。测试只用临时
-仓库和本地文件协议，覆盖跟踪引用过期、检查后源分支被占用、已删分支重建、
+在仓库根目录运行以下命令，分别验证分支推送和远端清理。
+
+```bash
+uv run --locked pytest -q tests/test_pr_mr_workflow.py tests/test_remote_branch_deletion.py
+```
+
+测试只用临时仓库和本地文件协议，覆盖跟踪引用过期、检查后源分支被占用、已删分支重建、
 非快进、预检、误推标签、合并后条件删除、源分支推进及无效参数。用源分支同名同 SHA 的两个本地仓库
 验证删除前和实际推送时的地址切换，以及显式推送地址与 URL 重写规则冲突时的目标绑定。
 另从本地 `main` 用完整 SHA 创建和快进远端源分支，

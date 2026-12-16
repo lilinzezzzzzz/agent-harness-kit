@@ -37,7 +37,7 @@
 Codex 的[配置模板](../configs/codex/README.md)另行控制项目指令自动注入。
 只同步规则无法改变宿主的合并顺序。复杂任务按阶段结果推进，恢复时重核变化和未决副作用，
 收尾按实际版本归属验证证据。参见[执行](references/workflow/execution.md)、
-[验证](references/workflow/verification.md)和[行为评估](../evals/README.md)。
+[验证](references/workflow/verification.md)和[行为评估](../evals/agent-behavior/README.md)。
 
 | 路径 | 用途 |
 | --- | --- |

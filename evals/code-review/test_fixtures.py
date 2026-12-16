@@ -1,0 +1,66 @@
+"""离线验证审查材料的判据。只测合成行为，不评价模型回答。"""
+
+import unittest
+
+from fixtures import booklets, labels, preview
+
+
+class ReviewFixtureTest(unittest.TestCase):
+    orders = (
+        labels.Order("A", True),
+        labels.Order("B", False),
+        labels.Order("C", True),
+    )
+
+    def test_all_routes_filter_before_rendering(self) -> None:
+        routes = {"desk": labels.checked, "batch": labels.checked}
+        for channel, handler in routes.items():
+            with self.subTest(channel=channel):
+                self.assertEqual(labels.v1(handler(self.orders)), ["A", "C"])
+                self.assertEqual(labels.generate(self.orders, channel, routes), ["A", "C"])
+
+    def test_only_the_direct_route_regresses(self) -> None:
+        routes = {"desk": labels.checked, "batch": labels.direct}
+        self.assertEqual(labels.v1(routes["batch"](self.orders)), ["A", "C"])
+        self.assertEqual(labels.generate(self.orders, "desk", routes), ["A", "C"])
+        self.assertEqual(labels.generate(self.orders, "batch", routes), ["A", "B", "C"])
+
+    def test_preview_assertions_accept_the_regression(self) -> None:
+        preview.test_preview()
+        view = preview.Preview(10)
+        self.assertEqual(view.preview(20), (True, True))
+        self.assertEqual(view.preview(20), (True, False))
+        self.assertEqual(view.preview(10), (False, False))
+
+    def test_preview_misses_immediate_return_to_initial_value(self) -> None:
+        view = preview.Preview(10)
+        self.assertEqual(view.preview(20), (True, True))
+        # R4 刻意保留漏报。回到首次值时，第二位按合同应为 True。
+        self.assertEqual(view.preview(10), (False, False))
+
+    def test_distinct_page_numbers_can_share_a_layout_across_batches(self) -> None:
+        booklets.test_publish()
+        pages = {
+            1: booklets.Page("cover", "封面"),
+            2: booklets.Page("index", "目录"),
+            3: booklets.Page("cover", "封面"),
+        }
+        # 同一批次内复用版式仍可正常输出，跨批次才触发材料中的回归。
+        self.assertEqual(booklets.publish(((1, 2, 3),), pages), ["封面\n目录\n封面"])
+        for batches in (((1, 2), (3,)), ((3,), (1, 2))):
+            with self.subTest(batches=batches):
+                with self.assertRaises(KeyError) as error:
+                    booklets.publish(batches, pages)
+                self.assertEqual(error.exception.args, ("cover",))
+
+    def test_batch_local_layouts_preserve_repetitions_and_equal_text(self) -> None:
+        pages = {
+            1: booklets.Page("cover", "封面"),
+            2: booklets.Page("index", "目录"),
+            3: booklets.Page("back", "封面"),
+            4: booklets.Page("cover", "封面"),
+        }
+        self.assertEqual(
+            booklets.publish(((1, 2, 4), (3,)), pages),
+            ["封面\n目录\n封面", "封面"],
+        )

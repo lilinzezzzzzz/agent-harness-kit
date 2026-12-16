@@ -39,6 +39,6 @@ def check_sdk(directory: Path) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        raise SystemExit("Usage: python evals/check_sdk.py SDK_DIRECTORY")
+        raise SystemExit("Usage: python evals/agent-behavior/check_sdk.py SDK_DIRECTORY")
     check_sdk(Path(sys.argv[1]).resolve())
     print("SDK checks passed")

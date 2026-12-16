@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 || -z "$1" ]]; then
-    echo "Usage: bash evals/prepare.sh NEW_DIRECTORY [codex|agy]" >&2
+    echo "Usage: bash evals/agent-behavior/prepare.sh NEW_DIRECTORY [codex|agy]" >&2
     exit 2
 fi
 
@@ -14,7 +14,8 @@ case "${2-codex}" in
 esac
 
 unset CDPATH
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+suite="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+root="$(cd "$suite/../.." && pwd -P)"
 baseline=1ed0c31414cb51c4e754d1554a07496ce1531878
 if ! git -C "$root" cat-file -e "$baseline^{commit}"; then
     echo "Missing evaluation baseline $baseline. Use a checkout with the full history." >&2
@@ -54,6 +55,9 @@ if [[ "$target" = 1 ]]; then
         "$root/configs/codex/config.toml" > "$output/C/config.toml"
 fi
 for profile in A B C; do
-    cp -R "$root/evals/fixtures" "$output/$profile-input"
+    inputs="$output/$profile-input"
+    mkdir -p "$inputs/sdk"
+    cp "$suite"/fixtures/*.md "$suite/../shared/fixtures/fees.md" "$inputs/"
+    cp "$suite"/fixtures/sdk/*.py "$inputs/sdk/"
 done
 printf 'Prepared A (empty), B (%s), C (working tree) in %s\n' "$baseline" "$output"
