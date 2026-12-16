@@ -2,11 +2,11 @@
 
 When the review confirms an issue, make the highest-impact finding the first sentence and state its consequence. The first finding can serve as the opening. When no issue is confirmed, open with that result for the inspected scope and identify any gap that materially limits the conclusion (see [No Findings](#no-findings)).
 
-Report issues to address and optional improvements separately. Preserve supporting evidence, scope, verification results, and material caveats. Omit repeated summaries, generic praise, empty sections, and background that does not change the conclusion.
+Report issues to address and optional improvements separately. Preserve evidence, scope, verification results and material caveats. Omit checklist recitals, repeated summaries, generic praise and empty sections.
 
 ## Findings
 
-Order findings by severity, then impact. Use one item per root cause:
+Order findings by severity, then impact. Use one item per root cause. For a delta, explain what the change introduced, worsened or now relies on. Show the dependency or increased impact for an existing defect. Exclude unrelated historical issues and avoid attributing origin without comparison evidence.
 
 A finding must connect the reviewed code or change to a reachable trigger or concrete maintenance scenario, an incorrect outcome or material risk, and inspected evidence. For maintainability issues, explain how the structure increases the chance of missed updates, inconsistency, or future defects. A size metric or style preference is insufficient. Static reasoning can establish a finding without an executed reproduction. If the core trigger or causal link is only hypothetical, use Open Questions instead. Cite the smallest relevant code location in the reviewed version.
 
@@ -63,11 +63,11 @@ Disclose material uninspected portions and any snapshot changes that limit the r
 
 ## Verification
 
-State commands or checks that ran, their observed outcomes, and whether they validated committed content, the staged snapshot, or the working tree. Cross-reference decisive checks already reported under a finding. Attribute results from a different snapshot only to the inputs actually checked. If none ran, say the review was limited to static inspection. State skipped or blocked checks only when they leave material risk.
+Briefly state what ran, which version it exercised (committed, staged or working tree) and the observed results. Flag differences from the reviewed or intended delivery version. For high-risk conclusions, distinguish scenarios exercised, behavior inferred from inspection and material gaps that remain. Test totals alone cannot establish coverage. If nothing ran, say so. Refer back to decisive checks already cited.
 
 ## Open Questions
 
-Put plausible but unverified concerns here. Do not present them as confirmed findings.
+For a material uncertainty, name the missing fact, how it would change the verdict and the smallest check that could settle it. Omit hypotheses already ruled out.
 
 ## No Findings
 

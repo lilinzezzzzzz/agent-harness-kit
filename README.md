@@ -9,7 +9,7 @@ Codex、WorkBuddy、OpenCode、ZCode、Qoder CN、DeepSeek Harness 和 Antigravi
 其中 Codex、OpenCode 和 Antigravity 还支持工具配置同步。
 
 目录文档：[Rules](rules/README.md) · [Skills](skills/README.md) ·
-[Configs](configs/README.md) · [行为评估](evals/README.md)。
+[Configs](configs/README.md) · [评估套件](evals/README.md)。
 
 ## 设计取舍
 
@@ -54,7 +54,7 @@ agent-harness-kit/
 │   ├── test_merge_codex_config.py  # Codex config 合并与入口测试
 │   ├── test_sync_preview.py   # 预检只读性与同步结果对照
 │   └── test_sync_agents.py   # rules 目标选择与同步测试
-├── evals/                    # 隔离对照、合成材料和评分说明，不参与安装
+├── evals/                    # Agent 行为、代码审查和 PR/MR 工作流评估，不参与安装
 ├── rules/                    # 个人协作与工程规则源文件
 │   ├── baseline.md             # 各 assistant 的 AGENTS.md 源模板
 │   ├── reference-loading-test-prompts.md  # references 路由与精简回归提示词
