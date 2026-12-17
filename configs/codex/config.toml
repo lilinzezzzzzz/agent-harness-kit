@@ -9,14 +9,8 @@ model_reasoning_effort = "high"
 # 默认自动注入项目指令，合计上限为 32 KiB。
 project_doc_max_bytes = 32768
 
-# 指定 872000 token 的上下文窗口；按 95% 有效比例，界面约显示 828K。
+# 按 95% 有效比例，可用窗口约为 828K。自动压缩阈值和统计范围沿用 Codex 默认值。
 model_context_window = 872000
-
-# 将自动压缩阈值设为 780000 tokens，减少长任务中的压缩频率。
-model_auto_compact_token_limit = 780000
-
-# 按整个活跃上下文统计自动压缩阈值。
-model_auto_compact_token_limit_scope = "total"
 
 # 可选 auto、concise、detailed、none；使用 auto 由模型决定推理摘要形式。
 model_reasoning_summary = "auto"
