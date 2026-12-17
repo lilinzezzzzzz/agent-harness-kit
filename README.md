@@ -304,7 +304,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   普通开发总结和独立 CI 排错不触发。只要文案就不发布，只查状态就不合并。
   发布时把核准提交直接推到独立的远端源分支，默认不创建或切换本地分支，也不改变上游跟踪关系。
   GitLab 创建或复用 MR 后返回链接和核验结果，保留源分支，不继续合并。
-  GitHub 核实 PR 合并成功后默认清理获准的远端源分支，用户要求保留或源分支已有新提交时跳过。
+  GitHub PR 合并确认默认包含远端源分支清理。当前就在目标分支时，一并确认合并后快进更新本地分支。
   详见[提交与发布示例](skills/README.md#pr-与-mr-示例)和[旧名称迁移表](skills/README.md#从旧技能名迁移)。
 - Codex 使用 `$codex-create-worktree`，其他助手使用 `create-worktree`。没有指定检出位置或宿主限制时，默认检出到
   `~/Developer/.worktrees/<project>/<flat-branch>`。两者共用[创建脚本](skills/_shared/create-worktree.sh)，
