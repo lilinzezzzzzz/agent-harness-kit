@@ -1264,9 +1264,9 @@ class SyncAgentRulesTest(unittest.TestCase):
             mcp_text = (antigravity_root / "mcp_config.json").read_text(
                 encoding="utf-8"
             )
-            self.assertNotIn("//", mcp_text.replace("http://", ""))
+            self.assertNotIn("//", mcp_text)
             self.assertIn("chrome-devtools-mcp", mcp_text)
-            self.assertIn("http://127.0.0.1:9222", mcp_text)
+            self.assertIn("--autoConnect", mcp_text)
             self.assertTrue((antigravity_root / "config.json.backup").is_file())
             merged_config = (antigravity_root / "config.json").read_text(
                 encoding="utf-8"

@@ -21,8 +21,8 @@
         "-y",
         // 指定要启动的 Chrome DevTools MCP 包及最新标签
         "chrome-devtools-mcp@latest",
-        // 连接到本机已开启远程调试端口（9222）的 Chrome 实例
-        "--browser-url=http://127.0.0.1:9222"
+        // 自动连接到本机已开启远程调试的运行中 Chrome 实例（chrome://inspect/#remote-debugging）
+        "--autoConnect"
       ]
     }
   }

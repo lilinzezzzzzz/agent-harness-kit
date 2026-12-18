@@ -25,4 +25,4 @@
 ## 机器路径与运行前提
 
 - [mcp_config.jsonc](mcp_config.jsonc) 中的 `/opt/homebrew/bin/mise` 适用于 macOS（Apple Silicon Homebrew）环境；在其他平台或不同安装路径下复用前，请调整为本机可用的 `mise` 路径。
-- `chrome-devtools-mcp` 通过 `--browser-url=http://127.0.0.1:9222` 连接已开启远程调试端口的浏览器实例，同步成功不代表浏览器调试端口或外部工具已就绪。
+- `chrome-devtools-mcp` 通过 `--autoConnect` 自动连接本机运行中的 Chrome 实例（需 Chrome 144+ 并在 `chrome://inspect/#remote-debugging` 开启远程调试，macOS 还需允许宿主应用访问 Chrome 数据目录）；同步成功不代表浏览器远程调试或外部工具已就绪。
