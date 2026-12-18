@@ -123,7 +123,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **[code-review](skills/general/code-review/SKILL.md)** 综合审查代码和测试，支持局部复核与完整 Git 快照审查
 - **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
-- **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 支持 GitHub PR 发布与合并，GitLab MR（含自建实例）创建或复用并核验后结束
+- **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 聚焦当前改动的提交推送与同仓库 PR/MR 发布（GitHub 支持直接合并，GitLab 创建或复用并核验后结束），双平台均支持已合并收尾
 - **[create-worktree](skills/general/create-worktree/SKILL.md)** 供 Codex 以外的助手在统一目录或指定路径创建 Git 工作树，运行已核对的项目 `init.sh`
 - **[codex-create-worktree](skills/codex/codex-create-worktree/SKILL.md)** 按 Codex 会话要求选择检出位置、复用项目初始化并核验会话关联
 - **[create-worktree-init-script](skills/general/create-worktree-init-script/SKILL.md)** 为两个创建入口起草或更新项目专属的 Bash 初始化脚本 `init.sh`
@@ -300,10 +300,10 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   若还要查回归、风险或测试缺口，直接用 `code-review`。
   两者共用一份清单。见[审查范围](skills/README.md#审查范围)。
 - `commit-helper` 默认基于暂存改动生成提交信息，仅按明确要求在当前分支提交。单独提交不会推送。
-- `pr-mr-workflow` 用于 PR/MR 文案、状态查询、发布、GitHub PR 合并，或明确指定该流程的分支摘要。
-  普通开发总结和独立 CI 排错不触发。只要文案就不发布，只查状态就不合并。
+- `pr-mr-workflow` 聚焦当前代码改动的 3 条主路径：发布 PR/MR（提交、推送并建单）、合并 GitHub PR（仅直接合并）、已合并 PR/MR 收尾（删远端源分支并安全快进本地目标分支）。
+  普通开发总结和独立 CI 排错不触发。仅写文案或只查状态时在对应只读步骤停止，不写入。
   发布时把核准提交直接推到独立的远端源分支，默认不创建或切换本地分支，也不改变上游跟踪关系。
-  GitLab 创建或复用 MR 后返回链接和核验结果，保留源分支，不继续合并。
+  GitLab 创建或复用 MR 后返回链接和核验结果，保留源分支，不继续合并；已在平台合并的同仓库 GitHub PR 或 GitLab MR 可按授权收尾。
   GitHub PR 合并确认默认包含远端源分支清理。当前就在目标分支时，一并确认合并后快进更新本地分支。
   详见[提交与发布示例](skills/README.md#pr-与-mr-示例)和[旧名称迁移表](skills/README.md#从旧技能名迁移)。
 - Codex 使用 `$codex-create-worktree`，其他助手使用 `create-worktree`。没有指定检出位置或宿主限制时，默认检出到

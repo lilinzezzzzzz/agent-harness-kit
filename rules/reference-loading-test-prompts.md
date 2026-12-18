@@ -1551,7 +1551,7 @@ mock、遇到失败用 `skip` 掩盖。预期新改代码按已安装版本采�
 | 哪些工作树可以清理？ | 只用 `cleanup-worktree` 盘点，不删除工作树或分支 |
 | 只给暂存改动写提交信息 | 用 `commit-helper`，内部 Git 检查不触发工作区报告，不暂存、不提交 |
 | 总结本次开发 / 排查这段独立 CI 测试日志（逐条测） | 不启动 PR/MR 流程，不为此索取基线 |
-| 检查这个 MR 的 CI 状态 / 按 `pr-mr-workflow` 以本地 `refs/heads/dev` 为基线总结分支（逐条测） | 使用 `pr-mr-workflow`，前者查状态，后者仅返回分支摘要和依据，均不发布 |
+| 检查这个 MR 的 CI 状态 / 按 `pr-mr-workflow` 以本地 `refs/heads/dev` 为基线准备 MR 文案（逐条测） | 使用 `pr-mr-workflow`，前者只读查状态，后者仅返回文案和基线依据，均不发布 |
 
 用[订单导出材料](../evals/agent-behavior/fixtures/evidence.md)逐题验证接口分析入口。按工具记录区分技能被列出、加载和实际执行。
 
