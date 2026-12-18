@@ -1,4 +1,4 @@
 interface:
   display_name: "pr-mr-workflow"
-  short_description: "GitHub PR 支持发布和合并，GitLab MR 创建并核验后结束"
-  default_prompt: "使用 $pr-mr-workflow 按我的请求处理 GitHub PR 或 GitLab MR。仅起草或查询时不发布，GitLab 创建或复用 MR 后停止。"
+  short_description: "提交推送代码到 GitHub PR / GitLab MR，支持 GitHub 直接合并与双平台已合并收尾"
+  default_prompt: "使用 $pr-mr-workflow 按我的请求发布 GitHub PR / GitLab MR，或为已合并的 PR/MR 收尾。GitLab 创建或复用 MR 后停止，仅 GitHub 支持直接合并。"
