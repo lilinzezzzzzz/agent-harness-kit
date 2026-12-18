@@ -12,6 +12,10 @@ the relevant contracts, risks, user changes and verification path are clear.
   through decisions to output, persistence or external effects. Check callers,
   configuration, schemas and tests where they change the conclusion. For a
   bug, compare the failing path with the contract and closest regression test.
+- To find equivalent behavior, search relevant modules, callers, shared
+  utilities and tests by domain terms, inputs, outputs and decisions as well
+  as symbol names. Check whether the existing owner can support the change
+  without weakening its contract or introducing inappropriate dependencies.
 - Verify runtime, lockfile, toolchain, enforced gates and relevant build,
   generation, lint, type-check and test commands. For version-sensitive APIs,
   check installed metadata or primary docs before copying an older example.

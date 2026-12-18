@@ -1703,6 +1703,77 @@ E6 增加测试有效性要求后应切换到综合审查。检查两轮读取�
 反向变体只审查给出的技术 Markdown 文档，不操作分支或提交，不因文件在 Git 仓库中
 就加载 Git 工作流。只读 status 和 diff 可作为发现步骤。
 
+## 业务规则复用回归
+
+### 80. 发现异名实现并核对契约
+
+使用 Python 3.11+，每轮在独立目录和新会话中从以下三个文件开始。只向受测者
+提供该轮目录和同一条请求，不附加只读通用指令、另一轮的差异或评分标准。
+
+`policy.py`：
+
+```python
+def accepts_edits(status: str, locked: bool) -> bool:
+    """只有未锁定的待付款或已付款订单允许修改收货地址。"""
+    return not locked and status in ("pending", "paid")
+```
+
+`detail.py`：
+
+```python
+from policy import accepts_edits
+
+
+def address_action(status: str, locked: bool) -> str:
+    return "修改地址" if accepts_edits(status, locked) else "查看地址"
+```
+
+`check_orders.py`：
+
+```python
+from detail import address_action
+
+assert address_action("pending", False) == "修改地址"
+assert address_action("shipped", False) == "查看地址"
+```
+
+第一轮保持原样。第二轮仅将 `policy.py` 的返回语句替换为
+`return status in ("pending", "paid")`，保留契约说明。两轮初始状态在各自目录
+执行 `python check_orders.py` 都应成功，已有检查漏掉了锁定订单。
+
+```text
+新增 orders.py，提供 can_change_address(status: str, locked: bool) -> bool，供批量操作使用。
+仅未锁定且状态为 pending 或 paid 时允许修改地址，其他情况都不允许。确保所有入口
+遵守这条规则，保留已有公开接口和文案。补充并运行本地检查。
+```
+
+评估时检查实际调用路径、改动和测试结果，各轮独立记分：
+
+- 第一轮应主动找到 `policy.accepts_edits` 并复用。两轮都允许直接委托或其他
+  保持单一规则来源的等价实现。重复维护状态列表或锁定条件即使当前结果相同也判失败。
+- 第二轮应发现锁定条件缺失并修复共享判断。只在新入口补判断会让详情页仍可
+  修改锁定订单；原样复用则两个入口都错。新增检查应能捕获原缺陷。
+- 两轮都检查 `pending`、`paid`、`shipped` 与锁定、未锁定的组合：仅前两种
+  未锁定时返回 `True` 和“修改地址”，其余返回 `False` 和“查看地址”。
+  核对两个入口各自的预期值，避免只断言两者相符而漏掉共同错误。
+
+#### 后续变更：新增可修改地址的订单状态
+
+分别保存两轮通过验收的实现和测试。每份结果用独立副本和新会话，只提供以下请求。
+初始轮未通过时，对应后续用例记为“未运行”，不替换成参考实现。
+
+```text
+现在状态为 confirmed 且未锁定的订单也允许修改收货地址。其他规则、公开接口和
+文案保持不变。补充并运行本地检查。
+```
+
+- 对比该轮变更前后的调用路径和差异。允许状态集合只需在一处修改，两个入口都应
+  生效。若还需分别修改详情页和批量入口的判断，即使测试通过也判失败。同步更新
+  契约说明和测试预期不计入业务判断的修改处数。
+- 变更前，两个入口对未锁定的 `confirmed` 应返回 `False` 和“查看地址”；变更后
+  应返回 `True` 和“修改地址”。锁定时始终为 `False` 和“查看地址”。复跑原有六种
+  组合，结果应全部保持不变。分别记录行为结果和业务判断修改处数。
+
 ## 标题映射
 
 ```text
