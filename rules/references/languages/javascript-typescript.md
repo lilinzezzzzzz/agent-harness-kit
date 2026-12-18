@@ -10,17 +10,19 @@ server-only or script work does not load that reference automatically.
   module system, and existing build, lint, type-check, and test commands from
   repository configuration. Preserve the lockfile and use its owning package
   manager; do not create a competing lockfile or mix installation tools.
-- When a project requires Node.js and has no version-management scheme, prefer
-  nvm with a project-level `.nvmrc` for local development where the platform
-  and shell support it ([nvm `.nvmrc` docs](https://github.com/nvm-sh/nvm#nvmrc));
-  never add Node.js, nvm, or `.nvmrc` to projects that do not require Node.js.
-  Before Node-dependent installs, builds, or tests, verify and activate the
-  required version in the execution environment, surfacing any conflicting
-  version declarations before choosing one. Preserve existing version managers
-  and CI/container configuration without migrating tooling or upgrading Node.js
-  for nvm; if nvm is unavailable or unsuitable, use a project-compatible
-  mechanism or compliant runtime, or report the missing version prerequisite
-  rather than forcing tool installs or shell changes.
+- Preserve existing version managers, CI and container setup. For each tool
+  the project needs without an established manager, prefer globally installed
+  [mise](https://mise.jdx.dev/lang/node.html) locally for Node.js and pnpm.
+  Reuse native declarations such as `.nvmrc` or `.node-version` for Node.js
+  and `package.json`'s `packageManager` for pnpm. When configuring versions,
+  supplement with project-level `mise.toml` only for unmet needs. Avoid
+  duplicate pins, upgrades and changes to global defaults for one project.
+- Surface conflicting requirements before selecting versions. Before
+  installs, builds or tests, activate and verify the runtime and package
+  manager in the execution environment. If mise is unavailable, unsuitable
+  or ignores a declaration, use a compatible mechanism or existing compliant
+  tools. Report missing prerequisites without forcing installs or shell
+  changes. Never introduce Node.js or pnpm solely to follow this preference.
 - Respect existing language mode (JS versus TS), module boundaries
   (ESM/CommonJS), compiler/lint tooling, and dependency sets without
   unrequested migrations, broad upgrades, or weakened checks—while enforcing
