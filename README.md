@@ -289,7 +289,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
 
 - 需要接口专项分析时，手动选择 `api-endpoint-analyzer` 或输入 `$api-endpoint-analyzer 分析这个接口的调用链`。
   普通接口开发、排错、评审和调用链分析照常处理，不自动启用该技能。
-- 只查目录、分支、改动状态或工作树名单用 `current-workspace-context`。开发、审查和提交中的例行 Git 检查不启动该技能。
+- 用 `current-workspace-context` 查看当前工作区，完整查询默认尝试安全快进当前分支。只查目录、分支、改动状态或工作树名单时保持只读。开发、审查和提交中的例行 Git 检查不启动该技能。
 - 评估清理候选或清理工作树用 `cleanup-worktree`。候选盘点只读，删除工作树和分支以明确确认的范围为准。
 - 仅手动调用 [`$rename-chat`](skills/codex/rename-chat/SKILL.md)（Codex）或
   [`/rename-conversation`](skills/antigravity/rename-conversation/SKILL.md)（Antigravity）时启用工作区标题规则。

@@ -15,7 +15,7 @@
 | [codex-create-worktree](codex/codex-create-worktree/SKILL.md)（Codex） | 按当前会话要求选择工作树路径并核验关联，复用项目 `init.sh`，默认不建管理目录链接 |
 | [create-worktree](general/create-worktree/SKILL.md)（其他助手） | 在统一或自定义目录创建 Git 工作树，按需执行项目 `init.sh` 钩子 |
 | [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为两个创建入口起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
-| [current-workspace-context](general/current-workspace-context/SKILL.md) | 只读确认当前工作目录、Git 工作树、分支和改动状态，并列出同仓库其他工作树及对应分支 |
+| [current-workspace-context](general/current-workspace-context/SKILL.md) | 完整查询当前工作区时，若工作树干净且仅落后于上游，默认安全快进当前分支。单项查询只读 |
 | [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | GitHub PR、GitLab MR（含自建实例）的文案、状态检查与同仓库发布。仅 GitHub 支持合并 |
 | [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 仅手动触发。在侧边聊天直接调用 `$rename-chat`，默认重命名所属主聊天 |
 | [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 仅手动触发。在侧边对话直接调用 `/rename-conversation`，默认重命名所属主对话，也支持明确指定其他对话 |
