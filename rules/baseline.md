@@ -150,6 +150,13 @@ and terms such as "risk" or "verification" alone never trigger engineering rules
   examples or tests fall short. Preserve verified runtime, toolchain, lockfile,
   core stack, enforced gates and public contracts. Reuse a local pattern only
   when it satisfies the applicable rules. Repetition is no proof of quality.
+- Before adding behavior, look for existing implementations with the same
+  responsibility, even under different names. Prefer reusing or extending
+  one when its semantics, contracts and ownership boundaries fit.
+- Give each business rule or invariant one authoritative owner. Share the
+  decision logic across callers that must change together. Keep independently
+  evolving rules separate even when the code looks similar. Avoid abstractions
+  that add more coupling or complexity than they remove.
 - Keep legacy inputs and names compatible at the boundary. Validate new inputs,
   normalize or isolate dirty data and keep failures visible. Avoid copying
   swallowed errors, unchecked types, N+1 or unbounded queries and resource leaks.

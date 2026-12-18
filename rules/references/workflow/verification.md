@@ -26,6 +26,10 @@ A written plan is optional unless requested.
   a framework for a small change. Cover meaningful success, failure, boundary
   and state transitions. Never weaken, skip or delete valid assertions to
   make a check pass.
+- When changing shared logic or consolidating implementations, verify that
+  affected callers agree on the shared decision and retain intentional
+  differences. Check affected paths for other implementations of the same
+  rule that could drift out of sync.
 - For bugs, reproduce the failure and verify the fix automatically when
   practical. If local tests accept a known bad result, cover the gap within
   scope. For recurring mistakes, enforce the invariant with the smallest
