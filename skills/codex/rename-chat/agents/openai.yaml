@@ -1,6 +1,6 @@
 interface:
   display_name: "rename-chat"
-  short_description: "手动调用，为 Codex 主聊天拟定或更新带工作区标识的标题"
-  default_prompt: "使用 $rename-chat 给主聊天标题加上工作区标识。"
+  short_description: "手动调用，为 Codex 主聊天拟定或更新标题"
+  default_prompt: "使用 $rename-chat 重命名主聊天。"
 policy:
   allow_implicit_invocation: false
