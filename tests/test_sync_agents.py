@@ -13,10 +13,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SYNC_SCRIPT = ROOT / "sync-agents.sh"
 REQUIRED_SHARED_SKILL_REFERENCES = {
-    "codex/rename-chat/SKILL.md": (
-        "git-worktree-list.md",
-        "worktree-chat-title.md",
-    ),
     "general/cleanup-worktree/SKILL.md": ("git-worktree-list.md",),
     "general/code-review/SKILL.md": (
         "git-remote-base-resolution.md",

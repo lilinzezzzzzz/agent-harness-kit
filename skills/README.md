@@ -57,8 +57,7 @@
 Codex 通过[接口分析配置](general/api-endpoint-analyzer/agents/openai.yaml)、[可维护性审查配置](general/code-maintainability-review/agents/openai.yaml)
 和[标题配置](codex/rename-chat/agents/openai.yaml)关闭隐式调用。其他客户端若不读取该配置，依靠技能描述和正文限定范围。
 
-普通拟标题、改名和摘要请求不套用工作区标签，也不自动转向主会话。手动调用标题技能后，
-主工作树用 `[primary]`，关联工作树用当前 Git 分支名。只要求拟标题时不写入。
+普通拟标题、改名和摘要请求不触发重命名技能，也不自动转向主会话。只要求拟标题时不写入。
 Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)和技能内的调用条件，技能仍可能出现在自动发现列表里。
 
 ### 审查范围
@@ -135,7 +134,7 @@ skills/
 
 共享规则统一维护在 `skills/_shared/`，例如
 [远端 base 解析](_shared/git-remote-base-resolution.md)和
-[工作树聊天标题](_shared/worktree-chat-title.md)。共享规则路径以引用它的文档所在目录为准。
+[Git 工作树列表](_shared/git-worktree-list.md)。共享规则路径以引用它的文档所在目录为准。
 从 `SKILL.md` 引用时，仓库中用 `../../_shared/`，平铺安装后用 `../_shared/`。
 从 `references/` 内的文件引用时，两种路径都需要多一级 `../`。在文档中注明
 对应路径，技能文件即可原样同步。
