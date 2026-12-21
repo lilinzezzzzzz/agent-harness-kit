@@ -291,8 +291,8 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   普通接口开发、排错、评审和调用链分析照常处理，不自动启用该技能。
 - 用 `current-workspace-context` 查看当前工作区，完整查询默认尝试安全快进当前分支。只查目录、分支、改动状态或工作树名单时保持只读。开发、审查和提交中的例行 Git 检查不启动该技能。
 - 评估清理候选或清理工作树用 `cleanup-worktree`。候选盘点只读，删除工作树和分支以明确确认的范围为准。
-- 仅手动调用 [`$rename-chat`](skills/codex/rename-chat/SKILL.md)（Codex）或
-  [`/rename-conversation`](skills/antigravity/rename-conversation/SKILL.md)（Antigravity）时启用工作区标题规则。
+- 仅手动调用 [`$rename-chat`](skills/codex/rename-chat/SKILL.md)（Codex，带工作区标题规则）或
+  [`/rename-conversation`](skills/antigravity/rename-conversation/SKILL.md)（Antigravity）时启用对应重命名流程。
   从侧边会话直接调用默认操作所属主会话。普通拟标题或改名请求按原意处理。
 - 普通的“review 一下”默认用 `code-review`，按上下文审查本次修复、指定文件、单个提交或给定差异。
   完整快照可选未暂存改动（含未被忽略的未跟踪文件）、暂存区或用户指定基线的完整分支。
