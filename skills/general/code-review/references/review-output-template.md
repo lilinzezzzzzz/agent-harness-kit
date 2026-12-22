@@ -6,7 +6,7 @@ Report issues to address and optional improvements separately. Preserve evidence
 
 ## Findings
 
-Order findings by severity, then impact. Use one item per root cause. For a delta, explain what the change introduced, worsened or now relies on. Show the dependency or increased impact for an existing defect. Exclude unrelated historical issues and avoid attributing origin without comparison evidence.
+Order findings by severity, then impact. Use one item per root cause. For a delta, explain what the change introduced, worsened or now relies on. For [incomplete coverage of a contract](./review-risk-checklist.md#exclusions), show which obligation changed, why it applies to the unchanged path and how that path violates it. Show the dependency or increased impact for an existing defect. Exclude unrelated historical issues and avoid attributing origin without comparison evidence.
 
 A finding must connect the reviewed code or change to a reachable trigger or concrete maintenance scenario, an incorrect outcome or material risk, and inspected evidence. For maintainability issues, explain how the structure increases the chance of missed updates, inconsistency, or future defects. A size metric or style preference is insufficient. Static reasoning can establish a finding without an executed reproduction. If the core trigger or causal link is only hypothetical, use Open Questions instead. Cite the smallest relevant code location in the reviewed version.
 

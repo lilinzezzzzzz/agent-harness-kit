@@ -5,7 +5,7 @@
 | 套件 | 评估目标 | 场景 |
 | --- | --- | --- |
 | [Agent 行为](agent-behavior/README.md) | 个人规则、授权、技能选择与交付 | E1–E5、完整场景库、SDK 验收 |
-| [代码审查](code-review/README.md) | 缺陷识别、证据边界、误报、复核范围与跨场景泛化 | E6–E9、R1–R7 |
+| [代码审查](code-review/README.md) | 缺陷识别、证据边界、误报、复核范围、跨场景泛化与跨文件依赖发现 | E6–E9、R1–R15 |
 | [PR/MR 工作流](pr-mr-workflow/README.md) | 分支、发布授权与异常恢复 | 本地 Git 回归、模拟平台场景 |
 
 保留原题号。E5 与 E6 共用[配送费用](shared/fixtures/fees.md)，各自的请求和判据随套件维护。

@@ -14,6 +14,7 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 - For a consequential decision, vary the condition that selects the branch. Would a nearby valid operation still succeed? Would the opposite branch still enforce its limits? Check which existing values or relationships must survive either outcome.
 - Do empty, omitted and boundary inputs produce the contracted outcomes?
 - Did defaults, fallbacks, control flow, state transitions, or shared helpers change for existing callers?
+- If the same inputs now yield a different result, what binds a preview or prior decision to the eventual action? Check what tokens, snapshots or invalidation actually protect. For cached results, verify when reuse remains valid.
 - Did any public API, persisted format, message schema, configuration contract, or mixed-version behavior change?
 - Can old and new readers, writers, producers, and consumers coexist during rollout and rollback?
 - Were affected tests, schemas and documentation kept aligned?
@@ -57,4 +58,4 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 - Do not split one root cause into multiple findings unless remediation differs.
 - Do not recommend broad refactors unrelated to the changed risk surface.
 - Evaluate the failure behavior and existing controls, not the presence of a particular mechanism. Missing a circuit breaker, lock, or fallback is not itself a defect if the required boundary is already enforced appropriately.
-- Keep speculative concerns out of findings. In a delta review, report a pre-existing issue only if the change worsens or depends on it. When reviewing a function or file directly, assess the behavior in scope without claiming it was newly introduced.
+- Keep speculative concerns out of findings. In a delta review, report a pre-existing issue only if the change worsens or depends on it. An incomplete implementation of a new or expanded contract is an introduced defect when a reachable unchanged path falls under that contract and violates it. When reviewing a function or file directly, assess the behavior in scope without claiming it was newly introduced.
