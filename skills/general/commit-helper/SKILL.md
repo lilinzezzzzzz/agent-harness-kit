@@ -67,6 +67,7 @@ Commit message 的 subject 和 body 默认使用中文，`type` 和 `scope` 默�
    - For Conventional Commits, determine `type`, optional `scope`, optional breaking-change marker `!`, `subject`, optional `body`, and optional footers. Otherwise use the applicable format.
 
 4. Check commit quality.
+   - When delivery depends on a review or you claim review coverage, check the candidate and resulting commit using `../../_shared/reviewed-delivery.md` in the repository or `../_shared/reviewed-delivery.md` after installation.
    - Recheck the branch, HEAD and upstream before committing. If another session changed them, stop the affected write and reassess the scope. Do not switch back or repair tracking on its behalf.
    - Check that the selected change set supports a coherent message; before committing, ensure the final staged diff represents one authorized concern and the message describes it. Do not include unrelated staged changes.
    - Check whether the change is breaking, revert-like, dependency-only, test-only, docs-only, or mixed.

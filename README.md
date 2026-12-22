@@ -120,7 +120,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
   （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。Codex 和 OpenCode 按模板管理配置键，保留本机独有键
 - **[api-endpoint-analyzer](skills/general/api-endpoint-analyzer/SKILL.md)** 仅手动触发，分析接口契约、调用链、业务结果和错误处理
 - **cleanup-worktree**: 只读盘点 Git 工作树及其兼容链接，按确认范围移除工作树、链接和对应本地、远端分支
-- **[code-review](skills/general/code-review/SKILL.md)** 综合审查代码和测试，支持局部复核与完整 Git 快照审查
+- **[code-review](skills/general/code-review/SKILL.md)** 综合审查未提交改动、分支和反馈后的增量，支持定向复核
 - **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
 - **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 聚焦当前改动的提交推送与同仓库 PR/MR 发布（GitHub 支持直接合并，GitLab 创建或复用并核验后结束），双平台均支持已合并收尾
@@ -295,7 +295,8 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   [`/rename-conversation`](skills/antigravity/rename-conversation/SKILL.md)（Antigravity）时启用对应重命名流程。
   从侧边会话直接调用默认操作所属主会话。普通拟标题或改名请求按原意处理。
 - 普通的“review 一下”默认用 `code-review`，按上下文审查本次修复、指定文件、单个提交或给定差异。
-  完整快照可选未暂存改动（含未被忽略的未跟踪文件）、暂存区或用户指定基线的完整分支。
+  未提交审查看本地最终状态，分支审查默认基于最新远程目标分支检查已提交差异，增量审查看指定版本以来的新改动。
+  [跨版本核对](skills/README.md#跨版本核对)覆盖合并兼容性、历史重写、历次反馈和交付版本变化。
 - 普通可维护性问题直接回答。需要专项审查时，手动选择技能或输入 `$code-maintainability-review 检查本次改动`。
   若还要查回归、风险或测试缺口，直接用 `code-review`。
   两者共用一份清单。见[审查范围](skills/README.md#审查范围)。
