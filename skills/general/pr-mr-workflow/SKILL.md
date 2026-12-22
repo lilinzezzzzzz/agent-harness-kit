@@ -36,6 +36,7 @@ description: 提交并推送当前代码改动以创建或复用同仓库 GitHub
 - 仅对同仓库 PR/MR 执行写入；跨仓库 fork、目标冲突或来源不明时保留只读结果并说明限制。
 - 新建或起草时复用用户明确指定的 base；缺失时列出有依据的候选和推荐理由，等待确认后再抓取或比较，不从 upstream 或默认分支推断同意。已有 PR/MR 直接使用其真实目标。
 - 比较或同步前按共享基线规则核实远端新鲜度（仓库中读 `../../_shared/git-remote-base-resolution.md`，平铺安装后读 `../_shared/git-remote-base-resolution.md`），以核验后的提交 SHA 为准。缓存降级仅限获准范围内的分析，发布、合并或收尾前须核实实时远端状态。
+- 发布或合并以审查结果为条件，或要说明交付版本已审时，按共享规则核对审查版本和实际交付内容（仓库中读 `../../_shared/reviewed-delivery.md`，平铺安装后读 `../_shared/reviewed-delivery.md`）。沿用现有授权和平台边界。
 
 ## 操作边界
 

@@ -22,6 +22,8 @@ README.md 面向人类、AGENTS.md 面向 coding agent
 ### 代码审查与可维护性检查
 
 普通的“review 一下”默认用 [`$code-review`](skills/general/code-review/SKILL.md) 综合审查，已包含可维护性。
+需要明确版本时可说“审查全部未提交改动”“审查这个 MR”或“只看上次送审后到当前工作区的新增改动”。
+“再 review 一下”沿用原范围重新审查。“只看上次完整送审后新增的改动，逐条核实 MR 评论”从对应的送审版本开始。详见[审查范围](skills/README.md#审查范围)。
 普通可维护性问题直接提问。需要只读专项审查时，手动调用 [`$code-maintainability-review`](skills/general/code-maintainability-review/SKILL.md)。
 
 ```text

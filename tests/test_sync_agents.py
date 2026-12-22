@@ -17,12 +17,19 @@ REQUIRED_SHARED_SKILL_REFERENCES = {
     "general/code-review/SKILL.md": (
         "git-remote-base-resolution.md",
         "code-quality-review-checklist.md",
+        "reviewed-delivery.md",
     ),
     "general/code-maintainability-review/SKILL.md": (
         "code-quality-review-checklist.md",
     ),
-    "general/commit-helper/SKILL.md": ("git-remote-base-resolution.md",),
-    "general/pr-mr-workflow/SKILL.md": ("git-remote-base-resolution.md",),
+    "general/commit-helper/SKILL.md": (
+        "git-remote-base-resolution.md",
+        "reviewed-delivery.md",
+    ),
+    "general/pr-mr-workflow/SKILL.md": (
+        "git-remote-base-resolution.md",
+        "reviewed-delivery.md",
+    ),
 }
 
 

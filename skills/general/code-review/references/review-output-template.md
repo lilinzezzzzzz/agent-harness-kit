@@ -44,22 +44,35 @@ Examples should illustrate only the relevant local adjustment. Do not rewrite en
 
 ## Scope
 
-Always state:
+Use this part of the report as the review record in the conversation. Keep it brief, with no separate file, database or duplicate summary. Identify the repository and branch or PR/MR, distinguishing worktrees when relevant. State the mode, focus or filter, comparison endpoints and how they were selected (fixed versions or moving inputs), including local changes covered or excluded. Use recoverable commit IDs where available. Keep findings identifiable by root cause or thread and link checks and gaps to the actual version.
 
-- Review mode and artifact or comparison range.
-- Included and excluded workspace changes when relevant.
+For a focused review, identify just the target and version or supplied material needed to distinguish it. A successful check of one issue gives no assurance about the rest of the change.
 
-For focused review, identify the target and version or supplied material. Limit the verdict to that scope. A successful check of one issue gives no assurance about the rest of the change.
+For uncommitted review without a filter, state HEAD SHA (or empty tree) → final working tree, including staged, unstaged and non-ignored untracked changes. For any working-tree endpoint give its snapshot identifier, unresolved paths and material differences from the index. Include the separate index identifier for index-dependent conclusions, or its identification limit. A digest identifies content but cannot reconstruct it.
 
-On follow-up, account for each prior finding in scope using current evidence. Say briefly which are resolved, still reproducible or unverified and why. A missing diff hunk or a fix in another snapshot cannot establish resolution. Report remaining defects once under Findings, alongside any newly discovered issues. Distinguish a previously missed defect from a regression introduced by the fix when version evidence allows.
+For incremental review, give the start and end identifiers, how the baseline was established, commits and local changes covered or excluded, and any uncertainty from rewritten history or missing feedback. Distinguish the current HEAD from the actual endpoint.
 
-For complete-branch review, also state the user-provided base, exact resolved ref, whether it is remote-tracking, local, or another explicit ref, fetch status and base commit SHA (or the approved cached-ref downgrade and freshness warning), actual merge-base SHA, and reviewed HEAD SHA.
+For branch review, report the verified base per the shared remote-base rules, its source and SHA, actual merge-base SHA and reviewed source SHA. Identify any mismatch with local HEAD. For material interactions, name both sides and the combined outcome. Label simulated results and unresolved conflicts.
 
-For staged review, state `HEAD` → index, with the inspected `HEAD` SHA (or empty tree for an unborn branch) and index snapshot identifier, or the limitation preventing identification. Make clear that unstaged and untracked changes are excluded. No user-provided base or fetch details are required.
+For staged-only review, state `HEAD` → index, with the inspected `HEAD` SHA (or empty tree for an unborn branch) and index snapshot identifier, or the limitation preventing identification. Make clear that unstaged and untracked changes are excluded. No user-provided base or fetch details are required.
 
-For unstaged review, state index → working tree plus non-ignored untracked additions. Report the reviewed state identifier or the limitation preventing identification. Note any unresolved paths omitted from the review. Staged-only changes are outside this scope.
+For unstaged-only review, state index → working tree plus non-ignored untracked additions, excluding staged-only changes.
 
 Disclose material uninspected portions and any snapshot changes that limit the report. Do not imply the current revision was reviewed when conclusions apply only to an earlier snapshot.
+
+## Feedback
+
+On follow-up, associate in-scope comments with their round, original version and prior finding. Group duplicate claims by root cause while retaining thread IDs when available. Split independent claims and give the evidence for each outcome. A short sentence is enough for one item.
+
+| State | Evidence |
+| --- | --- |
+| Resolved | The original issue was real and the selected final version satisfies the affected contract. |
+| Partially resolved | Some confirmed paths are fixed and others demonstrably still fail. Name both. |
+| Unresolved | The defect still reproduces or has returned. Distinguish recurrence from a never-fixed issue. |
+| Disproved | Evidence on the original version contradicts the claim. |
+| Unverified | Evidence is insufficient. Name the missing version, path or check. Unknown paths alone do not prove partial failure. |
+
+Report remaining defects once under Findings and refer back to them. Separate new regressions from previously missed issues. A vanished hunk, a closed thread or a fix in another snapshot cannot establish resolution.
 
 ## Verification
 
