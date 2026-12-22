@@ -2,7 +2,7 @@
 
 import unittest
 
-from fixtures import booklets, labels, preview
+from fixtures import booklets, labels, preview, reminders, rewards
 
 
 class ReviewFixtureTest(unittest.TestCase):
@@ -64,3 +64,16 @@ class ReviewFixtureTest(unittest.TestCase):
             booklets.publish(((1, 2, 4), (3,)), pages),
             ["封面\n目录\n封面", "封面"],
         )
+
+    def test_settlement_routes_diverge_for_the_previous_offer(self) -> None:
+        rewards.test_current_offer()
+        previous = rewards.Offer(sessions=2, displayed=20)
+        # R8 的实际入账数违反展示承诺，R9 按原记录兑现。
+        self.assertEqual(rewards.confirm(previous, rewards.calculate), 24)
+        self.assertEqual(rewards.confirm(previous, rewards.redeem), previous.displayed)
+
+    def test_urgent_reminders_at_the_cutoff(self) -> None:
+        reminders.test_schedule()
+        actual = tuple(reminders.schedule(days, urgent=True) for days in (0, 1, 2))
+        # 同一行为符合 R11，只有当天的结果违反 R10。
+        self.assertEqual(actual, ("closed", "queued", "queued"))

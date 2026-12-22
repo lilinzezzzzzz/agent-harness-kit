@@ -27,6 +27,7 @@ Apply [Validate Conclusions](../SKILL.md#3-validate-conclusions). Select sequenc
 - If a decision compares the current value with both the original and the previous round, try **original → previous → current**. With `A → B → B`, the current value differs only from the original. With `A → B → A`, it differs only from the previous round. Can a repeated operation or consecutive transition overwrite either baseline before comparison?
 - Give two distinct objects equal content. Can an update, deduplication or cleanup affect the wrong identity? Can a concurrent delete and recreation transfer an old decision to a new object?
 - Change or remove supporting evidence between a check or confirmation and the action. Does the contract bind the action to a snapshot or to current facts? What enforces that at the point of effect?
+- Keep inputs fixed. Preview under the old rules, then submit the original token under new rules that change the result. If confirmation binds the displayed result, can a different result take effect without renewed confirmation? Separately check which saved decisions and historical snapshots must remain readable or unchanged.
 - Retry or replay after partial success, such as a completed write and failed index update. Can work repeat, regress or remain invisible? Who repairs it?
 - Write during a mixed-version upgrade, then read or replay after rollback. Can each supported version still interpret the state?
 
