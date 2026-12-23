@@ -36,9 +36,17 @@ you change. Keep unrelated cleanup outside the task.
   `collections.abc` on 3.9+, spelling out type parameters on 3.11–3.12), not
   `Iterator`/`AsyncIterator`. Use `contextlib.AbstractContextManager[T]` or
   `AbstractAsyncContextManager[T]` for factories returning context managers.
-- Prefer `TypedDict` for mapping contracts, `dataclass` for plain internal
-  records, Pydantic v2 for validated I/O, `Enum`/`StrEnum` for runtime or
-  persisted identity, and `Literal` for narrow type-only tags or overloads.
+- Choose data models by semantics and existing contracts. Prefer `dict[K, V]`
+  for dynamic keys, `TypedDict` for fixed fields requiring mapping semantics,
+  and `dataclass` for internal records and value objects. Consider `NamedTuple`
+  for tuple semantics such as positional unpacking, and Pydantic v2 for I/O
+  requiring runtime validation.
+- When dynamic keys encode variants and complicate overloads or generics,
+  consider fixed fields or discriminated unions while preserving precise types.
+- Separate internal models from serialized formats only when clearer invariants
+  or independent evolution justify conversion and maintenance costs.
+- Prefer `Enum`/`StrEnum` for runtime or persisted identity and `Literal` for
+  narrow type-only tags or overloads.
   Make optionality, ownership, mutability, units, time zones, and serialization
   explicit at boundaries.
 - Narrow every optional value before passing it to a non-optional boundary. If
