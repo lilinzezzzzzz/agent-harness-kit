@@ -176,7 +176,8 @@ class SyncAgentRulesTest(unittest.TestCase):
             ("general/code-maintainability-review", False),
             ("codex/rename-chat", False),
             ("general/cleanup-worktree", True),
-            ("general/current-workspace-context", True),
+            ("general/current-workspace-context", False),
+            ("general/create-worktree-init-script", False),
             ("general/pr-mr-workflow", True),
             ("general/commit-helper", True),
         ):
