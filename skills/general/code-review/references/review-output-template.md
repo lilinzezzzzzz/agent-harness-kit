@@ -74,9 +74,13 @@ On follow-up, associate in-scope comments with their round, original version and
 
 Report remaining defects once under Findings and refer back to them. Separate new regressions from previously missed issues. A vanished hunk, a closed thread or a fix in another snapshot cannot establish resolution.
 
+When rechecking a fix with relevant tests, briefly explain which assertion would catch the original failure and whether it also detects any direct regression. If no assertion covers the trigger, identify that gap. Distinguish a predicted test outcome from an observed run.
+
 ## Verification
 
-Briefly state what ran, which version it exercised (committed, staged or working tree) and the observed results. Flag differences from the reviewed or intended delivery version. For high-risk conclusions, distinguish scenarios exercised, behavior inferred from inspection and material gaps that remain. Test totals alone cannot establish coverage. If nothing ran, say so. Refer back to decisive checks already cited.
+Briefly state what ran, which version it exercised (committed, staged or working tree) and the observed results. Flag differences from the reviewed or intended delivery version. Distinguish execution from static reasoning and material gaps. A denied command, failed setup or skipped test cannot establish the claimed behavior. If nothing ran, say so.
+
+For consequential recommendations, distinguish the evidence for the original finding from any candidate experiment. State what changed in the experiment, which outcomes were checked and what remains unverified. If a proposal was only reasoned through, say so. Refer back to evidence already cited rather than repeating it. A successful simulation does not mean the fix was applied.
 
 ## Open Questions
 

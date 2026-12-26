@@ -295,6 +295,7 @@ Python 3.11+，离线运行。不会安装依赖、创建目标目录、写备�
   [`/rename-conversation`](skills/antigravity/rename-conversation/SKILL.md)（Antigravity）时启用对应重命名流程。
   从侧边会话直接调用默认操作所属主会话。普通拟标题或改名请求按原意处理。
 - 普通的“review 一下”默认用 `code-review`，按上下文审查本次修复、指定文件、单个提交或给定差异。
+  [综合审查](skills/README.md#综合审查流程)先核实正确性与风险，再检查可维护性并验证重要建议，最后统一报告。
   未提交审查看本地最终状态，分支审查默认基于最新远程目标分支检查已提交差异，增量审查看指定版本以来的新改动。
   [跨版本核对](skills/README.md#跨版本核对)覆盖合并兼容性、历史重写、历次反馈和交付版本变化。
 - 普通可维护性问题直接回答。需要专项审查时，手动选择技能或输入 `$code-maintainability-review 检查本次改动`。

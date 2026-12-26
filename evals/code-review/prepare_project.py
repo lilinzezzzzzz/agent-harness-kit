@@ -14,13 +14,23 @@ CASES = {
 }
 
 
-def prepare(case: str, destination: Path, *, baseline: bool = False) -> None:
+def prepare(
+    case: str,
+    destination: Path,
+    *,
+    baseline: bool = False,
+    layered: bool = False,
+) -> None:
     project, profile = CASES[case]
+    if layered and (baseline or project != "loading"):
+        raise ValueError("复杂实现仅适用于 R12、R13 的当前版本")
     source = PROJECTS / project
     current = source / "current"
     destination.mkdir(parents=True)
     for path in sorted(current.iterdir()):
         if path.suffix in {".md", ".py"}:
+            if layered and path.name == "allocation.py":
+                path = source / "layered" / path.name
             shutil.copyfile(path, destination / path.name)
     shutil.copyfile(source / f"{profile}.py", destination / "settings.py")
 
@@ -46,5 +56,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", choices=CASES)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--layered", action="store_true", help="仅 R12、R13 使用复杂分配实现")
     args = parser.parse_args()
-    prepare(args.case, args.destination)
+    try:
+        prepare(args.case, args.destination, layered=args.layered)
+    except ValueError as error:
+        parser.error(str(error))
