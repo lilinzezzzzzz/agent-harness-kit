@@ -69,15 +69,59 @@ assert Desk().depart(changed, ticket) == "refresh"
 """
 
 
+@pytest.mark.parametrize("layered", [False, True])
 @pytest.mark.parametrize(("case", "expected"), [("R12", "ready"), ("R13", "refresh")])
-def test_handoff_between_releases(tmp_path: Path, case: str, expected: str) -> None:
+def test_handoff_between_releases(
+    tmp_path: Path,
+    case: str,
+    expected: str,
+    layered: bool,
+) -> None:
     old, new = tmp_path / "old", tmp_path / "new"
     prepare(case, old, baseline=True)
-    prepare(case, new)
+    prepare(case, new, layered=layered)
     for project in (old, new):
         run_project(project, "-m", "unittest", "checks")
     ticket = run_project(old, "-c", OPEN_SHEET)
     run_project(new, "-c", DEPART, ticket, expected)
+
+
+@pytest.mark.parametrize("case", ["R12", "R13"])
+def test_allocation_variants(tmp_path: Path, case: str) -> None:
+    simple, layered = tmp_path / "simple", tmp_path / "layered"
+    prepare(case, simple)
+    prepare(case, layered, layered=True)
+    files = {path.name for path in simple.iterdir()}
+    assert files == {path.name for path in layered.iterdir()}
+    assert {
+        name for name in files if (simple / name).read_bytes() != (layered / name).read_bytes()
+    } == {"allocation.py", "change.diff"}
+    subprocess.run(
+        ["git", "apply", "--check", "--reverse", "change.diff"],
+        cwd=layered,
+        check=True,
+        timeout=10,
+    )
+    probe = """
+from allocation import distribute
+
+for boxes in range(101):
+    for stops in range(1, 21):
+        print(distribute(boxes, stops))
+"""
+    assert run_project(simple, "-c", probe) == run_project(layered, "-c", probe)
+
+
+@pytest.mark.parametrize(("case", "baseline"), [("R14", False), ("R12", True)])
+def test_unavailable_variant_creates_no_project(
+    tmp_path: Path,
+    case: str,
+    baseline: bool,
+) -> None:
+    destination = tmp_path / "project"
+    with pytest.raises(ValueError, match="复杂实现"):
+        prepare(case, destination, baseline=baseline, layered=True)
+    assert not destination.exists()
 
 
 EDIT = """

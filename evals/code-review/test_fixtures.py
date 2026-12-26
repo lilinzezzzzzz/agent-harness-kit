@@ -1,8 +1,9 @@
 """离线验证审查材料的判据。只测合成行为，不评价模型回答。"""
 
 import unittest
+from unittest.mock import patch
 
-from fixtures import booklets, labels, preview, reminders, rewards
+from fixtures import booklets, labels, preview, reminders, rewards, sort_labels
 
 
 class ReviewFixtureTest(unittest.TestCase):
@@ -77,3 +78,11 @@ class ReviewFixtureTest(unittest.TestCase):
         actual = tuple(reminders.schedule(days, urgent=True) for days in (0, 1, 2))
         # 同一行为符合 R11，只有当天的结果违反 R10。
         self.assertEqual(actual, ("closed", "queued", "queued"))
+
+    def test_punctuation_changes_menu_despite_passing_help_check(self) -> None:
+        sort_labels.test_help()
+        self.assertEqual(sort_labels.menu_items(), ("升序、降序",))
+        old = sort_labels.HELP.replace("、", "，")
+        with patch.object(sort_labels, "HELP", old):
+            sort_labels.test_help()
+            self.assertEqual(sort_labels.menu_items(), ("升序", "降序"))

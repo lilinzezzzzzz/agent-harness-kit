@@ -155,11 +155,15 @@ def getLevel(userId: str) -> str:
 @unittest.skipUnless(shutil.which("codex"), "需要支持 debug prompt-input 的 Codex CLI")
 class CodexDiscoveryTest(unittest.TestCase):
     def test_manual_skills_are_excluded_from_implicit_discovery(self) -> None:
-        manual = ("api-endpoint-analyzer", "code-maintainability-review", "rename-chat")
+        manual = (
+            "api-endpoint-analyzer",
+            "code-maintainability-review",
+            "current-workspace-context",
+            "rename-chat",
+        )
         automatic = (
             "code-review",
             "cleanup-worktree",
-            "current-workspace-context",
             "pr-mr-workflow",
             "commit-helper",
         )
