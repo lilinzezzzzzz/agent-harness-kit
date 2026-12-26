@@ -18,7 +18,7 @@ from a default needs an impact assessment, not an automatic finding.
 ## 2. Responsibilities and Abstraction
 
 - Does a function, class, or module combine unrelated responsibilities that change for different business reasons?
-- Does an abstraction establish a useful semantic boundary, or merely add navigation, forwarding, and concepts to understand?
+- Check for **overengineering**. What responsibility, invariant, or supported requirement justifies the extra layers? Could a simpler design preserve it with fewer concepts, forwarding calls, or files to navigate?
 - Keep simple logic used at one call site at that site by default. Recommend extraction when a named boundary materially improves reading, isolates a responsibility, enforces an invariant, or satisfies an interface; single use alone is not a reason to inline a useful boundary.
 - Do frameworks, configuration options, extension points, wrappers, or design patterns serve actual callers and supported requirements, or only speculative future reuse?
 
@@ -37,7 +37,12 @@ from a default needs an impact assessment, not an automatic finding.
 ## 5. Dependencies and Cost of Change
 
 - Are inputs, outputs, dependencies, and side effects explicit enough to understand the behavior at the relevant boundary?
-- Does the path depend on hidden global state, call order, implicit initialization, or details owned by another layer?
+- Does the path depend on hidden global state, call order, or implicit initialization?
+- Check for **excessive coupling**. Which dependencies force otherwise independent components to change together?
+  - Do circular dependencies force modules to coordinate initialization or prevent either module from being used independently?
+  - Does the dependency direction violate an established layer boundary or make business rules depend on another layer's implementation details?
+  - Does an overly broad interface expose internal structures or require callers to supply data unrelated to the operation? Which internal changes would affect those callers?
+  - Who can mutate a shared object? Can one component silently change another's inputs or force it to account for the order of writes?
 - For a representative business change, which locations must be understood and edited together? Does the structure make inconsistent updates or fault diagnosis likely?
 - Can important logic be understood and verified independently? If verification is difficult, identify the responsibility or dependency causing it rather than treating testability alone as proof of a design defect.
 
