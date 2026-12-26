@@ -2,3 +2,6 @@ interface:
   display_name: "current-workspace-context"
   short_description: "完整查询当前工作区时尝试安全快进当前分支，单项查询只读"
   default_prompt: "使用 $current-workspace-context 查看当前工作区，若工作树干净且仅落后于上游则快进当前分支，并列出其他工作树。"
+
+policy:
+  allow_implicit_invocation: false

@@ -44,9 +44,9 @@
 | 仅写提交信息或 PR/MR 文案 | 分别用 `commit-helper` 或 `pr-mr-workflow`。不得据此提交或发布 |
 | “总结本次开发”“排查这个 CI 测试失败” | 无 PR/MR 任务时直接处理，不启动 `pr-mr-workflow` |
 | 创建 PR/MR 或检查状态 | `pr-mr-workflow` 查看状态只读，创建远端草稿属于发布。GitLab 创建或复用 MR 后核验并结束 |
-| “当前分支是什么”“列出工作树” | `current-workspace-context` 只回答所问。其他任务内部的 Git 检查不额外触发本技能 |
+| “当前分支是什么”“列出工作树” | Codex 直接回答，不自动调用 `current-workspace-context`。其他任务内部的 Git 检查不额外触发本技能 |
 | “哪些工作树可以清理” | `cleanup-worktree` 只列候选和理由，不执行删除 |
-| “帮我写一个工作树初始化脚本” | `create-worktree-init-script` 默认给出清单和脚本草案，明确要求写入或更新时才落盘，不创建工作树 |
+| `$create-worktree-init-script 帮我写一个工作树初始化脚本` | `create-worktree-init-script` 默认给出清单和脚本草案，明确要求写入或更新时才落盘，不创建工作树 |
 | 创建工作树 | Codex 用 `codex-create-worktree`，其他助手用 `create-worktree`。两个入口共用[创建脚本](_shared/create-worktree.sh)和[工作树核验脚本](_shared/worktree-link.py) |
 | 清理工作树 | 执行前核对实际路径和可选的管理目录链接。删除链接、本地或远端分支须在确认范围内 |
 
@@ -60,6 +60,7 @@
 在客户端手动选择技能，或明确点名要求使用该技能。仅讨论技能、引用示例或在材料中出现技能名均不算调用。
 Codex 通过[接口分析配置](general/api-endpoint-analyzer/agents/openai.yaml)、[可维护性审查配置](general/code-maintainability-review/agents/openai.yaml)
 和[标题配置](codex/rename-chat/agents/openai.yaml)关闭隐式调用。其他客户端若不读取该配置，依靠技能描述和正文限定范围。
+Codex 的 `$current-workspace-context` 和 `$create-worktree-init-script` 也仅供手动调用。普通工作区查询和初始化脚本请求直接处理，不自动加载这两个技能。
 
 普通拟标题、改名和摘要请求不触发重命名技能，也不自动转向主会话。只要求拟标题时不写入。
 Antigravity 使用[手动斜杠命令](https://antigravity.google/docs/skills/)和技能内的调用条件，技能仍可能出现在自动发现列表里。
