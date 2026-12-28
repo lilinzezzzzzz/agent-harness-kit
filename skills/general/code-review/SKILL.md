@@ -97,7 +97,6 @@ For a proven non-behavioral change such as punctuation in display-only text, a b
   - Python backend, FastAPI, Pydantic, SQLAlchemy, Alembic, or workers → [references/python-backend-review-checklist.md](./references/python-backend-review-checklist.md)
   - Persistence, caches, indexes, state transitions, multi-step workflows, shared derived results, significant side effects or state with distinct sources, identities or versions → [references/stateful-systems-review-checklist.md](./references/stateful-systems-review-checklist.md)
   - Redis or cache-backed data access → [references/redis-cache-review-checklist.md](./references/redis-cache-review-checklist.md)
-  - Prompts, tools, retrieval, embeddings, streaming, or agents → [references/llm-rag-review-checklist.md](./references/llm-rag-review-checklist.md)
 
 #### 3. Validate Conclusions
 

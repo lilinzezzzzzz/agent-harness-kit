@@ -1,7 +1,7 @@
 #:schema https://developers.openai.com/codex/config-schema.json
 
 # 个人主力模型。同步前确认目标账户和客户端可选用该模型。
-model = "gpt-6.3-astra"
+model = "gpt-6.2-sol"
 
 # 保留日常推理档位，便于同条件比较不同版本的规则和技能。
 model_reasoning_effort = "high"

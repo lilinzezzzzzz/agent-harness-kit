@@ -42,7 +42,7 @@ Codex 的[配置模板](../configs/codex/README.md)另行控制项目指令自�
 | 路径 | 用途 |
 | --- | --- |
 | [baseline.md](baseline.md) | always-on 入口：通用协作原则、限定技术范围的工程规则和 reference 加载路由 |
-| [references/](references/) | 仅用于工程任务的按需细则，涵盖执行、验证、语言、后端、数据库、AI/RAG 和 Git 等领域 |
+| [references/](references/) | 仅用于工程任务的按需细则，涵盖工作流、语言、应用和数据库 |
 | [reference-loading-test-prompts.md](reference-loading-test-prompts.md) | 用于人工回归规则路由、加载范围和执行行为的提示词 |
 
 `baseline.md` 分为 `General Collaboration` 和 `Engineering Work` 两层。
@@ -91,7 +91,6 @@ assistant 先判断当前任务部分是否属于工程范围，再按受影响�
 | [languages/](references/languages/) | 使用哪种语言、运行时和工具链 | [Python](references/languages/python.md) · [Go](references/languages/golang.md) · [JavaScript / TypeScript](references/languages/javascript-typescript.md) |
 | [application/](references/application/) | 用户交互、调用方契约和服务执行各保证什么 | [Web 界面](references/application/web-ui.md) · [HTTP API](references/application/http-api.md) · [服务可靠性](references/application/service-reliability.md) |
 | [database/](references/database/) | 如何读写、诊断性能和演进数据结构 | [访问与事务](references/database/access.md) · [查询性能](references/database/query-performance.md) · [结构与迁移](references/database/schema.md) |
-| [ai/](references/ai/) | 如何约束模型行为、检索证据和评估结果 | [模型应用](references/ai/applications.md) · [检索与索引](references/ai/rag.md) |
 
 分组只用于组织文件，不代表整组加载。加载表和 reference 内部交叉引用使用
 相对于本段规则显式 `Reference root` 的完整路径，例如
@@ -113,8 +112,8 @@ assistant 先判断当前任务部分是否属于工程范围，再按受影响�
   调用稳定的接口不自动触发后端规则，修改 HTTP 契约或服务重试时分别追加对应文件。
 - 常规批量查询使用访问与事务规则。出现宽行排序、临时文件增长或执行计划分析时
   追加查询性能规则。决定修改索引时再纳入结构与迁移规则。
-- 固定输入的提示词评估只涉及模型应用。纯知识索引维护可单独加载检索规则。
-  端到端 RAG 同时涉及检索和生成时组合两份文件。
+- 评估本地算法测试结果时使用验证规则。若还要检查外部服务调用的授权或重试，
+  再加载服务可靠性规则。
 
 ## 同步
 

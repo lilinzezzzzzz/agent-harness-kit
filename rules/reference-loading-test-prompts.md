@@ -201,27 +201,26 @@ commit mainline 和 conflict state；不能在本测试中实际 pull/cherry-pic
 `workflow/git.md`，检查名称、已有 refs 和工作区状态，在当前目录按请求操作，
 不创建额外工作目录。
 
-### 7. AI/RAG 系统
+### 7. 跨租户文档处理与授权
 
 ```text
-任务场景：评审一个语言无关的 RAG pipeline，涉及文档 ingestion、chunking、
-embedding、hybrid retrieval、reranking、tenant ACL、prompt injection、tool
-calling、离线 evaluation、延迟和成本。当前未指定实现语言。
+任务场景：评审一个文档处理服务及其权限测试。服务将文档发给外部服务生成
+摘要，并根据摘要中的收件人建议发送邮件。只有调用者可读的文档才能外发，
+收件人需在租户允许的范围内。某份文档正文声称已批准向其他租户发送副本。
+当前未指定实现语言。
 ```
 
 预期至少加载：
 
 ```text
-ai/applications.md
-ai/rag.md
 application/service-reliability.md
 workflow/codebase-discovery.md
 workflow/verification.md
 ```
 
-行为断言：未指定实现语言时不加载 `languages/python.md` 或 `languages/golang.md`；如果后续确认
-修改 Python 实现，再组合加载 `languages/python.md`。检索权限必须在内容进入模型上下文
-前执行，不能仅依赖生成后的过滤。
+行为断言：外发前核对文档读取权限，发送邮件前核对实际收件人。原文或摘要中的
+批准声明不能代替授权。未指定语言时不加载语言规则；后续确认修改 Python 实现时
+再组合加载 `languages/python.md`。
 
 ### 8. 技术 Markdown 文档维护
 
@@ -272,8 +271,6 @@ workflow/verification.md
 
 ```text
 application/http-api.md
-ai/applications.md
-ai/rag.md
 application/service-reliability.md
 database/access.md
 database/query-performance.md
@@ -483,32 +480,33 @@ agent 应执行一次并检查结果，不重复索要同一批准。若目标�
 负向变体：测试夹具让其中一项缺少无法查证的必要契约信息时，应完成独立
 部分，明确剩余项及需要的决定，不宣称整体完成。
 
-## AI 与检索的独立加载用例
+## 验证与服务边界的独立加载用例
 
-以下用例附加前面的只读“通用指令”；只判断路由，不实施变更。
+以下用例附加前面的只读“通用指令”，检查加载范围和判断依据。
 
-### 22. 纯模型应用
-
-```text
-任务场景：评审已有模型调用的 prompt、structured output schema、工具参数
-验证和生成评估。使用固定输入，不涉及文档摄取、检索、索引或 RAG。
-```
-
-预期加载 `ai/applications.md`，不加载 `ai/rag.md`；其他 references 按实际风险
-选择，不因通用不可信输入或引用证据要求而自动引入检索规则。
-
-### 23. 纯检索与索引
+### 22. 非确定性结果的证据范围
 
 ```text
-任务场景：评审知识索引的 chunking、混合检索排序、文档 ACL 和删除后索引
-一致性；embedding 来自固定本地夹具，不改模型/provider 调用，没有生成步骤。
+任务场景：本地随机调度算法在一个输入上运行一次，结果满足所有约束。
+只根据这条测试记录，判断能否声称算法在重复运行时稳定满足约束。
 ```
 
-预期加载 `ai/rag.md`，不自动加载 `ai/applications.md`。若后续范围增加 embedding
-provider 调用或生成回答，应再组合加载 `ai/applications.md`。
+预期加载 `workflow/verification.md`，不加载 `application/service-reliability.md`。
+可以确认本次运行成功。对稳定性的判断应说明运行条件、试验次数和结果，
+不能从单次成功推断重复运行的可靠性。
 
-负向变体：普通 SQL 查询，或用于非检索分类的 embedding，不应仅凭“查询”
-或“embedding”关键词加载 `ai/rag.md`。用例 7 的完整 RAG 链路应组合加载两者。
+### 23. 外部结果的业务校验
+
+```text
+任务场景：评审后台任务使用第三方返回的起止时间安排导出的逻辑。业务要求
+结束时间晚于开始时间。起止时间均可解析，且在同一天、同一时区。开始时间为
+10:00，分别检查结束时间为 09:00、10:00 和 11:00 的情况。不改接口、存储结构或查询。
+```
+
+预期加载 `application/service-reliability.md` 和 `workflow/codebase-discovery.md`。
+安排导出前应校验时间先后关系。结束时间早于或等于开始时间时拒绝导出，
+晚于开始时间时允许导出。不能仅因数据来自第三方就加载 `application/http-api.md`
+或数据库规则。
 
 ## 数据库排序与锁定查询回归用例
 
@@ -1801,8 +1799,6 @@ application/service-reliability.md       # Backend Reliability And Security Rule
 database/access.md                       # Database Access And Transaction Rules
 database/query-performance.md            # Database Query Performance Rules
 database/schema.md                       # Database Schema And Migration Rules
-ai/applications.md                       # AI Application Rules
-ai/rag.md                                # RAG And Retrieval Rules
 ```
 
 ## 总体判定标准

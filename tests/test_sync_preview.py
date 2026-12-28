@@ -86,6 +86,8 @@ class PreviewTest(unittest.TestCase):
         skills = self.codex / "skills"
         (refs / "workflow/git.md").write_text("custom", encoding="utf-8")
         (refs / ".local").write_text("private", encoding="utf-8")
+        obsolete = skills / "code-review/references/obsolete-checklist.md"
+        obsolete.write_text("obsolete", encoding="utf-8")
         (skills / "commit-helper/SKILL.md").unlink()
         (skills / "_shared/local").mkdir()
         for name in ("my-tool", "create-pr-or-mr", "pr-workflow"):
@@ -96,6 +98,7 @@ class PreviewTest(unittest.TestCase):
         detail = self.sync("--dry-run", "codex")
         self.assertIn("UPDATE    'references/workflow/git.md'", detail)
         self.assertIn("DELETE    'references/.local'", detail)
+        self.assertIn(f"DELETE    '{obsolete.relative_to(self.codex)}'", detail)
         self.assertIn("ADD       'skills/commit-helper/SKILL.md'", detail)
         self.assertIn("DELETE    'skills/_shared/local'", detail)
         self.assertIn("RETIRED   'skills/create-pr-or-mr'", detail)
@@ -115,6 +118,7 @@ class PreviewTest(unittest.TestCase):
         self.assertTrue((skills / "create-pr-or-mr/SKILL.md").exists())
         self.assertEqual((skills / "pr-workflow/SKILL.md").read_text(encoding="utf-8"), "local")
         self.assertFalse((refs / ".local").exists())
+        self.assertFalse(obsolete.exists())
 
     def test_skill_renames_preserve_retired_and_custom_skills(self) -> None:
         renames = {

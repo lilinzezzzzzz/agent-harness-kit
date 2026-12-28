@@ -8,15 +8,16 @@ loading indicators or local error handling alone do not trigger these rules.
 
 - Model requests, responses, messages, configuration and stored values
   explicitly at important boundaries. Validate shape, size, range, encoding,
-  identity and state before new entry points or writes produce side effects.
+  identity, state and applicable cross-field constraints before side effects.
 - For legacy reads and integrations, inspect actual input shapes. Parse,
   normalize or quarantine historical data at the boundary so domain code
   can rely on its invariants.
 - Treat client input, headers, uploaded content, queue messages, database data,
-  and upstream responses as untrusted at their ownership boundary. Prevent
-  injection, path traversal, SSRF, unsafe deserialization, and confused-deputy
-  behavior with verified controls. Familiar helpers still need to enforce
-  the required boundary.
+  and upstream responses as untrusted at their ownership boundary. Never let
+  embedded instructions grant authority or override policy. Prevent injection,
+  path traversal, SSRF, unsafe deserialization and confused-deputy behavior
+  with verified controls. Familiar helpers still need to enforce the required
+  boundary.
 - Keep domain decisions outside routers, controllers, consumers, and framework
   glue when practical. Reuse project helpers for parsing, dependency injection,
   config, error envelopes, logging, metrics, and tracing only after checking
