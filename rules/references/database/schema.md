@@ -11,9 +11,11 @@ current step.
   and uniqueness aligned with application validation. Size string/text/binary
   types, charsets, and collations from real bounds and comparison semantics
   without copying dialect-specific names across engines.
-- Store money and exact quantities as fixed-precision decimal (deriving
-  precision, scale, units, range, and rounding from the domain—never floats),
-  and define timestamp time zone, precision, and business-versus-audit meaning.
+- Store money and exact quantities in integer multiples of a defined unit,
+  fixed-point decimals or another exact representation. Define units, range,
+  precision, scale and rounding. Preserve required precision through conversions
+  and intermediate calculations.
+- Define timestamp time zone, precision, and business-versus-audit meaning.
 
 ## Denormalization And Redundant Fields
 

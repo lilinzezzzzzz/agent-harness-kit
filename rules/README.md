@@ -87,7 +87,7 @@ assistant 先判断当前任务部分是否属于工程范围，再按受影响�
 
 | 目录 | 负责的问题 | 独立加载的文件 |
 | --- | --- | --- |
-| [workflow/](references/workflow/) | 如何调查、推进和验收变更 | [代码调查](references/workflow/codebase-discovery.md) · [执行与恢复](references/workflow/execution.md) · [验证](references/workflow/verification.md) · [Git](references/workflow/git.md) · [技术 Markdown](references/workflow/markdown-documentation.md) |
+| [workflow/](references/workflow/) | 如何调查、推进和验收变更 | [代码调查](references/workflow/codebase-discovery.md) · [执行与恢复](references/workflow/execution.md) · [验证](references/workflow/verification.md) · [Git](references/workflow/git.md) |
 | [languages/](references/languages/) | 使用哪种语言、运行时和工具链 | [Python](references/languages/python.md) · [Go](references/languages/golang.md) · [JavaScript / TypeScript](references/languages/javascript-typescript.md) |
 | [application/](references/application/) | 用户交互、调用方契约和服务执行各保证什么 | [Web 界面](references/application/web-ui.md) · [HTTP API](references/application/http-api.md) · [服务可靠性](references/application/service-reliability.md) |
 | [database/](references/database/) | 如何读写、诊断性能和演进数据结构 | [访问与事务](references/database/access.md) · [查询性能](references/database/query-performance.md) · [结构与迁移](references/database/schema.md) |

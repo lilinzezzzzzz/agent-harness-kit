@@ -90,7 +90,7 @@ For a material uncertainty, name the missing fact, how it would change the verdi
 
 If there are no confirmed issues to address, say so explicitly; report optional improvements only when their benefit is supported by evidence. Say the code is sufficiently clear and recommend retaining it only when inspected evidence supports that judgment, no material coverage gap or unresolved question affects it, and no change offers enough benefit to justify its cost. Limit that conclusion to the inspected scope.
 
-When a coverage gap or unresolved question materially affects the conclusion, state that no issue has been confirmed in the inspected content, identify the missing evidence, and recommend the smallest check needed to resolve it. Do not turn the absence of confirmed findings into a positive assessment of the affected scope. Preserve material verification gaps or residual risks. For Redis or stateful changes, name the relevant cardinality, atomicity, and lifecycle edges inspected.
+When a coverage gap or unresolved question materially affects the conclusion, state that no issue has been confirmed in the inspected content, identify the missing evidence, and recommend the smallest check needed to resolve it. Do not turn the absence of confirmed findings into a positive assessment of the affected scope. Preserve material verification gaps or residual risks. For stateful changes, name the relevant data volumes, atomicity guarantees and lifecycle transitions inspected.
 
 ## Priority
 

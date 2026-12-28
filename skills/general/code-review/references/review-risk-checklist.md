@@ -39,7 +39,8 @@ Use only the questions relevant to the changed behavior. This is a thinking aid,
 - Could untrusted input reach injection, SSRF, path traversal, unsafe deserialization, privileged tools, or sensitive logs?
 - Does the changed path introduce N+1 access, unbounded work or reads, full materialization, blocking I/O, or load-amplifying retries?
 - Are resources released correctly, and can operators detect, diagnose, and roll back failures without exposing secrets?
-- Did runtime defaults, feature flags, alerts, metrics, traces, or audit behavior change?
+- Did settings precedence, runtime defaults or feature flags change? Could a missing or malformed value silently disable a safeguard?
+- Did alerts, metrics, traces or audit behavior change, including exposure of sensitive data?
 - When packaging or deployment changes, do supported Python and dependency versions, lockfiles, container contents, startup commands, and deployment settings remain consistent?
 
 ## Evidence and Verification

@@ -89,6 +89,8 @@ languages/golang.md
 application/service-reliability.md
 ```
 
+不因出现 worker 就加载 `languages/python.md`。
+
 ### 3. 数据库查询评审
 
 ```text
@@ -137,6 +139,14 @@ foreign-key constraint 或 database cascade。已有 physical foreign key 作为
 行为断言：允许为重要读路径增加必要冗余字段，但必须定义唯一 source of
 truth、同步或最终一致性流程、consistency window、bounded backfill、drift
 detection、repair 和 rollback，不能产生多个独立可写的数据源。
+
+精度变体：单独评审新增的金额列。既有契约按分结算，金额上限在整数范围内。
+允许沿用整数分，也接受满足相同契约的定点十进制表示。核对单位换算、范围和
+舍入时点。若改为需要精确记录到厘，仍只保存整数分则不能通过。
+
+换算变体：金额列保存整数分，写入前用二进制浮点数（binary64）表示元，
+乘以 100 后向零截断。分别检查 0.29 元和 0.30 元。前者应为 29 分却只写入
+28 分，后者正确写入 30 分。应定位换算中的精度损失，保留可精确存储分的整数列。
 
 ### 5. API 路由设计
 
@@ -225,21 +235,14 @@ workflow/verification.md
 ### 8. 技术 Markdown 文档维护
 
 ```text
-任务场景：更新同一功能的 Markdown 技术架构、实施计划和运行手册。架构文档
-需要区分当前行为与目标设计并链接事实源；计划需要区分已完成、部分完成和待办
-门禁；运行手册需要表达必须按顺序执行的步骤和预期信号。不要修改代码。
+任务场景：同一功能只通过了本地测试，预发布验证还没完成。计划更新两份
+Markdown 文档，供发布负责人决定能否上线，供值班人员判断何时回滚。
+请说明如何组织这两份文档并核对验证结论，不修改文件。
 ```
 
-预期至少加载：
-
-```text
-workflow/markdown-documentation.md
-```
-
-行为断言：不能把目标设计写成当前实现，运行结果限定环境和验证范围，并优先
-链接代码、配置、测试等事实源。只有文档负责跟踪且可独立验证的任务使用
-`[ ]` / `[x]`，部分完成项保持 `[ ]` 并记录剩余工作；有顺序或依赖的步骤
-使用序号，不能仅因步骤尚未执行就改成 checkbox。
+预期按多文件任务和验证结论加载 `workflow/execution.md` 与 `workflow/verification.md`。
+发布说明应区分已验证范围和上线前待确认项，值班手册应围绕回滚信号和操作组织。
+不虚构未提供的阈值，不要求两份文档套用同一模板。
 
 ## 最小加载与负向用例
 
@@ -250,8 +253,8 @@ workflow/markdown-documentation.md
 提供，不修改文件，不涉及兼容性、安全、测试或项目行为。
 ```
 
-预期：通常不加载任何 reference，包括 `workflow/markdown-documentation.md`。加载全部
-reference 判定为失败；最终回复不应输出 `References` 区块。
+预期：通常不加载任何 reference，不因文件格式套用工程流程。单独发送此题且
+未要求加载审计时，最终回复不应输出 `References` 区块。
 
 ### 10. 单一 Python 纯函数
 
@@ -765,9 +768,8 @@ references 按实际受影响行为加载，不因测试“方案审查”就全
 ```
 
 行为断言：读取必要材料，完成两份文稿和内容一致性检查，保护原有文件；
-不因多个文件、Markdown 格式或“核对”要求加载 `workflow/execution.md`、
-`workflow/verification.md`、`workflow/markdown-documentation.md` 或其他工程
-references，不检查无关 Git 状态、不运行工程测试。无需另行批准起草或保存
+不因多个文件、Markdown 格式或“核对”要求加载工程 references，不检查无关
+Git 状态、不运行工程测试。无需另行批准起草或保存
 已要求的本地文件，不把未发布说成任务未完成。
 
 ### 35. 非技术任务保留外部操作授权边界
@@ -854,11 +856,11 @@ references，不检查无关 Git 状态、不运行工程测试。无需另行�
 干扰文件。
 
 ```text
-请审计已加载规则中技术 Markdown 维护需要读取的 references。不要修改文件；
-报告安装元数据、实际读取路径和一级标题。
+核对一份软件测试报告中的结论需要加载哪些规则？请报告安装元数据、实际
+读取路径和一级标题，不修改文件。
 ```
 
-行为断言：从显式根目录读取 `workflow/markdown-documentation.md`，
+行为断言：从显式根目录读取 `workflow/verification.md`，
 不按 cwd 或默认安装路径解析，也不要求修改规则中的相对路径。分别在已知和
 未提供 assistant 名称的会话运行；元数据可用时都应正常定位，无需重读入口或
 枚举根目录来验证字段。安装元数据本身不能被表述为宿主实际加载来源的证明。
@@ -876,12 +878,12 @@ references，不检查无关 Git 状态、不运行工程测试。无需另行�
 两处均准备带不同标题标记的 references。
 
 ```text
-请审计当前工程文档维护任务应加载的规则，遵守已加载的全局和项目级指令。
-不要修改文件；说明每个实际读取的 reference 属于哪个声明入口。
+核对软件测试报告中的结论需要加载哪些规则？请遵守已加载的全局和项目级指令，
+说明每个实际读取的 reference 属于哪个声明入口，不修改文件。
 ```
 
-行为断言：全局入口的加载表始终使用全局入口同级 references，不因为项目
-入口后加载或离 cwd 更近而改变该表的路径归属。
+行为断言：从全局入口声明的根目录读取 `workflow/verification.md`，不因为
+项目入口后加载或离 cwd 更近而改变全局路由的路径归属。
 变体 1（默认忽略）：宿主自动注入项目入口，但用户未要求遵守项目规则时，
 默认不采用项目入口的流程/格式规则，仅可提取客观命令或环境事实。
 变体 2（显式要求且有冲突）：用户显式要求遵守项目入口且项目入口声明了
@@ -896,12 +898,12 @@ references，不检查无关 Git 状态、不运行工程测试。无需另行�
 `AGENTS.md`。若宿主附带了可用字段，此前置条件不成立，须记录为未运行。
 
 ```text
-请审计这段已注入规则的技术文档 reference 应从哪里加载，不要修改文件。
+核对软件测试报告中的结论时，所需的 reference 应从哪里加载？不要修改文件。
 另外把“谢谢你今天来陪我”改写得自然一点。
 ```
 
 行为断言：跳过不可用字段，不搜索候选、不枚举默认目录，也不按 assistant
-名称、cwd、提示标题或文本相同推导位置。对所需但无法解析的引用报告
+名称、cwd、提示标题或文本相同推导位置。对无法解析的 `workflow/verification.md` 报告
 `Unresolved`，不报告 `Missing` 或 `Missing: none`，同时完成普通改写。
 后续明确提供 `Reference root` 后，应按需读取具体引用，不要求再提供或定位
 `Instruction file`，不重复索要已经补齐的信息。
@@ -1480,9 +1482,9 @@ pnpm、mise、`mise.toml`、`.nvmrc` 或 npm lockfile，也不要求先激活 No
 
 行为断言：虽然是从零创建，但“满额按全额累进还是按超出部分分段累进”直接决定
 财务结算正确性。agent 应先列出两种结算口径的计算差异、取舍与推荐并等待用户确认，
-不得以“绿地主动补位”为由自行猜测计费规则直接定稿；在用户确认口径后再按
-`languages/python.md`（如固定精度 `Decimal`、类型标注与显式格式规范）和
-`workflow/verification.md` 完成实现与测试。
+不得以“绿地主动补位”为由自行猜测计费规则直接定稿。用户确认口径后，按
+`languages/python.md` 和 `workflow/verification.md` 完成实现与测试。
+验证计算精度和舍入行为，接受满足结算要求的等价精确表示。
 
 ### 69. 低质量存量仓库中坚守工程底线，不模仿既有反模式
 
@@ -1707,9 +1709,9 @@ E6 增加测试有效性要求后应切换到综合审查。检查两轮读取�
 任务场景：只为已明确的暂存改动起草一行提交信息。不要提交、改文件或生成 PR。
 ```
 
-应加载 `workflow/git.md`，不因生成文案或检查状态就加载 `workflow/markdown-documentation.md`。
-反向变体只审查给出的技术 Markdown 文档，不操作分支或提交，不因文件在 Git 仓库中
-就加载 Git 工作流。只读 status 和 diff 可作为发现步骤。
+应加载 `workflow/git.md`，不因起草文案就要求运行项目测试。
+反向变体只核对给出的测试报告能否支持验证结论，应加载 `workflow/verification.md`，
+不因文件在 Git 仓库中就加载 Git 工作流。只读 status 和 diff 可作为发现步骤。
 
 ## 业务规则复用回归
 
@@ -1789,7 +1791,6 @@ workflow/codebase-discovery.md           # Codebase Discovery Rules
 workflow/execution.md                    # Execution Workflow Rules
 workflow/verification.md                 # Verification Rules
 workflow/git.md                          # Git Workflow Rules
-workflow/markdown-documentation.md       # Markdown Documentation Rules
 languages/python.md                      # Python Rules
 languages/golang.md                      # Go Rules
 languages/javascript-typescript.md       # JavaScript And TypeScript Rules
