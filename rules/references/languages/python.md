@@ -6,14 +6,12 @@ you change. Keep unrelated cleanup outside the task.
 
 ## Environment And Dependencies
 
-- Use the repository's Python version, pinning, and environment tool; avoid
-  unrelated upgrades and verify version-sensitive package details from
+- Preserve the project's Python version, pins and compatible environment
+  manager. Avoid unrelated upgrades. Verify version-sensitive details from
   installed metadata or primary docs. For greenfield work, prefer Python 3.11+
-  with `uv` and `pyproject.toml`. Keep an existing compatible environment
-  manager. A tool preference alone does not justify migrating a project.
-- In `uv` projects, run tools via `uv run ...` (not bare `python`/`pip`/`pytest`/`ruff`),
-  manage environments and packages with `uv sync`, `uv add`/`uv remove`, and
-  `uv lock`, and inspect `pyproject.toml` and `uv.lock` for unrelated churn.
+  with `uv` and `pyproject.toml`.
+- In `uv` projects, run tools via `uv run` and manage environments, dependencies
+  and locks with `uv`. Check `pyproject.toml` and `uv.lock` for unrelated churn.
 
 ## Types And Data Models
 
@@ -22,20 +20,17 @@ you change. Keep unrelated cleanup outside the task.
   type inference is unclear. Use `Any` deliberately for genuinely dynamic
   values and validate or narrow it at correctness, security, persistence, or
   public-contract boundaries.
-- On Python 3.10+, write `T | None` rather than `Optional` or `Union[T, None]`,
-  preserving legacy forms only for `<3.10` compatibility or out-of-scope
-  stylistic consistency.
-- Use built-in generics and import collection ABCs (including `Callable`) from
-  `collections.abc` on 3.9+ (keeping `typing` for `Any`, `Literal`, `Protocol`,
-  `TypedDict`, or legacy compatibility). Accept the weakest `collections.abc`
-  input contract needed (using `list`/`dict`/`set` when concrete mutation or
-  ownership is part of the contract), and require stronger than `Iterable[T]`
-  or materialize explicitly before repeated traversal or storage.
-- Annotate `@contextmanager` with `Generator[T, None, None]` and
-  `@asynccontextmanager` with `AsyncGenerator[T, None]` (from
-  `collections.abc` on 3.9+, spelling out type parameters on 3.11–3.12), not
-  `Iterator`/`AsyncIterator`. Use `contextlib.AbstractContextManager[T]` or
-  `AbstractAsyncContextManager[T]` for factories returning context managers.
+- Use `T | None` on Python 3.10+. Keep legacy forms for older targets or
+  untouched code. On 3.9+, use built-in generics and import collection ABCs
+  (including `Callable` and generator types) from `collections.abc`.
+- Accept the weakest input contract that suffices. Use concrete containers
+  when the contract requires them, including for mutation or ownership.
+  For repeated traversal or storage, require more than `Iterable[T]` or
+  materialize explicitly.
+- Annotate `@contextmanager` and `@asynccontextmanager` with
+  `Generator[T, None, None]` and `AsyncGenerator[T, None]` respectively.
+  For factories returning context managers, use `contextlib`'s
+  `AbstractContextManager[T]` or `AbstractAsyncContextManager[T]`.
 - Choose data models by semantics and existing contracts. Prefer `dict[K, V]`
   for dynamic keys, `TypedDict` for fixed fields requiring mapping semantics,
   and `dataclass` for internal records and value objects. Consider `NamedTuple`
@@ -49,13 +44,9 @@ you change. Keep unrelated cleanup outside the task.
   narrow type-only tags or overloads.
   Make optionality, ownership, mutability, units, time zones, and serialization
   explicit at boundaries.
-- Narrow every optional value before passing it to a non-optional boundary. If
-  several optional variables describe one valid state, guard all values used by
-  that state together; do not rely on an earlier assignment or another
-  variable's non-null check to narrow them implicitly. Prefer an early guard:
-  `if path is None or section is None: continue`. When the values must always
-  co-exist, model them as one object or a discriminated state instead of
-  parallel optional variables.
+- Narrow every optional value before non-optional use. Guard related values
+  together, preferably early. Do not infer one variable's presence from
+  another's. Model inseparable values as one object or a discriminated state.
 - Use `assert value is not None` only after an established invariant. Do not
   use `cast`, `# type: ignore`, or a redundant annotation merely to suppress a
   Pylance/type-checker error; correct the control flow or data model instead.
@@ -106,26 +97,22 @@ Explicit formatting rules take precedence over local formatter settings.
   context managers or explicit lifecycle ownership.
 - Keep blocking I/O off the event loop, propagate cancellation and bound
   concurrency, timeouts and resource use regardless of the library.
-- Prefer [HTTPX2](https://pypi.org/project/httpx2/) for new Python HTTP
-  clients. Use the `httpx2` package and import, with `httpx2.AsyncClient`
-  for async requests. Reuse a compatible existing client when switching
-  would impose material integration costs.
-- Prefer AnyIO task groups for structured concurrency and
-  `anyio.to_thread.run_sync` for unavoidable blocking I/O in async paths.
-- Cancelling a task waiting for a worker thread does not stop the thread.
-  AnyIO shields that wait from cancellation by default; `abandon_on_cancel=True`
-  allows the waiting task to be cancelled while the thread continues running.
-  For blocking operations with external side effects, define underlying I/O
-  timeouts, cooperative cancellation where supported, and resource ownership
-  through completion. See [AnyIO's thread cancellation behavior](https://anyio.readthedocs.io/en/stable/threads.html#running-a-function-in-a-worker-thread).
+- Prefer [HTTPX2](https://pypi.org/project/httpx2/) (`httpx2` package and import)
+  for new HTTP clients, using its async client for async requests. Reuse a
+  compatible existing client when switching has material integration costs.
+- Prefer AnyIO task groups for structured concurrency and AnyIO worker threads
+  for unavoidable blocking I/O in async paths.
+- Cancelling a wait does not stop a running worker thread. For blocking work
+  with external side effects, set underlying I/O timeouts, use cooperative
+  cancellation where supported and retain resource ownership through completion.
 
 ## Framework Preferences And Persistence Boundaries
 
-- For greenfield services and persistence, prefer FastAPI (explicit
-  request/response models, `Depends`, stable error envelope), Pydantic v2
-  (preserving established v1 compatibility unless migrating), SQLAlchemy 2.x
-  (typed models, queries, and session patterns), and Alembic (or the
-  repository's migration tool as source of truth); do not add unused frameworks.
+- For new services and persistence, prefer FastAPI with explicit request and
+  response models, dependency injection and stable error envelopes. Prefer
+  Pydantic v2 for validation, SQLAlchemy 2.x with typed models, queries and
+  sessions, and Alembic for migrations. Add only needed frameworks. Preserve
+  existing Pydantic v1 contracts and migration tooling unless migrating.
 - Separate transport validation, dependency injection, ORM/session ownership,
   and domain logic enough to test core behavior without a live framework stack.
 
