@@ -9,6 +9,8 @@ A written plan is optional unless requested.
   claim, exercise the relevant boundary for behavior, and test the actual
   interaction or integration when that is what the user relies on. A build
   cannot demonstrate usability. Queue acceptance cannot establish completion.
+- For nondeterministic behavior, a single success cannot establish reliability.
+  Report the conditions, number of trials and outcomes behind reliability claims.
 - Cover concrete failure modes. Expand to broader tests, lint, type checks,
   race detection, security checks, end-to-end runs or migration rehearsals
   when impact warrants it. Complete explicitly requested checks within

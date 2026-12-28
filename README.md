@@ -62,8 +62,7 @@ agent-harness-kit/
 │       ├── workflow/         # 代码库发现、执行、验证、Git 与技术文档
 │       ├── languages/        # Python、Go 与 JavaScript/TypeScript
 │       ├── application/      # Web 界面、HTTP 契约、服务可靠性
-│       ├── database/         # 数据访问与事务、查询性能、Schema 与迁移
-│       └── ai/               # AI 应用与 RAG
+│       └── database/         # 数据访问与事务、查询性能、Schema 与迁移
 ├── skills/
 │   ├── retired.txt           # 只用于预检提示的旧技能目录名
 │   ├── _shared/              # 多个技能共用的规则与脚本
@@ -85,8 +84,8 @@ agent-harness-kit/
 `references/`（Antigravity 为 `skills/_references/`），供渐进式披露读取。Codex、WorkBuddy 的默认根目录分别为 `~/.codex` 和
 `~/.workbuddy`；DeepSeek Harness 的默认根目录是 `~/.dsh`，即用户全局
 `AGENTS.md` 所在位置；Antigravity 的默认根目录是 `~/.gemini/config`（用户级全局配置目录）。当前 references 覆盖执行流程、
-代码库发现、Git 工作流、Python、Go、JavaScript/TypeScript、前端 Web、AI 应用、
-RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁移、Markdown 文档、测试验证等高频
+代码库发现、Git 工作流、Python、Go、JavaScript/TypeScript、前端 Web、
+API 路由设计、后端可靠性、数据库访问、Schema/迁移、Markdown 文档、测试验证等高频
 技术场景。
 
 - **适用范围**: Codex、WorkBuddy、DeepSeek Harness、Antigravity 和其他支持 `AGENTS.md`
@@ -98,7 +97,7 @@ RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁�
 - **规则质量**: 强规则必须有明确作用域、触发条件和可验证结果
 - **Git 规范**: 保护用户工作区和历史，用户显式指定外默认使用语义前缀与 Conventional Commits
 - **渐进式披露**: 执行流程、代码库发现、Git、Python、Go、JavaScript/TypeScript、
-  前端 Web、AI 应用、RAG 检索、API 路由设计、后端可靠性、数据库访问、Schema/迁移、
+  前端 Web、API 路由设计、后端可靠性、数据库访问、Schema/迁移、
   Markdown 文档和验证细则
   下沉到 `rules/references/`，同步时写入 `Instruction file` 和 `Reference root`
   的绝对路径。两项按需使用，不可用时跳过对应项，不搜索、推导或补齐。

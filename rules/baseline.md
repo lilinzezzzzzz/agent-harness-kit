@@ -250,5 +250,3 @@ evidence blocks only dependent decisions or actions (state the gap).
 | `database/access.md` | SQL/ORM access, data assembly, repositories, transactions, pagination, locking or batching |
 | `database/query-performance.md` | query tuning, execution plans, or credible query resource risks such as wide sorts, spills and excessive memory or temporary storage |
 | `database/schema.md` | persisted models, DDL, columns, indexes, relationships, migrations, or backfills |
-| `ai/applications.md` | model/provider calls, prompts, agents, structured output, tool calling, generation evaluation, model safety, latency, or cost |
-| `ai/rag.md` | document ingestion, chunking, retrieval embeddings, vector/hybrid search, reranking, document permissions, knowledge-index lifecycle, or retrieval evaluation |
