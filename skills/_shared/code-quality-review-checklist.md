@@ -1,13 +1,10 @@
 # Code Quality Review Checklist
 
-Use the relevant questions to assess the selected implementation and its direct effects. In a change review, expand into an existing problem only when the change worsens or depends on it. This is a thinking aid, not a requirement to find a problem in each category.
-
-Judge changes against the user's engineering rules and verified contracts.
-When they appear to conflict, identify the consumer or enforced gate that
-actually depends on the legacy behavior. Prefer a compatible boundary fix.
-Do not recommend spreading a defect for consistency or changing unrelated code.
-Distinguish unmet engineering standards from optional trade-offs. A deviation
-from a default needs an impact assessment, not an automatic finding.
+Assess only the selected implementation and its direct effects. Use the
+questions that expose a concrete maintenance cost. Respect the user's standards
+and verified contracts. When they conflict, identify the dependent consumer
+or enforced gate and look for a compatible boundary fix. Avoid propagating
+legacy defects or treating preferences and size metrics as requirements.
 
 ## 1. Control Flow and State
 
@@ -18,9 +15,8 @@ from a default needs an impact assessment, not an automatic finding.
 ## 2. Responsibilities and Abstraction
 
 - Does a function, class, or module combine unrelated responsibilities that change for different business reasons?
-- Check for **overengineering**. What responsibility, invariant, or supported requirement justifies the extra layers? Could a simpler design preserve it with fewer concepts, forwarding calls, or files to navigate?
-- Keep simple logic used at one call site at that site by default. Recommend extraction when a named boundary materially improves reading, isolates a responsibility, enforces an invariant, or satisfies an interface; single use alone is not a reason to inline a useful boundary.
-- Do frameworks, configuration options, extension points, wrappers, or design patterns serve actual callers and supported requirements, or only speculative future reuse?
+- Which caller, responsibility, invariant or interface justifies each layer, wrapper or extension point? Could a simpler design meet the same need?
+- Prefer simple single-use logic inline. Keep or extract a named boundary when it clarifies intent, isolates a responsibility, enforces an invariant or satisfies an interface.
 
 ## 3. Naming and Expression
 
@@ -38,12 +34,10 @@ from a default needs an impact assessment, not an automatic finding.
 
 - Are inputs, outputs, dependencies, and side effects explicit enough to understand the behavior at the relevant boundary?
 - Does the path depend on hidden global state, call order, or implicit initialization?
-- Check for **excessive coupling**. Which dependencies force otherwise independent components to change together?
-  - Do circular dependencies force modules to coordinate initialization or prevent either module from being used independently?
-  - Does the dependency direction violate an established layer boundary or make business rules depend on another layer's implementation details?
-  - Does an overly broad interface expose internal structures or require callers to supply data unrelated to the operation? Which internal changes would affect those callers?
-  - Who can mutate a shared object? Can one component silently change another's inputs or force it to account for the order of writes?
-- For a representative business change, which locations must be understood and edited together? Does the structure make inconsistent updates or fault diagnosis likely?
+- Do cycles couple initialization or prevent independent use? Do business rules depend on another layer's implementation details?
+- Does a broad interface expose internal structures or require unrelated data? Which callers would need to change if the implementation changed?
+- Who can mutate shared objects? Can one component silently change another's inputs or make write order significant?
+- For a representative business change, which locations must be understood and edited together? Where could an update be missed or a fault become hard to locate?
 - Can important logic be understood and verified independently? If verification is difficult, identify the responsibility or dependency causing it rather than treating testability alone as proof of a design defect.
 
 ## Assess a Proposed Improvement

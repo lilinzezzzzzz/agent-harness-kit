@@ -15,26 +15,23 @@ behavior or making workload-dependent claims.
 - Replace per-item query loops with set-based, batched, or preloaded queries
   when semantics hold; if ordering, locking, error isolation, or memory bounds
   prevent batching, document why and bound the loop.
-- Order only when required by the contract or pagination, adding a unique
-  tie-breaker for deterministic `LIMIT`/pagination (never relying on natural
-  order or changing/adding timestamp sorts as an unverified memory fix). Prefer
-  cursor/keyset over deep offset pagination on hot or large changing datasets
-  when navigation semantics allow.
+- Order only when the contract or pagination requires it. Use a unique tie-breaker
+  for deterministic limits and pages. Prefer keyset over deep offset pagination
+  on hot or large changing datasets when navigation semantics allow.
 - For query tuning, plan analysis or credible resource risk, apply
   `database/query-performance.md`. Keep routine access checks focused on
   correctness, bounded work and transaction ownership.
 
 ## Joins And Application-Side Assembly
 
-- Preserve sound established data-access boundaries without copying N+1 loops,
-  unbounded loads, or unsafe query habits; compare database joins against
-  bounded set-based batch queries (`IN`/bulk lookups projecting needed columns)
-  plus keyed in-memory assembly (`O(n+m)` maps, never `O(n*m)` scans, N+1
-  loops, or unbounded memory loads).
-- Define duplicate-key, missing-reference, one-to-many, ordering, and
-  partial-data semantics explicitly for application assembly; choose a database
-  join when consistency, filtering, ordering, aggregation, memory bounds, or
-  measured plan/resource evidence favors it.
+- Compare database joins with bounded batch reads and local assembly using
+  ownership, consistency, filtering, ordering, aggregation and resource costs.
+  Define how to handle duplicate keys, missing references, one-to-many matches,
+  result order and partial results.
+- Prefer keyed lookups for equality matches. Consider nested in-memory loops
+  when inputs have verified small bounds or the contract requires every pair.
+  Account for input and output sizes, work per pair and peak memory. Avoid
+  unnecessary repeated scans, N+1 queries and unbounded loads.
 
 ## Writes And Batching
 
@@ -43,8 +40,8 @@ behavior or making workload-dependent claims.
   parameter limits, transaction duration, lock footprint, and memory.
 - Enforce business uniqueness and invariants in the database where the
   ownership model supports it. An application pre-check alone is race-prone.
-  For relationship integrity, follow `database/schema.md`'s logical-reference
-  policy; this rule does not require new physical foreign keys.
+  For relationship integrity, follow the logical-reference policy and
+  prohibition on new physical foreign keys in `database/schema.md`.
 - Define partial-failure and retry behavior for bulk operations. Make resumable
   jobs checkpointed or idempotent rather than restarting an unbounded batch.
 
@@ -60,16 +57,12 @@ behavior or making workload-dependent claims.
 - Acquire multiple locks in a stable order where practical. Retry deadlock or
   serialization failures only with bounded policy and a transaction safe to
   repeat.
-- For `SELECT ... FOR UPDATE`, project only keys and state required by the
-  invariant when possible, and inspect the access path and lock footprint
-  (result ordering does not prove lock acquisition order). Before removing
-  `ORDER BY` or splitting key selection, locking, and payload reads, preserve
-  caller transaction ownership and established protection across both steps
-  without introducing an unlocked selection window or chunking away required
-  atomicity; two statements in one transaction are not automatically race-free.
-  Account for concurrent inserts, updates, deletes, revalidation, pre-existing
-  snapshots, and lock waits under the actual isolation level, and verify
-  database payload visibility separately from ORM refresh.
+- For locking queries, inspect access paths, lock footprint and waits under
+  the actual isolation level. Result order alone cannot establish lock order.
+- When changing or splitting locking queries, preserve atomicity from selection
+  through use. Check concurrent inserts, updates and deletes for gaps requiring
+  revalidation, even within one transaction. Verify database snapshot visibility
+  separately from ORM refresh.
 - Define transaction ownership across helper and repository layers. Do not
   unexpectedly commit, roll back, or open a nested transaction inside a helper
   whose caller owns atomicity.

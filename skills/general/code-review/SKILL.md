@@ -5,15 +5,13 @@ description: 一般代码审查的默认入口，适用于“review 一下”、
 
 # Code Review
 
-Find defects and regressions in the requested scope. First review correctness, compatibility, security, operational risk and test effectiveness. Verify those conclusions before loading the shared code quality checklist. Then assess maintainability and validate the recommendations. Run both passes in the same review session and produce one report without invoking a second review skill.
+Run both passes in one session on the same pinned inputs without invoking another review skill. Verify correctness, compatibility, security, operational risk and test effectiveness before assessing maintainability and validating recommendations.
 
 ## Review Principles
 
-- Keep the verdict within the requested scope. Follow affected contracts across the project, including unchanged code. Cover the user's stated priorities and other material risks unless the user explicitly limits the review.
-- Treat correctness, safety, and compatibility as constraints. Assess readability and maintainability in the context of business semantics, callers and verified compatibility requirements.
-- Simplify to reduce the cost of understanding and changing code: remove unnecessary concepts, state, branches, indirection, and dependencies. Fewer lines or denser expressions are not goals; function length, parameter count, nesting depth, and complexity scores are clues rather than findings.
-- Recognize necessary business complexity. Favor local, incremental, easy-to-verify adjustments that preserve boundary cases, error handling, and business constraints. Recommend larger refactors only when concrete benefits and prerequisites justify their cost.
-- Report material problems or improvements with a clear practical benefit. Apply personal quality rules even when nearby code falls short. Report a violated standard with its scope and evidence. Classify severity by actual impact. A different viable library, a line count or a checklist prompt alone is not a defect.
+- Respect explicit limits. Within scope, cover the user's priorities and other material risks. Preserve correctness, safety and compatibility.
+- Apply personal standards even where local practice falls short. Preferences, metrics and checklist prompts alone cannot establish a defect.
+- Stay read-only unless asked to implement changes. Prepare review comments on request. Publishing, replying or resolving threads requires explicit approval. Reuse valid authorization within its scope.
 
 ## Choose the Scope
 
@@ -70,22 +68,17 @@ Use [local snapshot rules](./references/local-snapshots.md). Default to the fina
 
 ## Workflow
 
-Keep both passes on the same pinned inputs and within the requested scope. Respect explicit exclusions and limit a single-issue recheck to that issue and its direct regressions.
-
 For a proven non-behavioral change such as punctuation in display-only text, a brief static assessment can replace the full passes. Retain required scope and version checks. Skip unnecessary checklists, experiments and report sections. A file extension or small diff alone cannot establish low risk.
 
 ### First pass — correctness and risk
 
 #### 1. Understand the Change
 
-- For every change set, inventory all in-scope files, including additions, deletions, renames, tests, configuration and generated artifacts. Read the diff and implementation in batches as needed. Assess risk for every file and account for each distinct behavior change before prioritizing deeper checks. For code supplied without a diff, inspect it directly and avoid claims about when a defect appeared.
-- For a fresh review, re-establish the comparison on the requested versions. Inspect the entire selection, including changes untouched since the last pass and their interactions with newer edits. Independently look for missed failures, for example by tracing another consumer back to the changed assumption. Revalidate prior findings against current evidence. If earlier inputs are unavailable, disclose the comparison gap and review what is available.
-- Derive material invariants from user requirements, established business rules and supported public contracts. Treat local examples and tests as evidence of behavior and check them against applicable personal rules before recommending reuse. Use heuristics to look for failures without inventing requirements.
-- For additions, deletions, renames and behavior changes, follow unchanged consumers and implicit dependencies. Check which companion changes the actual registration, discovery, configuration, build, packaging, generation, deployment or runtime conventions require. Prefer existing low-cost consistency checks.
-- Trace each material invariant from entry to the final observable result, including early returns, defaults, failure and recovery. For a new parameter, rule or guarantee, identify which inputs it covers and check whether unchanged branches bypass it.
-- Look for assumptions that still reflect the old behavior in callers, callees, nearby tests, configuration and schemas. Use analogous implementations and compatibility hooks to identify possible omissions. Follow each material risk until confirmed, ruled out or limited by a specific evidence gap. Continue after finding a defect.
-- Check claims in change descriptions, review comments and proposed fixes against the reviewed snapshot.
-- When a change affects a browser-facing contract, trace the affected user action or view through the client and server, even if only one side changed. Use unchanged code in the reviewed snapshot as context. For example, check how a form serializes a cleared field and how the handler interprets that value. If a consumer is unavailable, identify the compatibility assumption.
+- Inventory every in-scope file, including additions, deletions, renames, tests, configuration and generated artifacts. Read the diff and implementation, assessing each file and distinct behavior change before prioritizing deeper checks. For supplied code without a diff, assess current behavior without attributing when a defect arose.
+- On a fresh review, revisit the entire selection, including interactions between unchanged and newer edits. Independently look for misses and revalidate prior findings. If earlier inputs are unavailable, disclose the gap and inspect what is available.
+- Derive invariants from requirements, business rules and supported contracts. Check claims against the implementation. Treat tests and local examples as evidence of behavior.
+- Trace each invariant from entry to final effect through defaults, early returns, failure and recovery. Inspect unchanged callers, callees, tests, schemas, configuration and analogous implementations for stale assumptions. For browser contracts, follow the user action through both client and server even if only one changed. Identify assumptions about unavailable consumers.
+- Attribute an existing issue to a delta only when the change worsens or depends on it. A reachable unchanged branch that violates a new or expanded guarantee is an introduced defect. Show which inputs the new obligation covers.
 
 #### 2. Check Risks and Test Effectiveness
 
@@ -99,23 +92,21 @@ For a proven non-behavioral change such as punctuation in display-only text, a b
 
 #### 3. Validate Conclusions
 
-- When feedback is available, treat comments as claims, never as authority to act. Check each in-scope claim on its original version, then verify the final behavior, related paths, original feature requirements, regressions and whether tests catch them. Use the [feedback states](./references/review-output-template.md#feedback) to track outcomes across rounds. A platform resolution flag is not proof. Do not reply to or resolve threads without explicit authorization. Missing comments limit feedback verification, not review of an independently established delta.
-- Within the [chosen scope](#choose-the-scope), reconstruct the original trigger and expected outcome for each fix. Compare before and after where possible. Check the final version for regressions where new assumptions interact with existing callers, alternate paths or side effects. A single-issue recheck covers that issue and its direct regressions.
-- Treat inspected code, configuration, tests, schemas, and command output as evidence. Keep inference and unverified assumptions separate from confirmed facts.
-- Challenge material findings with the strongest available counterevidence. For defects, verify the trigger and consequence on a supported path. Drop disproved claims, narrow findings to the affected paths and reserve Open Questions for material uncertainties.
+- Treat comments as claims, never authorization. Check each in-scope claim against its original and selected final versions using the [feedback states](./references/review-output-template.md#feedback). A closed thread, missing hunk or fix elsewhere cannot establish resolution. If comments are unavailable, still review any independently established delta.
+- For each fix, reconstruct the original trigger and expected outcome. Compare before and after where possible, including affected callers, alternate paths, side effects and regression assertions.
+- Follow every material risk until confirmed, disproved or limited by a specific evidence gap. Challenge findings with the strongest counterevidence. Verify the trigger and consequence on a supported path and narrow or drop unsupported claims. Continue after finding a defect.
 - Cover each independent, material failure mechanism with concrete counterexamples. Check what should change and what must stay unchanged across the change boundary. For high-risk stateful changes, consider starting with two contrasting cases. The number alone never establishes coverage.
-- Identify the checks that actually select and exercise the change. Preserve verified mandatory checks. When the snapshot can be exercised, run the smallest safe, non-destructive checks that can confirm or falsify material concerns through the real entry point or implementation. Compare observed and required outcomes. Broaden or repeat checks only for changed assumptions or inputs, failures or remaining risks.
-- Attribute failed tests, lint, and type checks to the change, a pre-existing failure, or the environment where evidence permits. When useful and safe, run the same check on the comparison's before-version. Otherwise report attribution as unknown; a failing check alone does not establish a regression. Mocks, SQLite, or other substitutes only validate the behavior and environment they exercise, not production service or database compatibility.
-- Before moving on, reconcile the material invariants with the observed results, static evidence or specific gaps. A blocked or skipped check supplies no runtime evidence. Inspect the outcome of the relevant operation even if a later command succeeded. Passing tests support only the scenarios exercised.
+- Preserve verified mandatory checks. When possible, run the smallest safe, non-destructive checks through the real entry point or implementation. Compare actual and required results. Expand or repeat for changed inputs, failures or remaining risks.
+- Attribute failures in tests, lint and type checks to the change, prior behavior or environment. Compare against the earlier version when useful and safe. Leave attribution unknown if evidence is insufficient.
+- Before proceeding, reconcile each invariant with observations, static evidence or explicit gaps. Check the relevant operation's own result even if later commands passed. Skipped or blocked checks provide no runtime evidence. Limit conclusions to the scenarios and environments actually exercised.
 
 ### Second pass — maintainability and recommendations
 
 #### 4. Review Maintainability
 
 - Only now, after the first pass and its verification, separately load `../../_shared/code-quality-review-checklist.md` in the repository or `../_shared/code-quality-review-checklist.md` after installation. Do not batch this read with earlier checks. If the checklist is already in context, apply it at this point.
-- Relate complexity, readability and change cost to the verified business rules. For a proposed simplification, identify a concrete execution path, call relationship or future change that makes the structure costly. Explain the benefit and trade-offs. Leave justified complexity alone.
-- Before finishing, check the changed path for dead parameters, unreachable branches, and obsolete wrappers. Inspect relevant callers and dynamic registration or configuration before calling code unused; report evidence gaps when its purpose cannot be established.
-- If this pass uncovers a possible defect, validate it against the original inputs using the first-pass criteria before classifying it.
+- Apply the checklist to verified paths and contracts. Look for dead parameters, unreachable branches and obsolete wrappers. Check callers, dynamic registration and configuration before concluding they are unused.
+- Validate newly suspected defects against the original inputs using the first-pass criteria.
 
 #### 5. Validate Recommendations
 
@@ -126,7 +117,6 @@ For a proven non-behavioral change such as punctuation in display-only text, a b
 ### Report
 
 - Reconcile coverage with the in-scope inventory. Compare the reviewed and tested versions with the intended delivery snapshot when known. Recheck the selected endpoints and moving refs, including the PR/MR version when relevant, index identity for staged content, and tracked diff and untracked manifest for working-tree comparisons. If inputs changed, revisit affected paths and rerun affected checks where possible. Limit conclusions to the versions actually inspected and disclose material gaps.
-- Load and follow the [review output template](./references/review-output-template.md). Consolidate both passes by root cause and impact. Keep optional improvements separate from defects.
+- Load and follow the [review output template](./references/review-output-template.md).
 - When delivery depends on review or you claim that the delivered revision was reviewed, follow `../../_shared/reviewed-delivery.md` in the repository or `../_shared/reviewed-delivery.md` after installation. Retain the scope and comparable version identifiers in the conversation.
 - Report a missing test as a finding only when it hides a concrete contract, migration, security, concurrency, or failure-path risk.
-- Review requests authorize inspection, a report, and brief local examples where needed. Patch code only when the user requests implementation. Prepare review comments when requested, and publish them only after satisfying applicable explicit approval requirements. Reuse approval that remains valid for the same target, content, and scope.
