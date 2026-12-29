@@ -114,7 +114,7 @@ agent-harness-kit/
   （Antigravity 为 `skills/_references/`，其他目标为 `references/`）。Codex 和 OpenCode 按模板管理配置键，保留本机独有键
 - **[api-endpoint-analyzer](skills/general/api-endpoint-analyzer/SKILL.md)** 仅手动触发，分析接口契约、调用链、业务结果和错误处理
 - **cleanup-worktree**: 只读盘点 Git 工作树及其兼容链接，按确认范围移除工作树、链接和对应本地、远端分支
-- **[code-review](skills/general/code-review/SKILL.md)** 综合审查未提交改动、分支和反馈后的增量，支持定向复核
+- **[code-review](skills/general/code-review/SKILL.md)** 可直接提供 GitHub PR 或 GitLab MR 链接，支持未提交改动、分支、增量审查和定向复核
 - **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
 - **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 聚焦当前改动的提交推送与同仓库 PR/MR 发布（GitHub 支持直接合并，GitLab 创建或复用并核验后结束），双平台均支持已合并收尾
