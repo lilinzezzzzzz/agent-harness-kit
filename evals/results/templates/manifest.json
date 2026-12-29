@@ -1,0 +1,41 @@
+{
+  "run_id": "<YYYY-MM-DD-NNN>",
+  "suite": "<套件目录名>",
+  "mode": "<运行方式>",
+  "design": "<单组件、组合或完整框架>",
+  "factor": "<改变的因素，按需指明比较组>",
+  "acceptance": {
+    "scope": "<宿主 / 被测对象 / 题目及变体>",
+    "required": "<引用原判据，补充必测项、新目标、不可接受的退化及适用范围>"
+  },
+  "eval_commit": "<评测材料的完整提交 SHA>",
+  "eval_snapshot": null,
+  "subjects": {
+    "baseline": {
+      "role": "迭代基线",
+      "source_run": "<已验收的运行编号和组名>",
+      "components": [
+        {"scope": "<目录或流程>", "commit": "<原基线完整 SHA>", "snapshot": null}
+      ]
+    },
+    "candidate": {
+      "role": "候选",
+      "components": [
+        {"scope": "<目录或流程>", "commit": "<候选基础提交完整 SHA>", "snapshot": null}
+      ]
+    }
+  },
+  "fixed_inputs": [
+    {"scope": "<共用文件或目录>", "commit": "<完整提交 SHA>", "snapshot": null}
+  ],
+  "environment": {
+    "host": "<宿主>",
+    "host_version": "<版本>",
+    "model": "<实际模型 ID>",
+    "reasoning_effort": "<推理设置>",
+    "permissions": "<工具权限>",
+    "loading": "<加载方式>"
+  },
+  "cases": ["<题号>"],
+  "repetitions": 1
+}
