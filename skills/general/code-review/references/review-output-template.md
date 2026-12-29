@@ -6,6 +6,11 @@ passes. Omit empty sections, repeated summaries and checklist recitals.
 When action remains, close with the highest priority, including any evidence
 needed to settle the verdict.
 
+Throughout the report, cite code locations as `path/to/file:line` (e.g.
+`backend/app/services/user.py:42`). Prefer paths relative to the repository
+root. Absolute paths are also valid. Use 1-based line numbers from the cited
+revision. For deleted lines, identify the location as part of the old revision.
+
 ## Findings
 
 Order by severity and impact. Group by root cause unless remedies differ.
