@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# 在全新目录中检出两个已核实提交中的源提交，保留目标历史供集成检查。
+# 默认检出源提交。--merge 在独立仓库内检出模拟合并结果，成功时输出树 ID。
 set -euo pipefail
 
+simulate_merge=false
+if [[ ${1-} == --merge ]]; then
+    simulate_merge=true
+    shift
+fi
 if [[ $# != 3 || ! $1 =~ ^[0-9a-f]{40}$ || ! $2 =~ ^[0-9a-f]{40}$ || $3 != /* ]]; then
-    echo "Usage: bash prepare-review.sh HEAD_SHA TARGET_SHA NEW_ABSOLUTE_DIRECTORY" >&2
+    echo "Usage: bash prepare-review.sh [--merge] HEAD_SHA TARGET_SHA NEW_ABSOLUTE_DIRECTORY" >&2
     exit 2
 fi
 head_sha=$1
@@ -27,8 +32,33 @@ for sha in "$head_sha" "$target_sha"; do
         exit 1
     }
 done
-review_git checkout --quiet --detach "$head_sha"
-[[ $(review_git rev-parse HEAD) == "$head_sha" ]]
+
+checkout_sha=$head_sha
+if [[ $simulate_merge == true ]]; then
+    # 冲突时 merge-tree 也可能输出有效树。只有成功时才允许检出。
+    if tree=$(review_git merge-tree --write-tree "$target_sha" "$head_sha"); then
+        [[ $tree =~ ^[0-9a-f]{40}$ && $(review_git cat-file -t "$tree") == tree ]] || {
+            echo "Invalid merge result tree" >&2
+            exit 2
+        }
+    else
+        status=$?
+        printf '%s\n' "$tree" >&2
+        if [[ $status == 1 ]]; then
+            echo "Merge conflict: target=$target_sha head=$head_sha" >&2
+            exit 3
+        fi
+        echo "Merge simulation failed (git exit $status)" >&2
+        exit 2
+    fi
+    # 仅在临时对象库生成可检出的提交，不给主仓库增加分支或工作树。
+    if [[ $target_sha != "$head_sha" ]]; then
+        checkout_sha=$(review_git -c user.name=Review -c user.email=review@example.invalid \
+            commit-tree "$tree" -p "$target_sha" -p "$head_sha" -m "Local merge simulation")
+    fi
+fi
+review_git checkout --quiet --detach "$checkout_sha"
+[[ $(review_git rev-parse HEAD) == "$checkout_sha" ]]
 
 # 大小写或 Unicode 归一化可能使多个路径落到同一项。内容相同时 diff 仍可通过。
 # 同时统计文件、目录与链接，用 NUL 分隔以容纳路径中的换行。
@@ -38,6 +68,10 @@ actual=$(
     find . -path ./.git -prune -o ! -path . -print0 | LC_ALL=C tr -cd '\000' | wc -c
 )
 if [[ $actual -ne $expected ]] || ! review_git diff --quiet --no-ext-diff --no-textconv HEAD --; then
-    echo "MR snapshot has an incomplete checkout or local changes at $head_sha" >&2
+    echo "MR snapshot has an incomplete checkout or local changes at $checkout_sha" >&2
     exit 1
+fi
+if [[ $simulate_merge == true ]]; then
+    [[ $(review_git rev-parse 'HEAD^{tree}') == "$tree" ]]
+    printf '%s\n' "$tree"
 fi
