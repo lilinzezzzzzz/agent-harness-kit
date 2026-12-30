@@ -164,6 +164,7 @@ class CodexDiscoveryTest(unittest.TestCase):
         automatic = (
             "code-review",
             "cleanup-worktree",
+            "gitlab-mr-review-loop",
             "pr-mr-workflow",
             "commit-helper",
         )

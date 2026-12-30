@@ -117,6 +117,7 @@ agent-harness-kit/
 - **[code-review](skills/general/code-review/SKILL.md)** 可直接提供 GitHub PR 或 GitLab MR 链接，支持未提交改动、分支、增量审查和定向复核
 - **[code-maintainability-review](skills/general/code-maintainability-review/SKILL.md)** 仅手动触发，只读审查可维护性并给出改进建议
 - **commit-helper**: 基于 staged diff 生成或执行规范的 Conventional Commit
+- **[gitlab-mr-review-loop](skills/general/gitlab-mr-review-loop/SKILL.md)** 多轮跟进同事的 GitLab MR，复核旧问题与目标分支变化，按独立授权评论或直接合并
 - **[pr-mr-workflow](skills/general/pr-mr-workflow/SKILL.md)** 聚焦当前改动的提交推送与同仓库 PR/MR 发布（GitHub 支持直接合并，GitLab 创建或复用并核验后结束），双平台均支持已合并收尾
 - **[create-worktree](skills/general/create-worktree/SKILL.md)** 供 Codex 以外的助手在统一目录或指定路径创建 Git 工作树，运行已核对的项目 `init.sh`
 - **[codex-create-worktree](skills/codex/codex-create-worktree/SKILL.md)** 按 Codex 会话要求选择检出位置、复用项目初始化并核验会话关联
