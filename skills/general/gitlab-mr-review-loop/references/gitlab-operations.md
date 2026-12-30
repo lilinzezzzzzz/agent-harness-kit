@@ -10,9 +10,15 @@
 glab api --hostname "$host" "projects/$project_id/merge_requests/$iid"
 ```
 
-核对 `web_url`、`iid`、`state`、`source_project_id`、`target_project_id`、`source_branch`、`target_branch`。确定同仓库或 fork。已合并或关闭时到此结束。
+核对 `web_url`、`iid`、`state`、`source_project_id`、`target_project_id`、`source_branch`、`target_branch`。确定同仓库或 fork。先处理[上次未确认的合并](#合并回读与跨轮恢复)。已合并或关闭时不再启动新审查。
 
 对开放的 MR，记录源提交 `head_sha`（`sha` 或 `diff_refs.head_sha`）和[门禁表](#合并门禁与-sha-绑定合并)中的平台字段，包括 `head_pipeline` 的 ID、SHA 和状态。源提交字段不一致时重新核实。按流程分页读取全部讨论，需要核验审批时再查询审批规则。
+
+[GitLab 异步计算合并状态](https://docs.gitlab.com/api/merge_requests/#single-merge-request-response-notes)。按 `detailed_merge_status` 区分原因，不能仅凭 `has_conflicts == false` 报告无冲突。
+
+- `checking`、`preparing`、`unchecked` 表示平台尚未确认。可稍后有限重查或等下一轮，仍未确认时暂不合并，也不据此解除已知冲突。
+- `conflict` 或 `has_conflicts == true` 按冲突处理。`need_rebase`、`ci_still_running` 等分别报告实际门禁原因，不推断存在文本冲突。
+- 仅 `mergeable` 且 `has_conflicts == false` 可通过平台冲突检查，仍须核实隔离检查和其余门禁。
 
 ```bash
 glab api --hostname "$host" --paginate \
@@ -41,7 +47,7 @@ glab api --hostname "$host" "projects/$project_id/merge_requests/$iid/approval_s
 按时间从近到远，在会话、巡检记录和全部讨论中找同时满足以下条件的最近一次审查。
 
 1. **来源可信**。有本流程实际完成审查的可核验执行记录，或能用发布回执核对实例、项目、IID、评论 ID、作者用户 ID 和原文。编辑过的评论、显示名、普通 SHA、引用的锚点或他人的局部评审都不能单独证明覆盖范围。
-2. **对象一致**。同一实例、MR、源和目标项目及分支，两个完整提交均可还原。记录中的源和目标提交分别记为 `last_reviewed_sha`、`last_target_sha`。
+2. **对象一致**。同一实例、MR、源和目标项目及分支，两个完整提交及[交付范围](review-and-report.md#核对交付范围)均可还原。记录中的源和目标提交分别记为 `last_reviewed_sha`、`last_target_sha`。
 3. **覆盖连续**。此前已审整个 MR，后续增量及目标集成审查连续覆盖到记录版本。能还原结论、验证依据、未完成检查和历轮尚未解除的审查阻塞项。定向复核、部分审查或中断记录不能推进基线。
 
 只读审查也可形成基线。有未解决的问题不等于审查范围不完整。记录相互矛盾或无法确认覆盖时回到完整审查，保留已知问题及待验证事项。
@@ -72,7 +78,7 @@ Reviewed-Commit: <full_head_sha>
 | 情况 | 是否发帖 |
 | --- | --- |
 | 首次获准反馈，问题仍有效且无人反馈 | 按新增问题反馈，即使上轮只读审查后两端 SHA 未变 |
-| 已有等价反馈，包括他人刚发布的评论 | 只补充有实质变化的剩余问题或验证缺口。必要回应和新建议仅在授权涵盖时发送 |
+| 已有等价反馈，包括他人刚发布的评论 | 只补充有实质变化的剩余问题或验证缺口。已核实解决后复发属于实质变化，按原项去重反馈一次。仅作者声称修复而现象未变时不重发。必要回应和新建议仅在授权涵盖时发送 |
 | 已解决或已证伪 | 不补发。笼统要求“有进展时评论”时，若只剩解决结果就仅向用户汇报。只有明确要求在 MR 发布解决通知时，才对已反馈的问题去重后汇总一次 |
 | 上次发布结果不明 | 跨轮保留待核实状态，查明前不重发相关内容 |
 | 合并冲突出现、持续或解除 | 均不发帖。即便反馈其他问题，正文也不写冲突提醒 |
@@ -98,7 +104,7 @@ Reviewed-Commit: <full_head_sha>
 
 先判断审查结论，再核验当前平台状态。**未获合并授权、任一条件不满足或无法核实，均不调用合并接口。** 向用户说明具体原因。
 
-1. 确认当前请求或定时指令授权直接合并该 MR。只有评论授权时不合并。
+1. 确认当前请求或定时指令授权直接合并该 MR，且没有[结果待核实的合并操作](#合并回读与跨轮恢复)。只有评论授权时不合并。
 2. 确认本轮所需的审查和必要验证已完成并通过。所有历史审查阻塞项均已核实为 `Resolved` 或 `Disproved`，本轮无新增阻塞项。将已审源提交固定为 `reviewed_sha`。
 3. 合并前独立执行[每次写入前核验](#每次写入前核验)，刷新审批和流水线。根据刷新后的证据重新判断审查结论及下表各项。
 
@@ -114,7 +120,9 @@ Reviewed-Commit: <full_head_sha>
 
 **流水线支持范围**。缺少流水线或配置不可读不能证明未配置 CI。仅支持直接验证已审源提交的流水线。[Merged Results Pipeline（合并结果流水线）](https://docs.gitlab.com/ci/pipelines/merged_results_pipelines/)验证临时合并提交，暂不支持以其成功结果放行。向用户报告限制，仅在授权涵盖门禁状态反馈时才就此发帖。
 
-通过全部门禁后，调用[GitLab 合并接口](https://docs.gitlab.com/api/merge_requests/#merge-a-merge-request)。`sha` 只约束源提交。若授权要求合并瞬间也必须锁定目标 SHA，写前抓取无法提供此保证，不执行合并。不开启自动合并，不加入 Merge Train，不覆盖 MR 的源分支删除设置。
+[GitLab 合并接口](https://docs.gitlab.com/api/merge_requests/#merge-a-merge-request)的 `sha` 只约束源提交。若授权要求合并瞬间也必须锁定目标 SHA，写前抓取无法提供此保证，不执行合并。不开启自动合并，不加入 Merge Train，不覆盖 MR 的源分支删除设置。
+
+仅在全部达标且即将发送请求时，在会话或巡检记录中保存实例、项目、IID、两端分支与已审 SHA、授权范围和尝试时间，标记结果待核实。发送后立即按下节回读。
 
 ```bash
 glab api --hostname "$host" --method PUT \
@@ -122,4 +130,15 @@ glab api --hostname "$host" --method PUT \
   -f "sha=$reviewed_sha"
 ```
 
-无论接口返回还是超时，都重新读取原 MR，核实 `state == "merged"`、实际源和目标、`merge_commit_sha` 或 `squash_commit_sha`。结果未知或版本不符时报告差异和证据缺口，不盲目重试。合并后结束，不另外删除远端分支或改动本地分支。另有收尾请求时使用 `pr-mr-workflow`。
+## 合并回读与跨轮恢复
+
+每次调用后（包括超时）重读原 MR，保留响应和核验结果。下一轮发现待核实记录时，先按原操作身份和已审版本核对，不用当前分支顶端替代当时的提交。
+
+| 回读结果 | 处理 |
+| --- | --- |
+| 已合并 | 按实际合并策略核对已交付的源提交、目标分支与基线、`merge_commit_sha` 或 `squash_commit_sha`。必要时核对提交历史及平台事件。版本不符或证据不足时报告差异或未知项，不再写入。无法证明由本次请求完成时只报告“MR 已合并” |
+| 已关闭未合并 | 记录实际状态并结束，不重开或重发 |
+| 仍开放且确认上次请求已失败或未生效 | 记录依据，结束上次尝试。再次发起前重新判断授权、审查范围和全部门禁，不能直接重放旧请求 |
+| 结果仍不明 | 跨轮保留待核实记录，报告缺口，不重发。仅见 `opened` 不足以证明上次请求已失败。身份和版本可核实时可继续独立审查 |
+
+合并后结束，不另外删除远端分支或改动本地分支。另有收尾请求时使用 `pr-mr-workflow`。

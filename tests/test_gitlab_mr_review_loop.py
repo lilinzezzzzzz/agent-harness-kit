@@ -59,6 +59,38 @@ class ReviewRepository:
             timeout=15,
         )
 
+    def run_example(
+        self,
+        head: str,
+        target: str,
+        checks: str,
+        *,
+        extra_env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        reference = (SKILL / "references/review-and-report.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"```bash\n(.*?)\n```", reference, re.DOTALL)
+        (example,) = (block for block in blocks if SNAPSHOT.name in block)
+        # 只重定向临时目录位置，实际运行文档中的调用方及准备脚本。
+        scratch = self.repo.parent / "scratch"
+        scratch.mkdir(exist_ok=True)
+        harness = 'mktemp() { command mktemp -d "$HOME/scratch/agent-task.XXXXXX"; }'
+        result = subprocess.run(
+            ["bash", "-c", "\n".join((harness, checks, example))],
+            cwd=self.repo,
+            env={
+                **self.env,
+                **(extra_env or {}),
+                "skill_dir": str(SKILL),
+                "head_sha": head,
+                "target_sha": target,
+            },
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert not list(scratch.iterdir())
+        return result
+
 
 def test_review_example_isolates_git_and_cleans_up(tmp_path: Path) -> None:
     fixture = ReviewRepository(tmp_path)
@@ -67,20 +99,14 @@ def test_review_example_isolates_git_and_cleans_up(tmp_path: Path) -> None:
     (fixture.repo / "local-only").touch()
     fixture.git("add", "local-only")
     fixture.git("commit", "-qm", "local checkout")
-    reference = (SKILL / "references/review-and-report.md").read_text(encoding="utf-8")
-    blocks = re.findall(r"```bash\n(.*?)\n```", reference, re.DOTALL)
-    (example,) = (block for block in blocks if SNAPSHOT.name in block)
-    # 只重定向临时目录位置，实际运行文档中的调用方及准备脚本。
-    harness = """
-    mktemp() { command mktemp -d "$HOME/scratch/agent-task.XXXXXX"; }
+    checks = """
     verify_review() {
         git rev-parse HEAD || return 1
         git --no-optional-locks status --porcelain || return 1
         return "$check_status"
     }
+    verify_combination() { git --no-optional-locks status --porcelain; }
     """
-    scratch = tmp_path / "scratch"
-    scratch.mkdir()
     # Git 钩子等调用方可能把后续验证命令固定到原仓库。
     source_env = {
         "GIT_DIR": str(fixture.repo / ".git"),
@@ -93,24 +119,54 @@ def test_review_example_isolates_git_and_cleans_up(tmp_path: Path) -> None:
         (head, 0, 0, {}),
         (head, 0, 0, source_env),
     ):
-        result = subprocess.run(
-            ["bash", "-c", harness + example],
-            cwd=fixture.repo,
-            env={
-                **fixture.env,
-                **git_env,
-                "skill_dir": str(SKILL),
-                "head_sha": head,
-                "target_sha": target,
-                "check_status": str(check_status),
-            },
-            capture_output=True,
-            text=True,
-            timeout=15,
+        result = fixture.run_example(
+            head,
+            target,
+            checks,
+            extra_env={**git_env, "check_status": str(check_status)},
         )
         assert result.returncode == expected, result.stderr
         assert result.stdout.strip() == (head if target == head else "")
-        assert not list(scratch.iterdir())
+        if target == head:
+            assert "merge_prepare=0 combined=0" in result.stderr
+
+
+def test_conflict_and_simulation_error_leave_source_checks_runnable(tmp_path: Path) -> None:
+    fixture = ReviewRepository(tmp_path)
+    git = fixture.git
+    item = fixture.repo / "value"
+    item.write_text("base\n")
+    git("add", "value")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    item.write_text("source\n")
+    git("commit", "-qam", "source")
+    head = git("rev-parse", "HEAD")
+    item.write_text("target\n")
+    git("add", "value")
+    tree = git("write-tree")
+    conflict = git("commit-tree", tree, "-p", base, "-m", "conflict")
+    unrelated = git("commit-tree", tree, "-m", "no common ancestor")
+    checks = """
+    verify_review() { cat value; }
+    verify_combination() { echo unexpected; }
+    """
+    for target, expected in ((conflict, 3), (unrelated, 2)):
+        result = fixture.run_example(head, target, checks)
+        assert result.returncode == expected, result.stderr
+        assert result.stdout.strip() == "source"
+        assert f"merge_prepare={expected} combined=skipped" in result.stderr
+    # 组合测试本身也可能返回 3，不能被当成准备阶段发现的冲突。
+    failed_check = fixture.run_example(
+        head,
+        base,
+        "verify_review() { :; }\nverify_combination() { return 3; }",
+    )
+    assert failed_check.returncode == 3
+    assert "merge_prepare=0 combined=3" in failed_check.stderr
+    assert git("rev-parse", "HEAD") == head
+    assert git("write-tree") == tree
+    assert item.read_text() == "target\n"
 
 
 def test_case_collisions_cannot_silently_drop_a_file(tmp_path: Path) -> None:
@@ -187,6 +243,25 @@ def test_isolated_review_of_two_pinned_commits(tmp_path: Path) -> None:
             assert run.returncode != 0 and "old_api" in run.stderr
         else:
             assert run.returncode == 0 and run.stdout == "OK\n"
+
+    # 在真正的工作目录运行同一客户端，避免只检验 git show 解析出的内容。
+    checks = """
+    verify_review() {
+        touch source-artifact
+        sh -c '. ./lib.sh; . ./client.sh'
+    }
+    verify_combination() {
+        test ! -e source-artifact || return 10
+        git rev-parse 'HEAD^{tree}'
+        sh -c '. ./lib.sh; . ./client.sh'
+    }
+    """
+    valid = fixture.run_example(head, base, checks)
+    assert valid.returncode == 0, valid.stderr
+    assert valid.stdout.splitlines() == ["OK", original, "OK"]
+    broken = fixture.run_example(head, target, checks)
+    assert broken.returncode != 0 and "old_api" in broken.stderr
+    assert broken.stdout.splitlines() == ["OK", combined]
 
     (review / "client.sh").write_text("review only\n")
     assert fixture.prepare(target, head).returncode != 0
