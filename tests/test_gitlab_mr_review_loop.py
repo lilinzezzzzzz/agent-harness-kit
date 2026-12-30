@@ -2,13 +2,17 @@
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/general/gitlab-mr-review-loop"
 SNAPSHOT = SKILL / "scripts/prepare-review.sh"
+RUNNER = SKILL / "scripts/run-review.sh"
 
 
 def test_review_skill_is_listed_and_links_to_snapshot() -> None:
@@ -16,8 +20,9 @@ def test_review_skill_is_listed_and_links_to_snapshot() -> None:
         link = (SKILL / "SKILL.md").relative_to(index.parent)
         assert f"[{SKILL.name}]({link})" in index.read_text(encoding="utf-8")
     reference = SKILL / "references/review-and-report.md"
-    script_link = os.path.relpath(SNAPSHOT, reference.parent)
-    assert f"({script_link})" in reference.read_text(encoding="utf-8")
+    for script in (SNAPSHOT, RUNNER):
+        script_link = os.path.relpath(script, reference.parent)
+        assert f"({script_link})" in reference.read_text(encoding="utf-8")
 
 
 class ReviewRepository:
@@ -66,23 +71,32 @@ class ReviewRepository:
         checks: str,
         *,
         extra_env: dict[str, str] | None = None,
+        wrapper: str = "{}",
     ) -> subprocess.CompletedProcess[str]:
         reference = (SKILL / "references/review-and-report.md").read_text(encoding="utf-8")
         blocks = re.findall(r"```bash\n(.*?)\n```", reference, re.DOTALL)
-        (example,) = (block for block in blocks if SNAPSHOT.name in block)
+        (example,) = (block for block in blocks if RUNNER.name in block)
         # 只重定向临时目录位置，实际运行文档中的调用方及准备脚本。
         scratch = self.repo.parent / "scratch"
         scratch.mkdir(exist_ok=True)
-        harness = 'mktemp() { command mktemp -d "$HOME/scratch/agent-task.XXXXXX"; }'
+        checks_file = self.repo.parent / "review checks.sh"
+        checks_file.write_text(checks, encoding="utf-8")
+        tools = self.repo.parent / "bin"
+        tools.mkdir(exist_ok=True)
+        mktemp = tools / "mktemp"
+        mktemp.write_text('#!/bin/sh\ncommand -p mktemp -d "$HOME/scratch/agent-task.XXXXXX"\n')
+        mktemp.chmod(0o755)
         result = subprocess.run(
-            ["bash", "-c", "\n".join((harness, checks, example))],
+            ["bash", "-c", wrapper.format(example)],
             cwd=self.repo,
             env={
                 **self.env,
-                **(extra_env or {}),
+                "PATH": os.pathsep.join((str(tools), self.env["PATH"])),
+                "checks_file": str(checks_file),
                 "skill_dir": str(SKILL),
                 "head_sha": head,
                 "target_sha": target,
+                **(extra_env or {}),
             },
             capture_output=True,
             text=True,
@@ -167,6 +181,152 @@ def test_conflict_and_simulation_error_leave_source_checks_runnable(tmp_path: Pa
     assert git("rev-parse", "HEAD") == head
     assert git("write-tree") == tree
     assert item.read_text() == "target\n"
+
+
+@pytest.fixture(params=[False, True], ids=["native", "checkout-fallback"])
+def attribute_repo(tmp_path: Path, request: pytest.FixtureRequest) -> ReviewRepository:
+    if request.param:
+        # 仅模拟旧 Git 缺少 --attr-source，其余命令仍使用真实 Git。
+        shim = tmp_path / "bin/git"
+        shim.parent.mkdir()
+        shim.write_text(
+            '#!/bin/sh\n'
+            'for arg do case "$arg" in --attr-source=*) exit 129 ;; esac; done\n'
+            'PATH=${PATH#*:} exec git "$@"\n',
+        )
+        shim.chmod(0o755)
+    return ReviewRepository(tmp_path)
+
+
+@pytest.mark.parametrize("driver", ["union", "binary", "text"])
+def test_merge_uses_target_attributes(attribute_repo: ReviewRepository, driver: str) -> None:
+    fixture = attribute_repo
+    git = fixture.git
+    data = fixture.repo / "data"
+    data.write_text("A\nB\nC\n")
+    git("add", "data")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    data.write_text("A\nB\nC\nsource\n" if driver == "union" else "X\nB\nC\n")
+    git("commit", "-qam", "source")
+    head = git("rev-parse", "HEAD")
+    git("checkout", "-q", "--detach", base)
+    (fixture.repo / ".gitattributes").write_text(f"data merge={driver}\n")
+    data.write_text("A\nB\nC\ntarget\n")
+    git("add", ".")
+    git("commit", "-qm", "target sets merge policy")
+    target = git("rev-parse", "HEAD")
+    # 模拟评审工作区恰好停在没有属性文件的源提交。
+    git("checkout", "-q", "--detach", head)
+    result = fixture.run_example(
+        head,
+        target,
+        "verify_review() { echo source-ok; }\nverify_combination() { cat data; }",
+    )
+    if driver == "binary":
+        assert result.returncode == 3, result.stderr
+        assert result.stdout == "source-ok\n"
+    else:
+        assert result.returncode == 0, result.stderr
+        expected = "A\nB\nC\ntarget\nsource\n" if driver == "union" else "X\nB\nC\ntarget\n"
+        assert result.stdout == "source-ok\n" + expected
+
+
+def test_merge_checkout_applies_result_attributes(attribute_repo: ReviewRepository) -> None:
+    git = attribute_repo.git
+    repo = attribute_repo.repo
+    (repo / "data").write_bytes(b"same blob\n")
+    attrs = repo / ".gitattributes"
+    attrs.write_text("data text eol=lf\n")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    attrs.write_text("data text eol=crlf\n")
+    git("commit", "-qam", "change checkout attributes only")
+    head = git("rev-parse", "HEAD")
+    git("checkout", "-q", "--detach", base)
+    (repo / "other").touch()
+    git("add", "other")
+    git("commit", "-qm", "unrelated target change")
+    target = git("rev-parse", "HEAD")
+    result = attribute_repo.run_example(
+        head,
+        target,
+        """
+        verify_review() { git ls-files --eol -- data; }
+        verify_combination() { test -f other && git ls-files --eol -- data; }
+        """,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("w/crlf") == 2, result.stdout
+
+
+@pytest.mark.parametrize("wrapper", ["if {}; then exit 0; else exit $?; fi", "{} || exit $?"])
+def test_outer_condition_cannot_hide_failed_checks(tmp_path: Path, wrapper: str) -> None:
+    fixture = ReviewRepository(tmp_path)
+    fixture.git("commit", "--allow-empty", "-qm", "source")
+    head = fixture.git("rev-parse", "HEAD")
+    result = fixture.run_example(
+        head,
+        head,
+        """
+        source_checks() { false; echo hidden-source-error; }
+        combined_checks() { false | cat || return $?; echo hidden-merge-error; }
+        verify_review() { source_checks; }
+        verify_combination() { echo combined; combined_checks || return $?; }
+        """,
+        wrapper=wrapper,
+    )
+    assert result.returncode == 1, result.stderr
+    assert result.stdout == "combined\n"
+    assert "source=1 merge_prepare=0 combined=1" in result.stderr
+
+
+def test_source_cannot_prepopulate_combined_directory(tmp_path: Path) -> None:
+    fixture = ReviewRepository(tmp_path)
+    fixture.git("commit", "--allow-empty", "-qm", "source")
+    head = fixture.git("rev-parse", "HEAD")
+    result = fixture.run_example(
+        head,
+        head,
+        """
+        verify_review() { mkdir -p ../combined; echo stale > ../combined/data; }
+        verify_combination() { echo ran-on-dirty-tree; }
+        """,
+    )
+    assert result.returncode != 0
+    assert "ran-on-dirty-tree" not in result.stdout
+    assert "source=0 merge_prepare=1 combined=skipped" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "changes",
+    ["echo stale > data", "echo staged > data && git add data", "touch generated", "touch ignored"],
+)
+def test_dirty_checkout_is_rejected_before_checks(tmp_path: Path, changes: str) -> None:
+    fixture = ReviewRepository(tmp_path)
+    (fixture.repo / "data").write_text("original\n")
+    (fixture.repo / ".gitignore").write_text("ignored\n")
+    fixture.git("add", ".")
+    fixture.git("commit", "-qm", "source")
+    head = fixture.git("rev-parse", "HEAD")
+    # 在真实检出完成后、验证开始前，分别向两份工作树注入污染。
+    scripts = tmp_path / "skill/scripts"
+    scripts.mkdir(parents=True)
+    shutil.copyfile(RUNNER, scripts / RUNNER.name)
+    (scripts / SNAPSHOT.name).write_text(
+        'set -e\nbash "$real_prepare" "$@"\ncd "${!#}"\n' + changes + "\n",
+    )
+    result = fixture.run_example(
+        head,
+        head,
+        "verify_review() { echo ran; }\nverify_combination() { echo ran; }",
+        extra_env={"skill_dir": str(scripts.parent), "real_prepare": str(SNAPSHOT)},
+    )
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert result.stderr.count("dirty snapshot") == 2
+    assert "source=1 merge_prepare=0 combined=1" in result.stderr
 
 
 def test_case_collisions_cannot_silently_drop_a_file(tmp_path: Path) -> None:
