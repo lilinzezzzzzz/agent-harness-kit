@@ -91,7 +91,7 @@ Reviewed-Commit: <full_head_sha>
    - `state == "opened"` 且 `draft == false`；
    - `source_project_id == target_project_id`（同仓库；跨仓库 fork 默认不自动合并并说明限制）；
    - 当前 `sha` 与刚审完的 `reviewed_sha` 完全一致（若期间作者推了新提交，立即中止合并）；
-   - `has_conflicts == false` 且 `detailed_merge_status == "mergeable"`；
+   - `has_conflicts == false` 且 `detailed_merge_status == "mergeable"`。若 GitLab 或[隔离集成检查](review-and-report.md#增量审查与旧阻塞项闭环)任一方报告当前源与目标提交存在冲突，禁止调用合并接口。说明冲突依据，待确认冲突已消除后重新核验全部门禁；
    - `blocking_discussions_resolved == true`；
    - 已配置 CI 时，要求 `head_pipeline` 存在、`head_pipeline.sha == reviewed_sha` 且 `head_pipeline.status == "success"`。仅在已独立核实项目未配置 CI 时可将此项标为不适用，披露“无流水线门禁”。缺少流水线或配置不可读不能证明未配置；
    - 若仓库配置了审批规则，确认审批已满足（审批要求或满足情况未知时不合并）。
