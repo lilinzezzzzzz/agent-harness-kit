@@ -26,6 +26,10 @@ REQUIRED_SHARED_SKILL_REFERENCES = {
         "git-remote-base-resolution.md",
         "reviewed-delivery.md",
     ),
+    "general/gitlab-mr-review-loop/SKILL.md": (
+        "git-remote-base-resolution.md",
+        "reviewed-delivery.md",
+    ),
     "general/pr-mr-workflow/SKILL.md": (
         "git-remote-base-resolution.md",
         "reviewed-delivery.md",
@@ -178,6 +182,7 @@ class SyncAgentRulesTest(unittest.TestCase):
             ("general/cleanup-worktree", True),
             ("general/current-workspace-context", False),
             ("general/create-worktree-init-script", False),
+            ("general/gitlab-mr-review-loop", True),
             ("general/pr-mr-workflow", True),
             ("general/commit-helper", True),
         ):

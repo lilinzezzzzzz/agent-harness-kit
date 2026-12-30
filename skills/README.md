@@ -16,6 +16,7 @@
 | [create-worktree](general/create-worktree/SKILL.md)（其他助手） | 在统一或自定义目录创建 Git 工作树，按需执行项目 `init.sh` 钩子 |
 | [create-worktree-init-script](general/create-worktree-init-script/SKILL.md) | 为两个创建入口起草或更新项目专属的 Bash 初始化脚本 `init.sh` |
 | [current-workspace-context](general/current-workspace-context/SKILL.md) | 完整查询当前工作区时，若工作树干净且仅落后于上游，默认安全快进当前分支。单项查询只读 |
+| [gitlab-mr-review-loop](general/gitlab-mr-review-loop/SKILL.md) | 跟进同事的 GitLab MR，复核增量和旧阻塞项，按授权评论或在门禁通过后直接合并 |
 | [pr-mr-workflow](general/pr-mr-workflow/SKILL.md) | 提交并推送当前改动到 GitHub PR 或 GitLab MR（含自建实例），支持 GitHub 直接合并与双平台已合并收尾 |
 | [rename-chat](codex/rename-chat/SKILL.md)（Codex） | 仅手动触发。在侧边聊天直接调用 `$rename-chat`，默认重命名所属主聊天 |
 | [rename-conversation](antigravity/rename-conversation/SKILL.md)（Antigravity） | 仅手动触发。在侧边对话直接调用 `/rename-conversation`，默认重命名所属主对话，也支持明确指定其他对话 |
@@ -35,6 +36,7 @@
 | “检查暂存区” | `code-review` 从 HEAD 比到暂存区，工作区测试不能证明暂存版通过 |
 | “提 MR 前审查整个分支，目标是 dev” | `code-review` 默认抓取并核实远程 dev，从它与 HEAD 的共同祖先比到 HEAD，只审查已提交差异 |
 | “review 这个 MR” | `code-review` 核实 MR 的目标仓库、目标分支和已发布的源提交，排除尚未推送的本地改动 |
+| “继续巡检同事的 GitLab MR，达标时直接合并” | `gitlab-mr-review-loop` 复核审查记录与实时门禁。合并授权不包含发评论，也不开启平台自动合并 |
 | “review 根据 MR 评论做的新修改” | `code-review` 从评论对应的送审版本比到本地最终状态。若指定只看已推送内容，止于 MR 源提交 |
 | “再 review 一下” | `code-review` 保持原范围和版本来源，重新审查当前结果。只讨论过一条反馈也不缩小范围 |
 | “只看命名和重复逻辑” | 直接回答，不自动启动专项或综合审查。直接整理或重构代码走常规开发流程 |

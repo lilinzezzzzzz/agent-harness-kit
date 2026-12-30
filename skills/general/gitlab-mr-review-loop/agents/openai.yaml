@@ -1,0 +1,6 @@
+interface:
+  display_name: "gitlab-mr-review-loop"
+  short_description: "跟进同事的 GitLab MR，核对源和目标提交、复核阻塞项并按授权评论或合并"
+  default_prompt: "使用 $gitlab-mr-review-loop 巡检目标 GitLab MR。核对可信审查记录、源和目标提交，复核旧阻塞项，每轮重新检查门禁。只有分别获得明确授权时才补充评论或在达标后绑定源 SHA 直接合并。"
+policy:
+  allow_implicit_invocation: true
