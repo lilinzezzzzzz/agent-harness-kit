@@ -25,7 +25,7 @@ Choose by the requested artifact and comparison. A PR/MR, branch or upcoming com
 
 | What the user wants reviewed | Mode and baseline |
 | --- | --- |
-| Local edits, including “提 MR 前只看未提交改动” | [Uncommitted Review](#uncommitted-review). Honor any explicit staged or unstaged filter. |
+| Local edits, including “提 MR 前只看未提交改动” | [Uncommitted Review](#uncommitted-review). Honor an explicit staged-only filter. |
 | The full contribution of a branch or PR/MR to a target, even with two named revisions | [Branch Review](#branch-review). Start at the merge base. |
 | Only what changed since a version or feedback round, or a direct endpoint comparison | [Incremental Review](#incremental-review). Start at the selected old version, even in an MR. |
 
@@ -55,10 +55,7 @@ Match the [conversation record](./references/review-output-template.md#scope) to
 
 ### Uncommitted Review
 
-Use [local snapshot rules](./references/local-snapshots.md). Default to the final delta from HEAD to the working tree across staged, unstaged and non-ignored untracked changes. Only explicit filters override this default, even if a branch base was mentioned earlier:
-
-- “检查暂存区” or “staged only” selects HEAD → index.
-- “检查未暂存改动” or “unstaged only” selects index → working tree plus non-ignored untracked additions.
+Use [local snapshot rules](./references/local-snapshots.md). Default to the final delta from HEAD to the working tree across staged, unstaged and non-ignored untracked changes. Even if a branch base was mentioned earlier, only an explicit staged-only filter (“检查暂存区” or “staged only”) overrides this default to select HEAD → index.
 
 ### Branch Review
 
