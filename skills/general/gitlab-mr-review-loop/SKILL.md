@@ -55,7 +55,7 @@ description: 跟进、增量审查、评论并按门禁合并同事的 GitLab MR
 ### 5. 按结果与授权分别处理评论和合并
 
 - **评论**：获准后按[评论写前核验与去重](references/gitlab-operations.md#评论写前核验与去重)刷新版本和讨论。以已发布反馈为准，按[评论模板](references/review-and-report.md#mr-评论模板按轮次追加)补充差异，执行[发布防护和回读](references/gitlab-operations.md#发布评论与-quick-actions-防护)。不为保存记录而单独发帖。
-- **合并**：每轮按[合并门禁](references/gitlab-operations.md#合并门禁与-sha-绑定合并)重新判断，包括仅 CI、审批、讨论或 Draft 状态变化的轮次。无授权只读报告，未达标列明原因。获准且达标时按共享交付核对规则（仓库中读 `../../_shared/reviewed-delivery.md`，平铺安装后读 `../_shared/reviewed-delivery.md`）完成写前核验，绑定已审源 SHA 直接合并并回读结果。
+- **合并**：每轮按[合并门禁](references/gitlab-operations.md#合并门禁与-sha-绑定合并)重新判断，包括仅 CI、审批、讨论或 Draft 状态变化的轮次。**即使代码审查没有发现阻塞问题，只要存在合并冲突，就禁止合并。** 无授权只读报告，未达标列明原因。获准且达标时按共享交付核对规则（仓库中读 `../../_shared/reviewed-delivery.md`，平铺安装后读 `../_shared/reviewed-delivery.md`）完成写前核验，绑定已审源 SHA 直接合并并回读结果。
 
 ### 6. 输出精简结果
 
