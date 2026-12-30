@@ -55,7 +55,6 @@ the target, scope and version needed to distinguish it.
 | --- | --- |
 | All uncommitted | HEAD (or empty tree) → final working tree including staged, unstaged and non-ignored untracked changes |
 | Staged only | HEAD (or empty tree) → index, excluding unstaged and untracked changes |
-| Unstaged only | Index → working tree including non-ignored untracked additions, excluding staged-only edits |
 | Incremental | Old → new endpoints, baseline evidence, commits and local edits included or excluded, missing history or uncertain attribution |
 | Branch or PR/MR | Target ref, source of base and freshness, target SHA, merge base → source SHA, local HEAD differences, interacting versions, simulated combinations and conflicts |
 
