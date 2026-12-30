@@ -35,8 +35,17 @@ done
 
 checkout_sha=$head_sha
 if [[ $simulate_merge == true ]]; then
+    # 空仓库尚无工作树属性。显式使用目标版本，旧 Git 则先检出目标提交。
+    merge_command=(merge-tree --write-tree "$target_sha" "$head_sha")
+    materialized_target=false
+    if review_git --attr-source="$target_sha" version >/dev/null 2>&1; then
+        merge_command=(--attr-source="$target_sha" "${merge_command[@]}")
+    else
+        review_git read-tree -m -u "$target_sha"
+        materialized_target=true
+    fi
     # 冲突时 merge-tree 也可能输出有效树。只有成功时才允许检出。
-    if tree=$(review_git merge-tree --write-tree "$target_sha" "$head_sha"); then
+    if tree=$(review_git "${merge_command[@]}"); then
         [[ $tree =~ ^[0-9a-f]{40}$ && $(review_git cat-file -t "$tree") == tree ]] || {
             echo "Invalid merge result tree" >&2
             exit 2
@@ -50,6 +59,11 @@ if [[ $simulate_merge == true ]]; then
         fi
         echo "Merge simulation failed (git exit $status)" >&2
         exit 2
+    fi
+    if [[ $materialized_target == true ]]; then
+        # 先还原空索引和空目录，让未变的 blob 也按合并后的属性重新检出。
+        empty_tree=$(review_git mktree </dev/null)
+        review_git read-tree -m -u "$target_sha" "$empty_tree"
     fi
     # 仅在临时对象库生成可检出的提交，不给主仓库增加分支或工作树。
     if [[ $target_sha != "$head_sha" ]]; then

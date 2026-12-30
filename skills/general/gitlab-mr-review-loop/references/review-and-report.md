@@ -11,47 +11,17 @@ git --no-optional-locks status --porcelain
 
 ## 隔离验证
 
-在项目根目录用 Bash 调用[准备脚本](../scripts/prepare-review.sh)。将 `skill_dir` 设为技能绝对目录，先定义 `verify_review`（源提交检查）和 `verify_combination`（组合检查）。两个函数分别在独立目录运行，按各自版本的锁文件准备依赖，保留各自的输出和状态。
+在项目根目录用 Bash 执行[隔离验证脚本](../scripts/run-review.sh)。`skill_dir` 为本技能绝对目录。`checks_file` 指向评审者在仓库外准备的可信临时 Bash 文件，仅定义 `verify_review`（源提交检查）和 `verify_combination`（组合检查）及其辅助函数，不加载 MR 提供的检查定义。用完清理该文件。
 
 ```bash
-(
-    set -eo pipefail
-    review_tmp=$(mktemp -d /tmp/agent-task.XXXXXX) || exit 1
-    readonly review_tmp
-    trap 'rm -r -- "$review_tmp" || exit 1' EXIT
-    prepare="$skill_dir/scripts/prepare-review.sh"
-    bash "$prepare" "$head_sha" "$target_sha" "$review_tmp/source" || exit 1
-    merge_status=0
-    merged_tree=$(bash "$prepare" --merge "$head_sha" "$target_sha" "$review_tmp/combined") || merge_status=$?
-
-    # 后续 Git 命令不得继续使用主仓库的工作树和索引。
-    git_vars=$(git rev-parse --local-env-vars) || exit 1
-    while IFS= read -r name; do unset "$name" || exit 1; done <<< "$git_vars"
-    run_snapshot_check() (
-        set -eo pipefail
-        cd "$1" || exit 1
-        [[ $(git rev-parse --show-toplevel) == "$(pwd -P)" && $(git rev-parse "$2") == "$3" ]] || exit 1
-        "$4"
-    )
-
-    # 分别捕获退出状态，不让一次失败跳过另一组独立检查。
-    set +e
-    run_snapshot_check "$review_tmp/source" HEAD "$head_sha" verify_review
-    source_status=$?
-    combined_status=skipped
-    if [[ $merge_status == 0 ]]; then
-        run_snapshot_check "$review_tmp/combined" 'HEAD^{tree}' "$merged_tree" verify_combination
-        combined_status=$?
-    fi
-    printf 'source=%s merge_prepare=%s combined=%s\n' "$source_status" "$merge_status" "$combined_status" >&2
-    if [[ $source_status != 0 ]]; then exit "$source_status"; fi
-    if [[ $merge_status != 0 ]]; then exit "$merge_status"; fi
-    exit "$combined_status"
-)
+bash "$skill_dir/scripts/run-review.sh" "$head_sha" "$target_sha" "$checks_file"
 ```
 
+- 脚本用[准备脚本](../scripts/prepare-review.sh)先检出并检查源提交，结束后才准备组合副本。两次检查前均核对目录、版本及工作树（含索引、未跟踪和忽略文件）。拒绝复用预先存在的组合目录。
+- 两个检查函数分别在独立 Bash 进程中运行，启用 `-e` 和 `pipefail`。外层可用 `if` 或 `||` 接收脚本状态。函数内部用 `pytest -q || return $?` 这类写法传递外部命令的失败。多步辅助函数应直接调用，若放入条件或 `||` 左侧，Bash 会忽略函数内的 `-e`，须在函数内部逐条传递必要检查的失败。
+- 模拟合并优先用 `--attr-source` 读取目标提交的 `.gitattributes`，不支持时先在副本中检出目标。隔离仓库不继承自定义合并驱动配置。若项目依赖额外驱动或服务端策略，先核实模拟与实际策略一致，否则标明验证缺口，不凭模拟结果判定冲突或放行。
 - 两种模式都需要两个完整提交和不存在的绝对目录。默认检出源提交。`--merge` 在另一临时仓库中按目标、源的顺序模拟合并，核对检出结果后输出树 ID。记录目标 SHA、源 SHA 和结果树 ID。临时提交只用于验证，不能用于审查锚点、CI 比对或合并请求。
-- 依据 `merge_prepare` 区分准备结果。0 表示可运行组合检查，3 表示确认冲突，其他非零值表示准备失败。后两种情况均不运行组合检查。不要把测试自身的退出码或整个示例的退出码当成冲突判据。
+- 依据 `merge_prepare` 区分准备结果。0 表示组合副本已就绪，3 表示本地模拟发现冲突，其他非零值表示准备失败。后两种均跳过组合检查。外层或检查函数的退出码不能用来判定冲突。副本不完整、目录不符或有污染时，按验证缺口处理。
 - 两份副本均核对路径数量和工作树差异。路径碰撞时改用能区分这些路径的隔离文件系统，禁止使用失败副本。不要用 `git archive` 代替检出，导出属性可能删除或改写文件。子模块、LFS、检出过滤器或不完整历史影响验证时，单独核实所需内容，无法还原的检查标为未验证。
 - 临时目录不提供执行沙箱。先检查待执行脚本和依赖安装行为。只在能限制对主工作区、凭据与外部服务访问的环境中运行不受信任的代码。
 - 使用副本内的清单、锁文件和匹配的工具链，在独立环境按锁安装并核实实际依赖版本。隔离虚拟环境、模块搜索路径、构建输出和可写缓存，禁用向主工作区回写的链接。即便锁文件一致，也不直接复用或软链接本地已安装依赖。缺少必要依赖或无法隔离时跳过受影响检查并说明，必选检查未验证时不合并。
@@ -80,7 +50,7 @@ git --no-optional-locks status --porcelain
 按[隔离验证](#隔离验证)准备组合副本，记录模拟与实际合并策略的差异。`git merge-tree --write-tree` 只生成树，不切换工作目录。源目录中运行的测试不能证明组合通过。
 
 - 无冲突时在结果树上验证受影响场景。源和目标分别通过，仍可能组合失败。
-- 确认冲突时记录两端 SHA、依据和受阻检查，继续可独立完成的审查。不要把冲突结果树当成成功合并的版本。
+- 平台确认冲突或适用的模拟策略发现冲突时记录两端 SHA、依据和受阻检查，继续可独立完成的审查。不要把冲突结果树当成成功合并的版本。
 - 无法运行或执行出错时，不能据此判断是否冲突。若需要组合验证，可用其他方式验证同一对提交的组合结果，或复用覆盖相同版本和场景的有效证据。单端流水线成功或平台显示可合并都不能替代必要验证。证据不足时说明缺口，暂不合并。
 
 ### 复核历史问题
@@ -95,7 +65,7 @@ git --no-optional-locks status --porcelain
 | `Unresolved` 未解决 | 未修复、仅绕过或已复发 | 是 |
 | `Unverified` 待核验 | 缺少足以解除阻塞的证据 | 是 |
 
-按原问题的触发条件和影响判定。相同缺陷复发时重开原项，部分场景仍失败时保留原项。修复引入独立回归时，分别判定原项和新缺陷，用原评论及项号关联。原项可以关闭，新阻塞项仍禁止合并。
+按原问题的触发条件和影响判定。相同缺陷复发时在内部重开原项，部分场景仍失败时保留原项。修复引入独立回归时，分别判定原项和新缺陷，保留内部关联。原项可以关闭，新阻塞项仍禁止合并。
 
 历史记录中仅因合并冲突列出的项改按[合并门禁](gitlab-operations.md#合并门禁与-sha-绑定合并)核实。解决冲突时引入的代码缺陷单独评审。
 
@@ -114,8 +84,9 @@ CI 失败时核对对应提交、失败作业和日志，必要时对照基线�
 
 按[评论写前核验与去重](gitlab-operations.md#评论写前核验与去重)决定是否发帖，再按实际内容选用段落。完整证据保留在会话或巡检记录中。
 
-- 首次反馈的阻塞项放入「新增阻塞问题」。有实质进展的已反馈阻塞项才放入「上轮阻塞项复核」，每项一句，只写剩余问题或证据缺口。
-- 已解决、已证伪项不逐项列出。仅在明确要求解决通知时按去重规则汇总一次。独立新回归只在新增问题中描述一次，原问题复发则在复核段说明复发场景。有原评论时关联原项，未编号时用摘要定位。
+- 首次向 MR 反馈的阻塞项放入「新增阻塞问题」，包括此前只读发现、解决后又复发的缺陷。完整说明问题，不引用不存在的评论。
+- 仅当 MR 已有等价反馈且本轮有实质变化时，才在「上轮阻塞项复核」中用一句话说明剩余问题、复发场景或证据缺口。按原评论及项号定位，未编号时用摘要定位。
+- 已解决、已证伪项不逐项列出。仅在明确要求解决通知时按去重规则汇总一次。独立新回归只在新增问题中描述一次，有原评论时关联原项。
 - 只保留与本次反馈相关的验证信息。只有授权涵盖门禁反馈时才附门禁状态，始终省略合并冲突。无内容的段落及模板提示不发布。
 - 仅在满足[审查记录核验](gitlab-operations.md#审查记录核验)时附版本锚点。
 

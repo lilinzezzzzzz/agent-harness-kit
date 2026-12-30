@@ -14,7 +14,7 @@ description: 跟进、增量审查、评论并按门禁合并同事的 GitLab MR
 
 ## 1. 确认 MR 状态
 
-按[只读查询](references/gitlab-operations.md#只读定位与元数据查询)核对实例、项目、IID 和源、目标分支。若该 MR 有上轮结果未明的合并请求，先[核实上次合并结果](references/gitlab-operations.md#合并回读与跨轮恢复)，再决定是否结束或继续。未查明前不得再次发起合并。
+按[只读查询](references/gitlab-operations.md#只读定位与元数据查询)核对实例、项目、IID 和源、目标分支。若上轮合并结果未明，先按[跨轮恢复规则](references/gitlab-operations.md#合并回读与跨轮恢复)核实。不得自动重发，持续未明时交由用户判断。
 
 - `merged` 或 `closed`：直接报告状态并结束。定时巡检时提醒用户可停用任务。
 - `opened`：继续审查。Draft、CI 等待或合并冲突均不单独终止审查。
